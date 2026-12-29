@@ -16,6 +16,7 @@ const EXPECTED_VIZ = [
   '06-relaisventil.html',
   '07-proportionalventil.html',
   '08-vierkreisschutzventil.html',
+  '09-proportionalrelaisventil-ebs.html',
 ];
 
 const EXPECTED_SHARED = [

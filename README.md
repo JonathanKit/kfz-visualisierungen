@@ -16,6 +16,7 @@ Interaktive Schnittbilder und Simulationen für den Kfz-Mechatronik-Unterricht -
 | 06 | [06-relaisventil.html](visualisierungen/06-relaisventil.html) | Relaisventil (Druckluftbremse, DIN ISO 6786) |
 | 07 | [07-proportionalventil.html](visualisierungen/07-proportionalventil.html) | Proportionalventil (PWM, Stromregelung & Dither) |
 | 08 | [08-vierkreisschutzventil.html](visualisierungen/08-vierkreisschutzventil.html) | Vierkreisschutzventil (Priorität & Kreisbruch) |
+| 09 | [09-proportionalrelaisventil-ebs.html](visualisierungen/09-proportionalrelaisventil-ebs.html) | Proportionalrelaisventil (EBS-Druckluftbremse) |
 
 ## Hinweise für Lehrkräfte & Offline-Nutzung
 

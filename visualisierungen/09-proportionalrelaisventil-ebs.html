@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proportionalrelaisventil (EBS)</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <style>
+    /* Modulspezifische Schnittbild- und Animationsregeln */
+    .svg-label {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-label-sub {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .svg-label-group {
+      pointer-events: none;
+    }
+
+    .leader-line {
+      stroke: var(--text-muted);
+      stroke-width: 1.15;
+      fill: none;
+    }
+
+    .leader-dot {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.2;
+    }
+
+    .svg-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .svg-port-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14.5px;
+      font-weight: 800;
+      fill: #ffffff;
+      transition: opacity 0.2s ease;
+    }
+
+    [data-theme="dark"] .svg-port-num {
+      fill: #0b121a;
+    }
+
+    .housing {
+      fill: url(#hatch);
+      stroke: var(--metal-stroke);
+      stroke-width: 1.7;
+      stroke-linejoin: round;
+    }
+
+    .spring {
+      fill: none;
+      stroke: var(--metal-stroke);
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .coil-box {
+      fill: var(--surface-alt);
+      stroke: var(--metal-stroke);
+      stroke-width: 1.8;
+      transition: fill 0.16s ease;
+    }
+
+    .coil-box.is-on {
+      fill: var(--signal-on);
+    }
+
+    .coil-text {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .coil-box.is-on ~ .coil-text {
+      fill: var(--signal-on-text);
+    }
+
+    .coil-state {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      fill: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .coil-box.is-on ~ .coil-state {
+      fill: var(--signal-on-text);
+    }
+
+    .wire {
+      fill: none;
+      stroke: var(--metal-stroke);
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.15s ease;
+    }
+
+    .wire.is-on {
+      stroke: var(--signal-on);
+      stroke-width: 2.8;
+    }
+
+    .wire-can {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.2;
+      stroke-dasharray: 5 4;
+    }
+
+    .wire-sensor {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .wire-sensor.is-fault {
+      stroke: var(--status-err);
+      stroke-dasharray: 5 4;
+    }
+
+    [data-part]:hover {
+      filter: brightness(1.05) drop-shadow(0 0 4px var(--accent));
+    }
+
+    /* Stroemung ist nur sichtbar, wenn wirklich Luft fliesst */
+    .flow-stream {
+      fill: none;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 10;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flow-stream.flow-active {
+      opacity: 0.96;
+      animation: airFlow 0.7s linear infinite;
+    }
+
+    .is-paused .flow-stream.flow-active {
+      animation-play-state: paused;
+    }
+
+    @keyframes airFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-stream.flow-active { animation: none; }
+    }
+
+    .part-info {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 2px 10px;
+      min-height: 44px;
+    }
+
+    .swatch-high { background: var(--fluid-high); }
+    .swatch-work { background: var(--fluid-work); }
+    .swatch-low { background: var(--fluid-low); }
+    .swatch-sig { background: var(--signal-on); }
+
+    .btn-fault {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .fault-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .load-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .sub-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .val-high { color: var(--fluid-high-text); }
+    .val-work { color: var(--fluid-work-text); }
+    .val-low { color: var(--fluid-low-text); }
+    .val-vent { color: var(--fluid-vent-text); }
+    .val-ok { color: var(--status-ok); }
+    .val-err { color: var(--status-err); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html">&larr; Alle</a>
+        <h1>Proportionalrelaisventil (EBS)</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnQuizMode" class="btn" type="button" aria-pressed="false">Abfrage</button>
+        <button id="btnTheme" class="btn" type="button">Dunkel</button>
+        <button id="btnReset" class="btn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="stage-card" aria-label="Interaktives Schnittbild EBS-Proportionalrelaisventil">
+        <div class="stage-toolbar">
+          <div class="focus-group" role="group" aria-label="Fokus">
+            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button class="btn btn-sm" type="button" data-focus="ebs" aria-pressed="false">EBS-Anlage</button>
+            <button class="btn btn-sm" type="button" data-focus="valves" aria-pressed="false">Magnetventile</button>
+            <button class="btn btn-sm" type="button" data-focus="relay" aria-pressed="false">Relaisstufe</button>
+          </div>
+          <div class="zoom-group" role="group" aria-label="Zoom">
+            <button class="btn btn-sm" id="btnZoomOut" type="button" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button class="btn btn-sm" id="btnZoomIn" type="button" aria-label="Hineinzoomen">+</button>
+            <button class="btn btn-sm" id="btnFullscreen" type="button">Vollbild</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="ebsSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines EBS-Proportionalrelaisventils mit Fußbremsmodul, Steuergerät, drei Vorsteuer-Magnetventilen BMV, EV, AV, Relaiskolben, Doppelsitzventil und Drucksensor">
+            <defs>
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)"></rect>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="2"></line>
+              </pattern>
+              <pattern id="hatchFine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" fill="var(--metal-moving)"></rect>
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="1"></line>
+              </pattern>
+              <pattern id="sinter" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#475569"></rect>
+                <circle cx="2" cy="2" r="1" fill="#94a3b8"></circle>
+                <circle cx="5" cy="5" r="0.9" fill="#cbd5e1"></circle>
+              </pattern>
+            </defs>
+
+            <g id="viewport">
+              <!-- ==================== LINKE SEITE: EBS-ANLAGEN-SCHEMA ==================== -->
+              <rect x="14" y="16" width="270" height="608" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.4"></rect>
+              <text x="26" y="40" font-size="14" font-weight="700" fill="var(--text)">EBS-Anlage (Schema)</text>
+
+              <!-- Fussbremsmodul (FBM) -->
+              <g data-part="fbm" tabindex="0" role="button" aria-label="Fußbremsmodul mit Wegsensor und Redundanzausgang 4">
+                <rect x="26" y="54" width="246" height="108" rx="8" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <!-- Pedalsymbol -->
+                <circle cx="68" cy="76" r="5" fill="var(--metal-stroke)"></circle>
+                <g id="pedalArm" transform="rotate(0 68 76)">
+                  <rect x="65" y="76" width="6" height="62" rx="2" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                  <rect x="57" y="132" width="22" height="9" rx="3" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                </g>
+                <line x1="34" y1="150" x2="88" y2="150" stroke="var(--border)" stroke-width="1.5"></line>
+
+                <text x="98" y="77" font-size="13" font-weight="700" fill="var(--text)">Fußbremsmodul (FBM)</text>
+                <rect x="98" y="88" width="162" height="26" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"></rect>
+                <text x="106" y="106" font-size="12" font-weight="600" fill="var(--text-muted)">Pedal:</text>
+                <text id="svgPedalPct" class="svg-mono" x="252" y="106" text-anchor="end" fill="var(--accent)">0 %</text>
+
+                <rect x="98" y="122" width="162" height="28" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"></rect>
+                <rect x="102" y="125" width="24" height="22" rx="4" fill="var(--fluid-low)" stroke="var(--metal-stroke)" stroke-width="1.1"></rect>
+                <text class="svg-port-num" x="114" y="141" text-anchor="middle">4</text>
+                <text id="svgFbmP4" class="svg-mono" x="252" y="141" text-anchor="end" fill="var(--fluid-low-text)">0,0 bar</text>
+              </g>
+
+              <!-- CAN-Signal FBM -> ECU -->
+              <line class="wire-can" x1="88" y1="162" x2="88" y2="200"></line>
+              <polygon points="84,194 92,194 88,200" fill="var(--accent)"></polygon>
+              <text class="svg-label svg-label-sub" x="96" y="185">CAN (Pedalweg)</text>
+
+              <!-- EBS-Steuergeraet (ECU) -->
+              <g data-part="ecu" tabindex="0" role="button" aria-label="EBS-Steuergerät mit Soll-Ist-Regelkreis und Warnleuchte">
+                <rect x="26" y="200" width="246" height="206" rx="8" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <text x="38" y="224" font-size="13.5" font-weight="700" fill="var(--text)">EBS-Steuergerät (ECU)</text>
+                <text x="38" y="244" font-size="12" font-weight="600" fill="var(--text-muted)">ALB-Beladung:</text>
+                <text id="svgLoadLabel" class="svg-mono" x="260" y="244" text-anchor="end" fill="var(--text)">100 %</text>
+
+                <!-- Gelbe EBS-Warnleuchte -->
+                <rect id="warnLampBg" x="38" y="256" width="222" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" stroke-width="1.4"></rect>
+                <circle id="warnLampDot" cx="56" cy="272" r="7" fill="var(--fluid-vent-fill)" stroke="var(--metal-stroke)" stroke-width="1.2"></circle>
+                <text id="warnLampText" x="72" y="277" font-size="12.5" font-weight="700" fill="var(--text-muted)">EBS-Leuchte: AUS</text>
+
+                <!-- Soll-Ist-Regelkreis -->
+                <rect x="38" y="298" width="222" height="94" rx="6" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"></rect>
+                <text x="48" y="320" font-size="12" font-weight="600" fill="var(--text-muted)">p_Soll (ECU)</text>
+                <text id="svgEcuSoll" class="svg-mono" x="250" y="320" text-anchor="end" fill="var(--fluid-work-text)">0,0 bar</text>
+
+                <text x="48" y="344" font-size="12" font-weight="600" fill="var(--text-muted)">p_Ist (Sensor)</text>
+                <text id="svgEcuIst" class="svg-mono" x="250" y="344" text-anchor="end" fill="var(--fluid-vent-text)">0,0 bar</text>
+
+                <text x="48" y="366" font-size="12" font-weight="600" fill="var(--text-muted)">Differenz</text>
+                <text id="svgEcuDiff" class="svg-mono" x="250" y="366" text-anchor="end" fill="var(--text)">0,0 bar</text>
+
+                <line x1="48" y1="373" x2="250" y2="373" stroke="var(--border)" stroke-width="1"></line>
+                <text id="svgEcuAction" x="149" y="387" font-size="12" font-weight="700" text-anchor="middle" fill="var(--status-ok)">Regelt: Lösestellung</text>
+              </g>
+
+              <!-- Ansprechzeit-Vergleich (475 px/s -> 0,40 s = 190 px) -->
+              <g data-part="ansprechzeit" tabindex="0" role="button" aria-label="Ansprechzeit-Vergleich EBS gegen pneumatische Rückfallebene">
+                <rect x="26" y="424" width="246" height="184" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.3"></rect>
+                <text x="38" y="447" font-size="13" font-weight="700" fill="var(--text)">Ansprechzeit (75 % Druck)</text>
+
+                <text x="38" y="472" font-size="12" font-weight="700" fill="var(--text)">EBS elektrisch</text>
+                <text id="svgTimeEbs" class="svg-mono" x="260" y="472" text-anchor="end" fill="var(--status-ok)">~0,08 s</text>
+                <rect x="38" y="480" width="222" height="16" rx="3" fill="var(--surface)" stroke="var(--border)" stroke-width="1.1"></rect>
+                <rect id="barEbs" x="38" y="480" width="38" height="16" rx="3" fill="var(--status-ok)"></rect>
+
+                <text x="38" y="518" font-size="12" font-weight="700" fill="var(--text)">Rückfallebene (pneum.)</text>
+                <text id="svgTimeFb" class="svg-mono" x="260" y="518" text-anchor="end" fill="var(--fluid-work-text)">~0,35 s</text>
+                <rect x="38" y="526" width="222" height="16" rx="3" fill="var(--surface)" stroke="var(--border)" stroke-width="1.1"></rect>
+                <rect id="barFb" x="38" y="526" width="166" height="16" rx="3" fill="var(--fluid-work)"></rect>
+
+                <!-- Zeitachse: x=38 (0 s) .. x=228 (0,40 s) -->
+                <path d="M 38 564 H 242 M 38 560 V 569 M 85.5 560 V 569 M 133 560 V 569 M 180.5 560 V 569 M 228 560 V 569" fill="none" stroke="var(--text-muted)" stroke-width="1.3"></path>
+                <polygon id="timePointer" points="-5,550 5,550 0,562" fill="var(--accent)" transform="translate(76 0)"></polygon>
+                <g font-size="12" fill="var(--text-muted)" text-anchor="middle">
+                  <text x="38" y="584">0</text>
+                  <text x="85.5" y="584">0,1</text>
+                  <text x="133" y="584">0,2</text>
+                  <text x="180.5" y="584">0,3</text>
+                  <text x="228" y="584">0,4 s</text>
+                </g>
+                <text id="svgTimeNow" class="svg-mono" x="38" y="601" fill="var(--accent)">t = 0,08 s</text>
+                <text x="260" y="601" font-size="12" text-anchor="end" fill="var(--text-muted)">1 : 5</text>
+              </g>
+
+              <!-- ==================== VERBINDUNGSLEITUNGEN ZWISCHEN SCHEMA UND MODUL ==================== -->
+              <!-- Pneumatische Redundanzleitung 4: FBM -> Port 4 -> BMV -->
+              <rect x="272" y="124" width="84" height="14" fill="var(--cavity)"></rect>
+              <rect id="fillRedPipe" x="272" y="124" width="84" height="14" fill="var(--fluid-vent-fill)"></rect>
+              <line x1="272" y1="124" x2="356" y2="124" stroke="var(--metal-stroke)" stroke-width="1.4"></line>
+              <line x1="272" y1="138" x2="356" y2="138" stroke="var(--metal-stroke)" stroke-width="1.4"></line>
+              <path id="flowRedIn" class="flow-stream" stroke="var(--fluid-low)" d="M 276 131 H 352"></path>
+
+              <!-- Elektrischer Steuerbus ECU -> BMV / EV / AV (mit Halbkreis-Bruecke ueber Leitung 4) -->
+              <path id="wireBmv" class="wire" d="M 272 216 H 302 V 141 A 10 10 0 0 1 302 121 V 34 H 446 V 76"></path>
+              <path id="wireEv" class="wire" d="M 272 228 H 314 V 141 A 10 10 0 0 1 314 121 V 44 H 626 V 76"></path>
+              <path id="wireAv" class="wire" d="M 272 240 H 326 V 141 A 10 10 0 0 1 326 121 V 54 H 806 V 76"></path>
+
+              <!-- Elektrische Rueckmeldeleitung p_Ist: Drucksensor -> ECU -->
+              <path id="wireSensor" class="wire-sensor" d="M 468 328 H 272"></path>
+              <polygon id="sensorArrow" points="280,324 280,332 272,328" fill="var(--accent)"></polygon>
+
+              <!-- ==================== RECHTE SEITE: SCHNITTBILD DRUCKREGELMODUL ==================== -->
+              <!-- Hintergrund-Druckraeume (Reihenfolge: Kavitaet -> Fuellung -> Gehaeuse -> bewegliche Teile) -->
+
+              <!-- Federraeume ueber EV und AV (hell hinterlegt) -->
+              <rect x="632" y="118" width="48" height="60" fill="var(--cavity)"></rect>
+              <rect x="812" y="118" width="48" height="60" fill="var(--cavity)"></rect>
+
+              <!-- Redundanz-Kanal 4 (links oben in BMV) -->
+              <g data-part="port4" tabindex="0" role="button" aria-label="Anschluss 4 Redundanz-Steuerdruck">
+                <rect x="392" y="124" width="64" height="14" fill="var(--cavity)"></rect>
+                <rect x="452" y="118" width="48" height="22" fill="var(--cavity)"></rect>
+                <path id="fillPort4" d="M 392 124 H 452 V 118 H 500 V 140 H 452 V 138 H 392 Z" fill="var(--fluid-vent-fill)"></path>
+              </g>
+
+              <!-- BMV Mittelkammer + Kanal zur Steuerkammer -->
+              <g data-part="steuerkammer" tabindex="0" role="button" aria-label="Steuerkammer über dem Relaiskolben">
+                <path d="M 452 144 H 500 V 180 H 452 V 170 H 428 V 278 H 556 V 318 H 556 V 294 H 412 V 154 H 452 Z" fill="var(--cavity)"></path>
+                <rect x="556" y="274" width="200" height="44" fill="var(--cavity)"></rect>
+                <path id="fillControl" d="M 452 144 H 500 V 180 H 452 V 170 H 428 V 278 H 556 V 274 H 756 V 318 H 556 V 294 H 412 V 154 H 452 Z" fill="var(--fluid-vent-fill)"></path>
+              </g>
+
+              <!-- EV/AV-Vorsteuerkanal (BMV-unten <-> EV <-> AV) -->
+              <rect x="452" y="186" width="408" height="16" fill="var(--cavity)"></rect>
+              <path d="M 632 176 H 680 V 202 H 632 Z M 812 176 H 860 V 202 H 812 Z" fill="var(--cavity)"></rect>
+              <path id="fillPilotBus" d="M 452 186 H 632 V 176 H 680 V 186 H 812 V 176 H 860 V 202 H 452 Z" fill="var(--fluid-vent-fill)"></path>
+
+              <!-- Vorsteuer-Entlueftung 3 (unter AV) -->
+              <rect x="828" y="204" width="16" height="42" fill="var(--fluid-vent-fill)"></rect>
+
+              <!-- Vorratskammer + Steigkanal 1 -> EV -->
+              <g data-part="vorratskammer" tabindex="0" role="button" aria-label="Vorratskammer und Steigkanal zum Einlass-Magnetventil">
+                <path d="M 556 430 H 756 V 446 H 866 V 474 H 756 V 502 H 556 Z" fill="var(--cavity)"></path>
+                <path d="M 648 204 H 664 V 220 H 786 V 446 H 772 V 234 H 648 Z" fill="var(--cavity)"></path>
+                <path id="fillSupply" d="M 556 430 H 756 V 446 H 866 V 474 H 756 V 502 H 556 Z" fill="var(--fluid-high)"></path>
+                <path id="fillSupplyPilot" d="M 648 204 H 664 V 220 H 786 V 446 H 772 V 234 H 648 Z" fill="var(--fluid-high)"></path>
+              </g>
+
+              <!-- Arbeitskammer + Stutzen 2 + Drucksensor-Messkanal -->
+              <g data-part="arbeitskammer" tabindex="0" role="button" aria-label="Arbeitskammer und Anschluss 2">
+                <path d="M 392 352 H 556 V 318 H 756 V 412 H 694 V 430 H 618 V 412 H 556 V 378 H 392 Z" fill="var(--cavity)"></path>
+                <rect x="488" y="342" width="14" height="12" fill="var(--cavity)"></rect>
+                <path id="fillWork" d="M 392 352 H 488 V 342 H 502 V 352 H 556 V 318 H 756 V 412 H 694 V 430 H 618 V 412 H 556 V 378 H 392 Z" fill="var(--fluid-vent-fill)"></path>
+              </g>
+
+              <!-- Entlueftungskanal 3 (unten Relaisstufe) -->
+              <rect x="632" y="502" width="48" height="60" fill="var(--fluid-vent-fill)"></rect>
+
+              <!-- ==================== GEHAEUSE IM SCHNITT (45-GRAD-STAHLSCHRAFFUR) ==================== -->
+              <g data-part="gehaeuse" tabindex="0" role="button" aria-label="Gehäuse des Druckregelmoduls">
+                <!-- Oberer Ventilblock-Deckel mit Durchbruechen fuer die 3 Magnetanker -->
+                <rect class="housing" x="402" y="110" width="64" height="8"></rect>
+                <rect class="housing" x="486" y="110" width="160" height="8"></rect>
+                <rect class="housing" x="666" y="110" width="160" height="8"></rect>
+                <rect class="housing" x="846" y="110" width="28" height="8"></rect>
+
+                <!-- Seitenwaende und Zwischenbloecke oben -->
+                <rect class="housing" x="402" y="138" width="50" height="16"></rect>
+                <rect class="housing" x="402" y="118" width="50" height="6"></rect>
+                <rect class="housing" x="500" y="118" width="132" height="68"></rect>
+                <rect class="housing" x="680" y="118" width="132" height="68"></rect>
+                <rect class="housing" x="860" y="118" width="14" height="84"></rect>
+
+                <!-- BMV Ventilsitze (oben y=140..144, unten y=180..186) -->
+                <rect class="housing" x="452" y="140" width="14" height="4"></rect>
+                <rect class="housing" x="486" y="140" width="14" height="4"></rect>
+                <rect class="housing" x="452" y="180" width="14" height="6"></rect>
+                <rect class="housing" x="486" y="180" width="14" height="6"></rect>
+
+                <!-- Unterbau des Magnetventilblocks (ausgespart: Steuerkanal, EV-1, AV-3) -->
+                <rect class="housing" x="402" y="154" width="10" height="150"></rect>
+                <rect class="housing" x="428" y="170" width="24" height="104"></rect>
+                <rect class="housing" x="452" y="202" width="196" height="18"></rect>
+                <rect class="housing" x="452" y="220" width="196" height="14"></rect>
+                <rect class="housing" x="664" y="202" width="164" height="18"></rect>
+                <rect class="housing" x="428" y="234" width="344" height="40"></rect>
+                <!-- Schmale rechte Wand um den 1-Steigkanal (laesst Callout-Spalte rechts frei) -->
+                <rect class="housing" x="786" y="220" width="12" height="218"></rect>
+                <rect class="housing" x="798" y="220" width="30" height="22"></rect>
+                <rect class="housing" x="844" y="202" width="30" height="40"></rect>
+
+                <!-- Relaisstufen-Gehaeuse links (Sensor-Oeffnung x=488..502 sauber getrennt) -->
+                <path class="housing" d="M 412 294 H 556 V 352 H 502 V 342 H 544 V 304 H 412 Z"></path>
+                <path class="housing" d="M 392 342 H 488 V 352 H 392 Z"></path>
+                <path class="housing" d="M 392 378 H 556 V 412 H 618 V 430 H 556 V 502 H 632 V 562 H 608 V 526 H 536 V 390 H 392 Z"></path>
+                <!-- Relaisstufen-Gehaeuse rechts (1-Steigkanal x=772..786 bleibt durchgehend offen) -->
+                <rect class="housing" x="756" y="268" width="16" height="162"></rect>
+                <rect class="housing" x="786" y="438" width="80" height="8"></rect>
+                <path class="housing" d="M 756 412 H 694 V 430 H 756 V 502 H 680 V 562 H 704 V 526 H 772 V 484 H 866 V 474 H 756 Z"></path>
+                <!-- Fester Einlasssitz im Doppelsitz-Durchgang -->
+                <polygon points="608,428 618,428 614,432 611,432" fill="var(--metal-stroke)"></polygon>
+                <polygon points="694,428 704,428 701,432 698,432" fill="var(--metal-stroke)"></polygon>
+              </g>
+
+              <!-- ==================== STROEMUNGSPFADE (NUR BEI ECHTEM FLUSS) ==================== -->
+              <path id="flowPilotEv" class="flow-stream" stroke="var(--fluid-high)" d="M 779 442 V 227 H 656 V 192 H 476 V 162 H 420 V 286 H 566"></path>
+              <path id="flowPilotAv" class="flow-stream" stroke="var(--fluid-vent)" d="M 566 286 H 420 V 162 H 476 V 192 H 836 V 248"></path>
+              <path id="flowPilotRed" class="flow-stream" stroke="var(--fluid-low)" d="M 396 131 H 476 V 162 H 420 V 286 H 566"></path>
+              <path id="flowPilotRedOut" class="flow-stream" stroke="var(--fluid-low)" d="M 566 286 H 420 V 162 H 476 V 131 H 276"></path>
+
+              <!-- ==================== 3 VORSTEUER-MAGNETVENTILE (BMV / EV / AV) ==================== -->
+              <!-- 1. BMV (3/2-Wege, stromlos OFFEN fuer 4 -> Steuerkammer) -->
+              <g data-part="bmv" tabindex="0" role="button" aria-label="BMV Redundanz-Magnetventil 3/2-Wege stromlos offen">
+                <rect id="coilBmv" class="coil-box" x="438" y="76" width="76" height="36" rx="5"></rect>
+                <text class="coil-text" x="476" y="92" text-anchor="middle">BMV</text>
+                <text id="svgBmvState" class="coil-state" x="476" y="106" text-anchor="middle">EIN</text>
+                <!-- Rueckstellfeder -->
+                <path id="springBmv" class="spring" d="M 476 118 L 481 122 L 471 126 L 481 130 L 476 134"></path>
+                <!-- Beweglicher 3/2-Anker -->
+                <g id="bmvAnchor" transform="translate(0 -7)">
+                  <rect x="468" y="106" width="16" height="22" rx="2" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.4" opacity="0.5"></rect>
+                  <rect x="473" y="124" width="6" height="58" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                  <rect x="461" y="151" width="30" height="6" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                  <rect x="461" y="174" width="30" height="6" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                </g>
+              </g>
+
+              <!-- 2. EV (2/2-Wege, stromlos ZU) -->
+              <g data-part="ev" tabindex="0" role="button" aria-label="EV Einlass-Magnetventil 2/2-Wege stromlos geschlossen">
+                <rect id="coilEv" class="coil-box" x="618" y="76" width="76" height="36" rx="5"></rect>
+                <text class="coil-text" x="656" y="92" text-anchor="middle">EV</text>
+                <text id="svgEvState" class="coil-state" x="656" y="106" text-anchor="middle">AUS</text>
+                <path id="springEv" class="spring" d="M 656 122 L 661 130 L 651 138 L 661 146 L 651 154 L 656 164"></path>
+                <g id="evAnchor" transform="translate(0 0)">
+                  <rect x="653" y="160" width="6" height="38" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                  <rect x="642" y="198" width="28" height="6" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                </g>
+              </g>
+
+              <!-- 3. AV (2/2-Wege, stromlos ZU) -->
+              <g data-part="av" tabindex="0" role="button" aria-label="AV Auslass-Magnetventil 2/2-Wege stromlos geschlossen">
+                <rect id="coilAv" class="coil-box" x="798" y="76" width="76" height="36" rx="5"></rect>
+                <text class="coil-text" x="836" y="92" text-anchor="middle">AV</text>
+                <text id="svgAvState" class="coil-state" x="836" y="106" text-anchor="middle">AUS</text>
+                <path id="springAv" class="spring" d="M 836 122 L 841 130 L 831 138 L 841 146 L 831 154 L 836 164"></path>
+                <g id="avAnchor" transform="translate(0 0)">
+                  <rect x="833" y="160" width="6" height="38" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                  <rect x="822" y="198" width="28" height="6" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                </g>
+                <!-- Fehler-Symbol AV klemmt -->
+                <g id="avStuckMark" display="none" pointer-events="none">
+                  <path d="M 825 182 L 847 198 M 847 182 L 825 198" stroke="var(--status-err)" stroke-width="3.2" stroke-linecap="round"></path>
+                </g>
+              </g>
+
+              <!-- Vorsteuer-Schalldaempfer 3 (unter AV) -->
+              <g data-part="pilotvent" tabindex="0" role="button" aria-label="Vorsteuer-Entlüftung 3 unter dem AV">
+                <rect x="812" y="246" width="48" height="16" rx="3" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <path class="flow-stream pilot-puff" stroke="var(--fluid-vent)" d="M 826 265 L 820 278"></path>
+                <path class="flow-stream pilot-puff" stroke="var(--fluid-vent)" d="M 836 265 L 836 279"></path>
+                <path class="flow-stream pilot-puff" stroke="var(--fluid-vent)" d="M 846 265 L 852 278"></path>
+              </g>
+
+              <!-- ==================== RELAISSTUFE (DOPPELEBENEN) ==================== -->
+              <path id="flowInL" class="flow-stream" stroke="var(--fluid-high)" d=""></path>
+              <path id="flowInR" class="flow-stream" stroke="var(--fluid-high)" d=""></path>
+              <path id="springL" class="spring" d=""></path>
+              <path id="springR" class="spring" d=""></path>
+
+              <!-- Doppelsitzventil (beweglich) -->
+              <g id="valveGroup" data-part="doppelsitz" tabindex="0" role="button" aria-label="Doppelsitzventil mit Einlass- und Auslasssitz">
+                <rect x="642" y="432" width="28" height="86" fill="var(--fluid-vent-fill)"></rect>
+                <rect x="632" y="438" width="10" height="80" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="670" y="438" width="10" height="80" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="604" y="428" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="670" y="428" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+              </g>
+              <circle cx="632" cy="510" r="3" fill="var(--rubber)"></circle>
+              <circle cx="680" cy="510" r="3" fill="var(--rubber)"></circle>
+
+              <!-- Relaiskolben mit Auslasssitz (beweglich) -->
+              <g id="pistonGroup" data-part="kolben" tabindex="0" role="button" aria-label="Relaiskolben">
+                <rect x="642" y="414" width="28" height="10" fill="var(--fluid-vent-fill)"></rect>
+                <path d="M 558 294 H 754 V 320 H 680 V 424 H 670 V 414 H 642 V 424 H 632 V 320 H 558 Z" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"></path>
+                <ellipse cx="558" cy="307" rx="3.4" ry="5" fill="var(--rubber)"></ellipse>
+                <ellipse cx="754" cy="307" rx="3.4" ry="5" fill="var(--rubber)"></ellipse>
+              </g>
+              <path id="flowOutL" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
+              <path id="flowOutR" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
+
+              <!-- Integrierter Drucksensor direkt an Anschluss 2 -->
+              <g data-part="sensor" tabindex="0" role="button" aria-label="Integrierter Drucksensor an Kammer 2">
+                <rect x="468" y="312" width="54" height="30" rx="5" fill="var(--surface)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <rect x="488" y="335" width="14" height="8" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+                <text x="495" y="331" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">Sensor</text>
+                <g id="sensorFaultMark" display="none" pointer-events="none">
+                  <path d="M 476 316 L 514 338 M 514 316 L 476 338" stroke="var(--status-err)" stroke-width="3.2" stroke-linecap="round"></path>
+                </g>
+              </g>
+
+              <!-- Schalldaempfer mit Gummikappe (Anschluss 3) -->
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Anschluss 3 Hauptentlüftung mit Schalldämpfer">
+                <rect x="608" y="562" width="96" height="22" rx="4" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <path id="flapL" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 612 586 L 656 590"></path>
+                <path id="flapR" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 700 586 L 656 590"></path>
+              </g>
+              <path class="flow-stream main-puff" stroke="var(--fluid-vent)" d="M 644 596 L 628 624"></path>
+              <path class="flow-stream main-puff" stroke="var(--fluid-vent)" d="M 656 596 L 656 628"></path>
+              <path class="flow-stream main-puff" stroke="var(--fluid-vent)" d="M 668 596 L 684 624"></path>
+
+              <!-- ==================== ANSCHLUESSE NACH DIN ISO 6786 ==================== -->
+              <g data-part="port4" tabindex="0" role="button" aria-label="Anschluss 4 Redundanz">
+                <rect x="356" y="117" width="36" height="28" rx="5" fill="var(--fluid-low)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="374" y="136" text-anchor="middle">4</text>
+              </g>
+              <text id="svgP4" class="svg-mono" x="374" y="164" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
+
+              <g data-part="port2" tabindex="0" role="button" aria-label="Anschluss 2 zu den Bremszylindern">
+                <rect x="356" y="351" width="36" height="28" rx="5" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="374" y="370" text-anchor="middle">2</text>
+              </g>
+              <text id="svgP2" class="svg-mono" x="374" y="398" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
+
+              <g data-part="port1" tabindex="0" role="button" aria-label="Anschluss 1 Vorrat">
+                <rect x="866" y="446" width="36" height="28" rx="5" fill="var(--fluid-high)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="884" y="465" text-anchor="middle">1</text>
+              </g>
+              <text id="svgP1" class="svg-mono" x="884" y="493" text-anchor="middle" fill="var(--fluid-high-text)">10,0 bar</text>
+
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Anschluss 3 Hauptentlüftung">
+                <rect x="564" y="559" width="34" height="26" rx="5" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="581" y="577" text-anchor="middle">3</text>
+              </g>
+
+              <g data-part="pilotvent" tabindex="0" role="button" aria-label="Anschluss 3 Vorsteuer-Entlüftung">
+                <rect x="866" y="242" width="26" height="22" rx="4" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+                <text class="svg-port-num" x="879" y="258" text-anchor="middle">3</text>
+              </g>
+
+              <!-- ==================== BESCHRIFTUNGEN (ABFRAGE-MODUS) ==================== -->
+              <g class="svg-label-group">
+                <rect class="label-bg" x="451" y="51" width="90" height="17" rx="3" fill="var(--cavity)"></rect>
+                <text class="svg-label svg-label-sub" x="496" y="64" text-anchor="middle">3/2-Wege (n.o.)</text>
+                <rect class="label-bg" x="631" y="51" width="90" height="17" rx="3" fill="var(--cavity)"></rect>
+                <text class="svg-label svg-label-sub" x="676" y="64" text-anchor="middle">2/2-Wege (n.c.)</text>
+                <rect class="label-bg" x="811" y="51" width="90" height="17" rx="3" fill="var(--cavity)"></rect>
+                <text class="svg-label svg-label-sub" x="856" y="64" text-anchor="middle">2/2-Wege (n.c.)</text>
+
+                <text class="svg-label" x="374" y="102" text-anchor="middle">Redundanz</text>
+                <text class="svg-label" x="374" y="318" text-anchor="middle">p_Ist</text>
+                <text class="svg-label svg-label-sub" x="374" y="418" text-anchor="middle">Bremszyl.</text>
+                <text class="svg-label" x="884" y="438" text-anchor="middle">Vorrat</text>
+                <text class="svg-label svg-label-sub" x="930" y="258" text-anchor="middle">Abluft</text>
+
+                <!-- Rechte Callout-Spalte -->
+                <line class="leader-line" x1="808" y1="290" x2="720" y2="290"></line>
+                <circle class="leader-dot" cx="720" cy="290" r="3"></circle>
+                <text class="svg-label" x="814" y="294">Steuerkammer</text>
+
+                <line class="leader-line" data-anchor="kolben" data-y="307" x1="808" y1="322" x2="754" y2="307"></line>
+                <circle class="leader-dot" data-anchor="kolben" data-y="307" cx="754" cy="307" r="3"></circle>
+                <text class="svg-label" x="814" y="326">Relaiskolben</text>
+
+                <line class="leader-line" x1="808" y1="364" x2="726" y2="364"></line>
+                <circle class="leader-dot" cx="726" cy="364" r="3"></circle>
+                <text class="svg-label" x="814" y="368">Arbeitskammer</text>
+
+                <line class="leader-line" data-anchor="ventil" data-y="433" x1="808" y1="402" x2="704" y2="433"></line>
+                <circle class="leader-dot" data-anchor="ventil" data-y="433" cx="704" cy="433" r="3"></circle>
+                <text class="svg-label" x="814" y="406">Doppelsitzventil</text>
+
+                <line class="leader-line" x1="808" y1="520" x2="736" y2="482"></line>
+                <circle class="leader-dot" cx="736" cy="482" r="3"></circle>
+                <text class="svg-label" x="814" y="524">Vorratskammer</text>
+
+                <text class="svg-label" x="716" y="572">Entlüftung</text>
+                <text class="svg-label svg-label-sub" x="716" y="588">Schalldämpfer</text>
+
+                <!-- Linke Callout-Spalte unten -->
+                <line class="leader-line" x1="518" y1="442" x2="613" y2="428"></line>
+                <circle class="leader-dot" cx="613" cy="428" r="3"></circle>
+                <text class="svg-label" x="512" y="446" text-anchor="end">Einlasssitz</text>
+
+                <line class="leader-line" data-anchor="feder" data-y="468" x1="518" y1="472" x2="618" y2="468"></line>
+                <circle class="leader-dot" data-anchor="feder" data-y="468" cx="618" cy="468" r="3"></circle>
+                <text class="svg-label" x="512" y="476" text-anchor="end">Ventilfeder</text>
+
+                <line class="leader-line" data-anchor="ventil" data-y="486" x1="518" y1="504" x2="636" y2="486"></line>
+                <circle class="leader-dot" data-anchor="ventil" data-y="486" cx="636" cy="486" r="3"></circle>
+                <text class="svg-label" x="512" y="508" text-anchor="end">Hohles Rohr</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="part-info">
+          <span class="part-info-title" id="partTitle">Bauteil auswählen</span>
+          <span class="part-info-body" id="partBody">Tippe auf ein Bauteil im Schnittbild.</span>
+        </div>
+        <div class="sr-only" id="partAnnouncer" aria-live="polite"></div>
+
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-high"></span>Vorrat (10 bar)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-work"></span>Steuer- / Bremsdruck</span>
+          <span class="legend-item"><span class="legend-swatch swatch-low"></span>Redundanzdruck (4)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-sig"></span>Spule bestromt</span>
+        </div>
+      </section>
+
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; EBS-Bremsung abspielen</button>
+
+        <div class="status-banner is-ok" id="statusBanner" aria-live="polite">EBS-Regelung: Lösestellung, Bremse drucklos.</div>
+
+        <div class="control-group">
+          <label class="control-label-row" for="pedalSlider">
+            <span>Bremspedal (0 - 100 %)</span>
+            <span class="mono-value" id="pedalValue">0 %</span>
+          </label>
+          <input id="pedalSlider" type="range" min="0" max="100" step="1" value="0">
+          <div class="btn-grid" role="group" aria-label="Pedalstellung wählen">
+            <button type="button" class="btn btn-sm" data-preset="0">Lösen</button>
+            <button type="button" class="btn btn-sm" data-preset="30">30 %</button>
+            <button type="button" class="btn btn-sm" data-preset="60">60 %</button>
+            <button type="button" class="btn btn-sm" data-preset="100">Voll</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-tile"><div class="telemetry-label">p_Soll (ECU)</div><div class="telemetry-value" id="telSoll">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">p_Ist (2)</div><div class="telemetry-value" id="telIst">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Redundanz (4)</div><div class="telemetry-value" id="telP4">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">BMV / EV / AV</div><div class="telemetry-value" id="telValves">EIN / AUS / AUS</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Betriebsart</div><div class="telemetry-value" id="telMode">EBS aktiv</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Ansprechzeit</div><div class="telemetry-value" id="telTime">~0,08 s</div></div>
+        </div>
+
+        <details class="control-details" id="faultDetails">
+          <summary><span id="faultSummary">Beladung &amp; Störung simulieren</span></summary>
+          <div class="control-details-body">
+            <div class="sub-label">Beladung (ALB im EBS)</div>
+            <div class="load-grid" role="group" aria-label="Beladung wählen">
+              <button type="button" class="btn btn-sm" data-load="leer" aria-pressed="false">Leer (50 %)</button>
+              <button type="button" class="btn btn-sm" data-load="halb" aria-pressed="false">Halb (75 %)</button>
+              <button type="button" class="btn btn-sm active" data-load="voll" aria-pressed="true">Voll (100 %)</button>
+            </div>
+
+            <div class="sub-label">Störung simulieren</div>
+            <div class="fault-list" role="group" aria-label="Störung wählen">
+              <button type="button" class="btn btn-sm btn-fault active" data-fault="none" aria-pressed="true">Normalbetrieb</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="powerloss" aria-pressed="false">Stromausfall (Rückfallebene)</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="sensor" aria-pressed="false">Drucksensor defekt</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="av_stuck" aria-pressed="false">AV klemmt geschlossen</button>
+            </div>
+            <div class="fault-note" id="faultNote" role="alert" hidden></div>
+
+            <label class="check-row">
+              <input type="checkbox" id="chkPorts">
+              <span>Anschlussnr. aus</span>
+            </label>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <section class="details-section" aria-label="Vertiefung und Selbstcheck">
+      <details class="detail-panel">
+        <summary>1. Aufbau, Anschlüsse 1 / 2 / 3 / 4 &amp; 3 Magnetventile</summary>
+        <div class="detail-content">
+          <p>Das EBS-Proportionalrelaisventil (Druckregelmodul) vereint eine schnelle elektronische Vorsteuerung mit einer großvolumigen pneumatischen Relaisstufe und integriertem Drucksensor direkt nahe den Bremszylindern.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Anschluss / Bauteil</th><th>Bauart / Norm</th><th>Aufgabe</th></tr></thead>
+              <tbody>
+                <tr><td><strong>1</strong></td><td>Energiezufluss (DIN ISO 6786)</td><td>Vorratsluft (hier 10,0 bar) direkt aus dem Luftbehälter für Relaisstufe und EV.</td></tr>
+                <tr><td><strong>2</strong></td><td>Energieabfluss (Bremsdruck)</td><td>Ausgesteuerter Bremsdruck zu den Radbremszylindern.</td></tr>
+                <tr><td><strong>3</strong></td><td>Entlüftung</td><td>Hauptentlüftung mit Schalldämpfer/Gummikappe sowie kleine Vorsteuer-Entlüftung unter dem AV.</td></tr>
+                <tr><td><strong>4</strong></td><td>Redundanz-Steueranschluss</td><td>Pneumatischer Steuerdruck vom Fußbremsmodul (FBM) für die Rückfallebene.</td></tr>
+                <tr><td><strong>BMV</strong></td><td>3/2-Wege, stromlos offen (n.o.)</td><td>Backup-Ventil: bestromt sperrt es Anschluss 4; stromlos verbindet es 4 direkt mit der Steuerkammer.</td></tr>
+                <tr><td><strong>EV</strong></td><td>2/2-Wege, stromlos zu (n.c.)</td><td>Einlass-Magnetventil: bestromt füllt Vorratsluft (1) die Steuerkammer für den Druckaufbau.</td></tr>
+                <tr><td><strong>AV</strong></td><td>2/2-Wege, stromlos zu (n.c.)</td><td>Auslass-Magnetventil: bestromt entlüftet die Steuerkammer über 3 für den Druckabbau.</td></tr>
+                <tr><td><strong>Drucksensor</strong></td><td>Piezoresistiv an Kammer 2</td><td>Meldet den Ist-Bremsdruck p_Ist laufend an die EBS-ECU (geschlossener Regelkreis).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>2. EBS-Regelkreis vs. Pneumatische Rückfallebene</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Zustand</th><th>BMV</th><th>EV</th><th>AV</th><th>Wirkung in der Steuerkammer</th></tr></thead>
+              <tbody>
+                <tr><td><strong>EBS: Druckaufbau</strong></td><td>EIN</td><td>EIN</td><td>AUS</td><td>Vorrat (1) strömt über EV und BMV in die Steuerkammer; Kolben öffnet 1 -&gt; 2.</td></tr>
+                <tr><td><strong>EBS: Halten (Abschluss)</strong></td><td>EIN</td><td>AUS</td><td>AUS</td><td>p_Ist = p_Soll: Steuerluft bleibt eingesperrt, Relaisstufe schließt beide Sitze.</td></tr>
+                <tr><td><strong>EBS: Druckabbau</strong></td><td>EIN</td><td>AUS</td><td>EIN</td><td>Steuerluft entweicht über BMV und AV nach 3; Kolben öffnet 2 -&gt; 3.</td></tr>
+                <tr><td><strong>Rückfallebene (Fail-Safe)</strong></td><td>AUS</td><td>AUS</td><td>AUS</td><td>BMV öffnet stromlos 4 -&gt; Steuerkammer; p4 vom FBM steuert rein pneumatisch.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Merksatz:</strong> Alle drei Magnetventile sind so ausgelegt, dass ein kompletter Stromausfall niemals zum Totalausfall der Bremse führt. Durch das stromlos offene BMV arbeitet das Modul sofort als klassisches Relaisventil weiter.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>3. Ansprechzeit, Beladungsregelung (ALB) &amp; Prüfwerte</summary>
+        <div class="detail-content">
+          <div class="formula-box">
+            p_Soll (EBS) = (Pedalweg / 100 %) * 10,0 bar * k_ALB<br>
+            k_ALB: Leer = 0,50 (max. 5,0 bar) | Halb = 0,75 (max. 7,5 bar) | Voll = 1,00 (max. 10,0 bar)<br><br>
+            Rückfallebene (BMV stromlos): p_Soll entfällt, es wirkt p4 = (Pedalweg / 100 %) * 10,0 bar (ohne ALB!)
+          </div>
+          <ul>
+            <li><strong>Ansprechzeit:</strong> Elektrische Signale erreichen das Modul per CAN in wenigen Millisekunden (~0,08 s bis 75 % Bremsdruck). Rein pneumatisch über die Redundanzleitung dauert es hier ~0,35 s (UN/ECE-R13 erlaubt bis 0,6 s).</li>
+            <li><strong>Automatische Lastanpassung (ALB):</strong> Im EBS-Betrieb begrenzt die ECU den Bremsdruck an leeren Achsen elektronisch. In der Rückfallebene greift p4 ungemindert - unbeladene Hinterachsen können schneller überbremsen.</li>
+            <li><strong>Prüfwerte:</strong> Vorratsdruck 10,0 bar (je nach Fahrzeugtyp 8,5 - 12,5 bar), Abweichung p_Soll zu p_Ist bei statischer Haltebremsung meist unter +/-0,2 bar nach Herstellerangabe.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>4. Störungen &amp; Werkstatt-Diagnose (ISO 7638, Drucksensor, CAN)</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Störung / Symptom</th><th>Mögliche Ursache</th><th>Prüfung / Diagnose</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Gelbe EBS-Leuchte AN, längere Ansprechzeit</strong></td><td>Stromversorgung ISO 7638 unterbrochen, Sicherung defekt, ECU im Fail-Safe</td><td>Spannungsversorgung Klemme 30/15 und Masse unter Last messen, Fehlerspeicher auslesen.</td></tr>
+                <tr><td><strong>Rückfallebene trotz Bordspannung</strong></td><td>Drucksensor im Modul defekt oder Kurzschluss in der Sensorleitung</td><td>Ist-Druckwerte in den Live-Daten gegen externes Manometer an Anschluss 2 vergleichen.</td></tr>
+                <tr><td><strong>Bremse löst verzögert, dann EBS-Warnung</strong></td><td>AV klemmt geschlossen oder Vorsteuer-Entlüftung vereist</td><td>ECU erkennt ausbleibenden Druckabfall und schaltet BMV ab. Entlüftung und Modul ersetzen/prüfen.</td></tr>
+                <tr><td><strong>Keine elektronische Regelung, Bremsweg länger</strong></td><td>CAN-Bus (FBM -&gt; ECU) gestört, z.B. Abschlusswiderstand 120 Ohm fehlt</td><td>CAN-High/Low-Pegel und Buswiderstand (60 Ohm bei Zündung AUS) prüfen.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-danger"><strong>Sicherheit:</strong> Vor Arbeiten an Druckluft- oder EBS-Modulen Fahrzeug sichern, Kreis drucklos machen und Stromversorgung trennen. Nach Reparatur Fehlerspeicher löschen und Druck-/Funktionsprüfung durchführen.</div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>5. Selbstcheck: 3 Prüfungsfragen</summary>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quizScore">0 / 3 beantwortet</span>
+            <button type="button" class="btn btn-sm" id="btnQuizReset">Zurücksetzen</button>
+          </div>
+          <div id="quizContainer"></div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details"><summary>Quellen &amp; Lizenz</summary><p>MIT-Lizenz, keine Fremdassets. Bezeichnungen nach DIN ISO 6786.</p></details>
+    </footer>
+  </div>
+
+  <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/viewport.js"></script>
+  <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/quiz.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      const KfzViz = window.KfzViz;
+      const $ = function (id) { return document.getElementById(id); };
+      const REDUCED_MOTION = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const P_SUPPLY = 10.0;        // Vorratsdruck (bar)
+      const AV_STROKE = 4;          // Kolbenweg, bis der Auslasssitz schliesst (px)
+      const EV_MAX = 10;            // Maximaler Doppelsitz-Ventilhub (px)
+      const GAP_OPEN = 0.3;         // Ab diesem Spalt gilt ein Relais-Sitz als offen (px)
+      const DEADBAND_RELAY = 0.06;  // Kraeftegleichgewicht am Relaiskolben (bar)
+      const DEADBAND_ECU = 0.12;    // Schaltfenster des EBS-Reglers (bar)
+      const SLOWMO = 5;             // Zeitlupe 1 : 5
+      const T_EBS = 0.08;           // Ansprechzeit EBS elektrisch (s)
+      const T_FB = 0.35;            // Ansprechzeit pneumatische Rueckfallebene (s)
+      const TAU_EBS = 0.24;         // Zeitkonstante EBS in Zeitlupe (s)
+      const TAU_FB = 1.26;          // Zeitkonstante Rueckfall in Zeitlupe (s)
+      const PX_PER_S = 475;         // Massstab Zeitachse (0,40 s = 190 px)
+
+      const LOAD_FACTORS = { leer: 0.5, halb: 0.75, voll: 1.0 };
+
+      const DEMO = [
+        { t: 0.0, pedal: 0 },
+        { t: 0.8, pedal: 40 },
+        { t: 3.2, pedal: 40 },
+        { t: 5.2, pedal: 100 },
+        { t: 8.2, pedal: 0 }
+      ];
+      const DEMO_END = 11.4;
+
+      const FAULT_NOTES = {
+        powerloss: 'Alle 3 Spulen stromlos: BMV öffnet Anschluss 4 zur Steuerkammer. Die Bremse arbeitet rein pneumatisch ohne ALB und langsamer (~0,35 s).',
+        sensor: 'Drucksensor defekt: ECU erkennt Plausibilitätsfehler und schaltet BMV stromlos in die pneumatische Rückfallebene.',
+        av_stuck: 'AV klemmt geschlossen: Steuerkammer kann nicht über AV entlüften. Nach kurzer Zeit erkennt die ECU den Fehler und schaltet BMV stromlos (Not-Rückfallebene).'
+      };
+
+      const PARTS = {
+        fbm: { title: 'Fußbremsmodul (FBM)', desc: 'Liefert ein elektrisches CAN-Pedalsignal und einen pneumatischen Redundanzdruck (4).' },
+        ecu: { title: 'EBS-Steuergerät (ECU)', desc: 'Berechnet p_Soll (mit ALB) und vergleicht ihn laufend mit p_Ist vom Drucksensor.' },
+        ansprechzeit: { title: 'Ansprechzeit', desc: 'Elektrische Ansteuerung (~0,08 s) ist deutlich schneller als die pneumatische Rückfallebene (~0,35 s).' },
+        bmv: { title: 'BMV (3/2-Wege, n.o.)', desc: 'Backup-Magnetventil: bestromt sperrt es 4; stromlos verbindet es 4 direkt mit der Steuerkammer.' },
+        ev: { title: 'EV (2/2-Wege, n.c.)', desc: 'Einlass-Magnetventil: öffnet bestromt den Vorratsdruck (1) in die Steuerkammer.' },
+        av: { title: 'AV (2/2-Wege, n.c.)', desc: 'Auslass-Magnetventil: entlüftet bestromt die Steuerkammer über die Vorsteuer-Entlüftung (3).' },
+        pilotvent: { title: 'Vorsteuer-Entlüftung (3)', desc: 'Kleine Abluftöffnung unter dem AV für die Steuerkammer.' },
+        sensor: { title: 'Integrierter Drucksensor', desc: 'Misst den tatsächlichen Bremsdruck an Anschluss 2 für den geschlossenen Regelkreis.' },
+        steuerkammer: { title: 'Steuerkammer', desc: 'Druckraum über dem Relaiskolben (gespeist von EV/AV oder bei Ausfall von 4).' },
+        kolben: { title: 'Relaiskolben', desc: 'Vergleicht den Steuerdruck oben mit dem Bremsdruck unten (1:1).' },
+        doppelsitz: { title: 'Doppelsitzventil', desc: 'Steuert die große Hauptluftmenge zwischen 1, 2 und 3.' },
+        arbeitskammer: { title: 'Arbeitskammer', desc: 'Direkt mit Anschluss 2 und dem Drucksensor verbunden.' },
+        vorratskammer: { title: 'Vorratskammer', desc: 'Vorratsluft (10,0 bar) steht direkt vor dem Einlasssitz und dem EV.' },
+        gehaeuse: { title: 'Gehäuse', desc: 'Vereint Vorsteuer-Magnetventile, Relaisstufe und Kanäle in einem Modul.' },
+        entlueftung: { title: 'Anschluss 3: Entlüftung', desc: 'Hauptentlüftung über Schalldämpfer und Gummikappe ins Freie.' },
+        port1: { title: 'Anschluss 1: Vorrat', desc: 'Kurze Leitung vom nahen Luftbehälter (10,0 bar).' },
+        port2: { title: 'Anschluss 2: Bremsdruck', desc: 'Ausgang zu den Radbremszylindern.' },
+        port4: { title: 'Anschluss 4: Redundanz', desc: 'Pneumatischer Not-Steuerdruck vom Fußbremsmodul (ohne ALB).' }
+      };
+
+      const QUESTIONS = [
+        {
+          q: 'Wie verhält sich das Backup-Magnetventil (BMV) bei einem kompletten Stromausfall?',
+          options: [
+            'a) Es sperrt alle Anschlüsse, damit der Vorratsdruck erhalten bleibt.',
+            'b) Es öffnet stromlos den Weg von Anschluss 4 direkt in die Steuerkammer.',
+            'c) Es entlüftet die Bremszylinder dauerhaft ins Freie.'
+          ],
+          correct: 1,
+          explanation: 'Als 3/2-Wege-Ventil in stromlos offener Ausführung (n.o.) leitet das BMV den pneumatischen Redundanzdruck vom Fußbremsmodul weiter.'
+        },
+        {
+          q: 'Warum ist die Beladungsregelung (ALB) in der pneumatischen Rückfallebene nicht aktiv?',
+          options: [
+            'a) Weil das Einlassventil im Modul dann dauerhaft offen bleibt.',
+            'b) Weil der Vorratsdruck in der Rückfallebene auf 5,0 bar sinkt.',
+            'c) Weil das elektronische Steuergerät abgeschaltet ist und der ungeminderte Redundanzdruck p4 wirkt.'
+          ],
+          correct: 2,
+          explanation: 'Ohne ECU fehlt die elektronische Sollwertbegrenzung; das BMV schaltet direkt auf p4 vom Fußbremsmodul durch.'
+        },
+        {
+          q: 'Das Auslass-Magnetventil (AV) klemmt beim Lösen geschlossen. Wie reagiert die EBS-ECU?',
+          options: [
+            'a) Sie erkennt über den Drucksensor den ausbleibenden Druckabfall und schaltet das BMV stromlos.',
+            'b) Sie erhöht den Vorratsdruck an Anschluss 1.',
+            'c) Sie bestromt das Einlassventil (EV) dauerhaft.'
+          ],
+          correct: 0,
+          explanation: 'Über die Not-Rückfallebene (BMV stromlos) kann die Steuerkammer über Anschluss 4 zurück ins Fußbremsmodul entlüftet werden.'
+        }
+      ];
+
+      const svg = $('ebsSvg');
+      const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+      const loadBtns = Array.from(document.querySelectorAll('[data-load]'));
+      const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
+      const anchors = Array.from(svg.querySelectorAll('[data-anchor]'));
+      const mainPuffs = Array.from(svg.querySelectorAll('.main-puff'));
+      const pilotPuffs = Array.from(svg.querySelectorAll('.pilot-puff'));
+
+      const s = {};
+      let rafId = null;
+      let lastFrame = 0;
+
+      function initState() {
+        Object.assign(s, {
+          pedal: 0,
+          load: 'voll',
+          fault: 'none',
+          p1: P_SUPPLY,
+          p4: 0,
+          pS: 0,                    // Interner Steuerdruck in der Steuerkammer
+          p2: 0,
+          k: 0,                     // Hub des Relaiskolbens (px)
+          bmvPos: -7,               // -7 = bestromt (4 gesperrt), 0 = stromlos (4 offen)
+          evPos: 0,                 // -8 = bestromt (auf), 0 = stromlos (zu)
+          avPos: 0,                 // -8 = bestromt (auf), 0 = stromlos (zu)
+          bmvOn: true,
+          evOn: false,
+          avOn: false,
+          avDetectTimer: 0,
+          avEmergencyFallback: false,
+          clock: T_EBS,
+          playing: false,
+          paused: false,
+          demoTime: 0
+        });
+      }
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function approach(v, goal, stepVal) {
+        return Math.abs(goal - v) <= stepVal ? goal : v + Math.sign(goal - v) * stepVal;
+      }
+      function equalize(p, goal, tau, minRate, dt) {
+        return approach(p, goal, Math.max(Math.abs(goal - p) / tau, minRate) * dt);
+      }
+      function fmt(v, digits) { return v.toFixed(digits).replace('.', ','); }
+      function bar(v) { return fmt(v, 1) + ' bar'; }
+      function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+      function setFlow(el, on) { el.classList.toggle('flow-active', Boolean(on)); }
+      function show(el, on) { el.setAttribute('display', on ? 'inline' : 'none'); }
+
+      function p4Target() {
+        return (s.pedal / 100) * P_SUPPLY;
+      }
+
+      function pSollTarget() {
+        return (s.pedal / 100) * P_SUPPLY * LOAD_FACTORS[s.load];
+      }
+
+      function isFallbackActive() {
+        return s.fault === 'powerloss' || s.fault === 'sensor' || s.avEmergencyFallback;
+      }
+
+      function sensorValue() {
+        return s.fault === 'sensor' ? 0 : s.p2;
+      }
+
+      function gaps() {
+        return {
+          ev: Math.max(0, s.k - AV_STROKE),
+          av: Math.max(0, AV_STROKE - s.k)
+        };
+      }
+
+      function pistonTarget() {
+        const diff = s.pS - s.p2;
+        if (s.pS < 0.05 && s.p2 < 0.05) return 0;
+        if (s.pS < 0.05) return 0;
+        if (diff > DEADBAND_RELAY) return AV_STROKE + clamp(diff * 2.4, 2, EV_MAX);
+        if (diff < -DEADBAND_RELAY) return clamp(AV_STROKE + diff * 2.4, 0, 2);
+        return AV_STROKE;
+      }
+
+      function step(dt) {
+        if (s.playing) {
+          s.demoTime += dt;
+          let target = 0;
+          DEMO.forEach(function (d) { if (s.demoTime >= d.t) target = d.pedal; });
+          if (target !== s.pedal) {
+            s.pedal = target;
+            s.clock = 0;
+          }
+          if (s.demoTime >= DEMO_END) s.playing = false;
+        }
+
+        const p4Goal = p4Target();
+        const pSoll = pSollTarget();
+        const pIst = sensorValue();
+        const fallback = isFallbackActive();
+
+        // Pneumatischer Redundanzdruck p4 folgt dem Pedal ueber laengere Leitung
+        s.p4 = equalize(s.p4, p4Goal, 0.55, 1.4, dt);
+
+        if (fallback) {
+          s.bmvOn = false;
+          s.evOn = false;
+          s.avOn = false;
+          s.avDetectTimer = 0;
+          s.pS = equalize(s.pS, s.p4, TAU_FB * 0.65, 0.7, dt);
+        } else {
+          s.bmvOn = true;
+          const diff = pSoll - pIst;
+          if (diff > DEADBAND_ECU) {
+            s.evOn = true;
+            s.avOn = false;
+          } else if (diff < -DEADBAND_ECU) {
+            s.evOn = false;
+            s.avOn = true;
+          } else {
+            s.evOn = false;
+            s.avOn = false;
+          }
+
+          if (s.fault === 'av_stuck' && s.avOn && s.p2 > pSoll + 0.3) {
+            s.avDetectTimer += dt;
+            if (s.avDetectTimer >= 1.15) {
+              s.avEmergencyFallback = true;
+              s.bmvOn = false;
+              s.evOn = false;
+              s.avOn = false;
+              s.clock = 0;
+            }
+          } else if (!s.avOn) {
+            s.avDetectTimer = 0;
+          }
+
+          if (s.bmvOn) {
+            if (s.evOn) {
+              const evGoal = Math.min(pSoll, s.p1);
+              s.pS = equalize(s.pS, evGoal, TAU_EBS * 0.5, 2.0, dt);
+            } else if (s.avOn && s.fault !== 'av_stuck') {
+              const avGoal = Math.max(0, pSoll);
+              s.pS = equalize(s.pS, avGoal, TAU_EBS * 0.5, 2.0, dt);
+            }
+            if (Math.abs(pSoll - s.pS) <= 0.04 && (s.evOn || (s.avOn && s.fault !== 'av_stuck'))) {
+              s.pS = pSoll;
+            }
+          }
+        }
+
+        // Magnetventil-Ankerbewegungen
+        s.bmvPos = approach(s.bmvPos, s.bmvOn ? -7 : 0, 56 * dt);
+        s.evPos = approach(s.evPos, s.evOn ? -8 : 0, 64 * dt);
+        const avGoal = (s.avOn && s.fault !== 'av_stuck') ? -8 : 0;
+        s.avPos = approach(s.avPos, avGoal, 64 * dt);
+
+        // Relaisstufe
+        s.k = approach(s.k, pistonTarget(), 46 * dt);
+        const g = gaps();
+        const tauRelay = isFallbackActive() ? TAU_FB * 0.75 : TAU_EBS * 0.85;
+        if (g.ev > GAP_OPEN) {
+          const goal = Math.min(s.pS, s.p1);
+          if (goal > s.p2) s.p2 = equalize(s.p2, goal, tauRelay, 1.2, dt);
+        } else if (g.av > GAP_OPEN) {
+          if (s.p2 > s.pS) s.p2 = equalize(s.p2, s.pS, tauRelay, 1.2, dt);
+        }
+        if (Math.abs(s.pS - s.p2) <= DEADBAND_RELAY) {
+          s.p2 = s.pS;
+        }
+        if (s.pS < 0.03 && s.p2 < 0.05) {
+          s.pS = 0;
+          s.p2 = 0;
+        }
+
+        const tLimit = isFallbackActive() ? T_FB : T_EBS;
+        s.clock = Math.min(tLimit, s.clock + dt / SLOWMO);
+      }
+
+      function modeInfo() {
+        const fb = isFallbackActive();
+        const pSoll = pSollTarget();
+        const diff = s.pS - s.p2;
+        if (s.fault === 'powerloss') {
+          return ['Rückfall (4)', 'Stromausfall: BMV stromlos, Rückfallebene über 4 (ohne ALB).', 'is-fault', 'val-err'];
+        }
+        if (s.fault === 'sensor') {
+          return ['Rückfall (Sensor)', 'Drucksensor defekt: ECU schaltet in pneum. Rückfallebene.', 'is-fault', 'val-err'];
+        }
+        if (s.avEmergencyFallback) {
+          return ['Not-Rückfall', 'AV klemmt: ECU schaltet BMV stromlos zur Not-Entlüftung.', 'is-fault', 'val-err'];
+        }
+        if (s.fault === 'av_stuck' && s.avOn && s.p2 > pSoll + 0.3) {
+          return ['AV klemmt!', 'AV klemmt geschlossen: Druck hängt, ECU prüft Abschaltung.', 'is-fault', 'val-err'];
+        }
+        if (s.evOn || diff > DEADBAND_RELAY) {
+          return ['EBS aktiv', 'Druckaufbau: EV bestromt, Luft strömt von 1 nach 2.', 'is-warn', 'val-work'];
+        }
+        if (s.avOn || (s.p2 > 0.05 && diff < -DEADBAND_RELAY)) {
+          return ['EBS aktiv', 'Druckabbau: AV bestromt, Bremse entlüftet über 3.', '', 'val-vent'];
+        }
+        if (s.pedal < 1 && s.p2 < 0.1) {
+          return [fb ? 'Rückfall' : 'EBS aktiv', 'EBS-Regelung: Lösestellung, Bremse drucklos.', 'is-ok', 'val-ok'];
+        }
+        if (s.pedal >= 99) {
+          return ['EBS aktiv', 'Vollbremsung: p_Ist auf ALB-Sollwert (' + bar(pSoll) + ') geregelt.', 'is-warn', 'val-high'];
+        }
+        return ['EBS aktiv', 'Halten (Abschluss): p_Ist = p_Soll, EV und AV stromlos.', 'is-ok', 'val-ok'];
+      }
+
+      function fillWork(el, p) {
+        const empty = p < 0.1;
+        el.setAttribute('fill', empty ? 'var(--fluid-vent-fill)' : 'var(--fluid-work)');
+        el.setAttribute('fill-opacity', empty ? '1' : (0.3 + 0.45 * p / P_SUPPLY).toFixed(2));
+      }
+
+      function fillLow(el, p) {
+        const empty = p < 0.1;
+        el.setAttribute('fill', empty ? 'var(--fluid-vent-fill)' : 'var(--fluid-low)');
+        el.setAttribute('fill-opacity', empty ? '1' : (0.32 + 0.48 * p / P_SUPPLY).toFixed(2));
+      }
+
+      function springPath(x, top, bottom, n, amp) {
+        let d = 'M ' + x + ' ' + top.toFixed(1);
+        for (let i = 0; i < n; i++) {
+          d += ' L ' + (x + (i % 2 ? -amp : amp)) + ' ' + (top + (bottom - top) * (i + 0.5) / n).toFixed(1);
+        }
+        return d + ' L ' + x + ' ' + bottom.toFixed(1);
+      }
+
+      function setTel(id, text, cls) {
+        const el = $(id);
+        setText(el, text);
+        el.className = 'telemetry-value ' + (cls || '');
+      }
+
+      function render() {
+        const g = gaps();
+        const fb = isFallbackActive();
+        const pSoll = pSollTarget();
+        const pIst = sensorValue();
+        const evMainOpen = g.ev > GAP_OPEN;
+        const avMainOpen = g.av > GAP_OPEN;
+
+        // Bewegliche Gruppen
+        $('pedalArm').setAttribute('transform', 'rotate(' + (s.pedal * 0.20).toFixed(1) + ' 68 76)');
+        $('bmvAnchor').setAttribute('transform', 'translate(0 ' + s.bmvPos.toFixed(2) + ')');
+        $('evAnchor').setAttribute('transform', 'translate(0 ' + s.evPos.toFixed(2) + ')');
+        $('avAnchor').setAttribute('transform', 'translate(0 ' + s.avPos.toFixed(2) + ')');
+        $('springBmv').setAttribute('d', springPath(476, 118, 134 + s.bmvPos, 4, 5));
+        $('springEv').setAttribute('d', springPath(656, 118, 162 + s.evPos, 5, 5));
+        $('springAv').setAttribute('d', springPath(836, 118, 162 + s.avPos, 5, 5));
+
+        $('pistonGroup').setAttribute('transform', 'translate(0 ' + s.k.toFixed(2) + ')');
+        $('valveGroup').setAttribute('transform', 'translate(0 ' + g.ev.toFixed(2) + ')');
+        $('springL').setAttribute('d', springPath(620, 439 + g.ev, 502, 8, 5));
+        $('springR').setAttribute('d', springPath(692, 439 + g.ev, 502, 8, 5));
+
+        const offsets = { kolben: s.k, ventil: g.ev, feder: g.ev * 0.35 };
+        anchors.forEach(function (el) {
+          const y = Number(el.getAttribute('data-y')) + offsets[el.getAttribute('data-anchor')];
+          el.setAttribute(el.tagName.toLowerCase() === 'line' ? 'y2' : 'cy', y.toFixed(1));
+        });
+
+        // Spulen & elektrische Leitungen
+        $('coilBmv').classList.toggle('is-on', s.bmvOn);
+        $('coilEv').classList.toggle('is-on', s.evOn);
+        $('coilAv').classList.toggle('is-on', s.avOn);
+        $('wireBmv').classList.toggle('is-on', s.bmvOn);
+        $('wireEv').classList.toggle('is-on', s.evOn);
+        $('wireAv').classList.toggle('is-on', s.avOn);
+        setText($('svgBmvState'), s.bmvOn ? 'EIN' : 'AUS');
+        setText($('svgEvState'), s.evOn ? 'EIN' : 'AUS');
+        setText($('svgAvState'), s.fault === 'av_stuck' ? (s.avOn ? 'KLEMMT' : 'ZU!') : (s.avOn ? 'EIN' : 'AUS'));
+
+        $('wireSensor').classList.toggle('is-fault', s.fault === 'sensor');
+        $('sensorArrow').setAttribute('fill', s.fault === 'sensor' ? 'var(--status-err)' : 'var(--accent)');
+        show($('sensorFaultMark'), s.fault === 'sensor');
+        show($('avStuckMark'), s.fault === 'av_stuck');
+
+        // Gelbe EBS-Warnleuchte
+        const lampOn = fb || (s.fault === 'av_stuck');
+        $('warnLampBg').setAttribute('fill', lampOn ? 'var(--signal-on)' : 'var(--surface)');
+        $('warnLampBg').setAttribute('stroke', lampOn ? 'var(--metal-stroke)' : 'var(--border)');
+        $('warnLampDot').setAttribute('fill', lampOn ? '#111827' : 'var(--fluid-vent-fill)');
+        $('warnLampText').setAttribute('fill', lampOn ? 'var(--signal-on-text)' : 'var(--text-muted)');
+        setText($('warnLampText'), lampOn ? 'EBS-WARNLEUCHTE AN' : 'EBS-Leuchte: AUS');
+
+        // Druckfuellungen
+        fillLow($('fillRedPipe'), p4Target());
+        fillLow($('fillPort4'), s.p4);
+        if (fb) fillLow($('fillControl'), s.pS);
+        else fillWork($('fillControl'), s.pS);
+
+        const busP = s.evOn ? P_SUPPLY : (s.bmvOn ? s.pS : 0);
+        fillWork($('fillPilotBus'), busP);
+        fillWork($('fillWork'), s.p2);
+        $('fillSupply').setAttribute('fill', 'var(--fluid-high)');
+        $('fillSupply').setAttribute('fill-opacity', '0.68');
+        $('fillSupplyPilot').setAttribute('fill', 'var(--fluid-high)');
+        $('fillSupplyPilot').setAttribute('fill-opacity', '0.68');
+
+        // Stroemungen nur bei tatsaechlichem Fluss
+        const pilotFilling = s.bmvOn && s.evOn && s.pS < s.p1 - 0.08;
+        const pilotVenting = s.bmvOn && s.avOn && s.fault !== 'av_stuck' && s.pS > 0.06;
+        const redFlowIn = fb && s.p4 > s.pS + 0.08;
+        const redFlowOut = fb && s.p4 < s.pS - 0.08;
+        const redPipeIn = p4Target() > s.p4 + 0.1;
+
+        setFlow($('flowPilotEv'), pilotFilling);
+        setFlow($('flowPilotAv'), pilotVenting);
+        setFlow($('flowPilotRed'), redFlowIn);
+        setFlow($('flowPilotRedOut'), redFlowOut);
+        setFlow($('flowRedIn'), redPipeIn || redFlowIn);
+        pilotPuffs.forEach(function (el) { setFlow(el, pilotVenting); });
+
+        const mainFilling = evMainOpen && Math.min(s.pS, s.p1) - s.p2 > 0.04;
+        const mainVenting = avMainOpen && s.p2 > 0.05 && s.p2 > s.pS + 0.03;
+        if (mainFilling) {
+          const y = (428 + g.ev / 2).toFixed(1);
+          $('flowInL').setAttribute('d', 'M 862 460 H 726 Q 716 460 716 446 V ' + y + ' H 696 Q 686 ' + y + ' 686 398 V 366 H 396');
+          $('flowInR').setAttribute('d', 'M 862 460 H 742 Q 732 460 732 476 V 490 Q 732 496 720 496 H 592 Q 582 496 582 484 V ' + y + ' H 614 Q 624 ' + y + ' 624 398 V 366 H 396');
+        }
+        if (mainVenting) {
+          const ya = ((424 + s.k + 428) / 2).toFixed(1);
+          $('flowOutL').setAttribute('d', 'M 396 365 H 616 Q 624 365 624 378 V 418 Q 624 ' + ya + ' 636 ' + ya + ' H 650 Q 656 ' + ya + ' 656 444 V 558');
+          $('flowOutR').setAttribute('d', 'M 718 365 H 696 Q 688 365 688 378 V 418 Q 688 ' + ya + ' 676 ' + ya + ' H 662 Q 656 ' + ya + ' 656 444 V 558');
+        }
+        setFlow($('flowInL'), mainFilling);
+        setFlow($('flowInR'), mainFilling);
+        setFlow($('flowOutL'), mainVenting);
+        setFlow($('flowOutR'), mainVenting);
+        mainPuffs.forEach(function (el) { setFlow(el, mainVenting); });
+        $('flapL').setAttribute('d', mainVenting ? 'M 612 586 L 648 595' : 'M 612 586 L 656 590');
+        $('flapR').setAttribute('d', mainVenting ? 'M 700 586 L 664 595' : 'M 700 586 L 656 590');
+
+        // Texte im Schema & Schnittbild
+        setText($('svgPedalPct'), s.pedal + ' %');
+        setText($('svgFbmP4'), bar(p4Target()));
+        setText($('svgP4'), bar(s.p4));
+        setText($('svgP2'), bar(s.p2));
+        setText($('svgP1'), bar(s.p1));
+        $('svgP4').setAttribute('fill', s.p4 < 0.1 ? 'var(--fluid-vent-text)' : 'var(--fluid-low-text)');
+        $('svgP2').setAttribute('fill', s.p2 < 0.1 ? 'var(--fluid-vent-text)' : 'var(--fluid-work-text)');
+
+        setText($('svgLoadLabel'), Math.round(LOAD_FACTORS[s.load] * 100) + ' %');
+        setText($('svgEcuSoll'), fb ? 'inaktiv' : bar(pSoll));
+        setText($('svgEcuIst'), s.fault === 'sensor' ? 'Fehler!' : bar(pIst));
+        $('svgEcuIst').setAttribute('fill', s.fault === 'sensor' ? 'var(--status-err)' : (pIst < 0.1 ? 'var(--fluid-vent-text)' : 'var(--fluid-work-text)'));
+        const diffVal = fb ? 0 : (pSoll - pIst);
+        setText($('svgEcuDiff'), fb ? '-' : (diffVal >= 0 ? '+' : '') + fmt(diffVal, 1) + ' bar');
+        let actText = 'Regelt: Halten';
+        let actColor = 'var(--status-ok)';
+        if (fb) { actText = 'Rückfallebene (p4)'; actColor = 'var(--status-err)'; }
+        else if (s.fault === 'av_stuck' && s.avOn && s.p2 > pSoll + 0.3) { actText = 'AV klemmt!'; actColor = 'var(--status-err)'; }
+        else if (s.evOn) { actText = 'Regelt: Aufbau (EV)'; actColor = 'var(--fluid-work-text)'; }
+        else if (s.avOn) { actText = 'Regelt: Abbau (AV)'; actColor = 'var(--fluid-vent-text)'; }
+        else if (s.pedal < 1 && s.p2 < 0.1) { actText = 'Regelt: Lösestellung'; }
+        setText($('svgEcuAction'), actText);
+        $('svgEcuAction').setAttribute('fill', actColor);
+
+        // Ansprechzeit-Balken
+        const activeT = fb ? T_FB : T_EBS;
+        const shownT = Math.min(s.clock, activeT);
+        $('barEbs').setAttribute('fill-opacity', fb ? '0.32' : '1');
+        $('barFb').setAttribute('fill-opacity', fb ? '1' : '0.32');
+        $('barEbs').setAttribute('width', (fb ? T_EBS * PX_PER_S : shownT * PX_PER_S).toFixed(1));
+        $('barFb').setAttribute('width', (fb ? shownT * PX_PER_S : T_FB * PX_PER_S).toFixed(1));
+        $('timePointer').setAttribute('transform', 'translate(' + (38 + shownT * PX_PER_S).toFixed(1) + ' 0)');
+        setText($('svgTimeNow'), 't = ' + fmt(shownT, 2) + ' s');
+
+        // Bedienpanel & Telemetrie
+        const m = modeInfo();
+        setText($('statusBanner'), m[1]);
+        $('statusBanner').className = 'status-banner ' + m[2];
+        setText($('pedalValue'), s.pedal + ' %');
+        $('pedalSlider').value = String(s.pedal);
+
+        setTel('telSoll', fb ? 'aus (ALB -)' : bar(pSoll), fb ? 'val-err' : (pSoll < 0.1 ? 'val-vent' : 'val-work'));
+        setTel('telIst', bar(s.p2), s.p2 < 0.1 ? 'val-vent' : 'val-work');
+        setTel('telP4', bar(s.p4), s.p4 < 0.1 ? 'val-vent' : 'val-low');
+        const valvesStr = (s.bmvOn ? 'EIN' : 'AUS') + ' / ' + (s.evOn ? 'EIN' : 'AUS') + ' / ' + (s.fault === 'av_stuck' ? 'KLEMMT' : (s.avOn ? 'EIN' : 'AUS'));
+        setTel('telValves', valvesStr, s.fault === 'av_stuck' || fb ? 'val-err' : '');
+        setTel('telMode', m[0], m[3]);
+        setTel('telTime', '~' + fmt(activeT, 2) + ' s', fb ? 'val-work' : 'val-ok');
+
+        presetBtns.forEach(function (btn) {
+          const active = Math.abs(Number(btn.getAttribute('data-preset')) - s.pedal) < 1;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const play = $('btnPlay');
+        setText(play, s.playing ? '❚❚ Pause' : '▶ EBS-Bremsung abspielen');
+        play.classList.toggle('is-playing', s.playing);
+        play.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
+
+        hotspots.refresh();
+      }
+
+      function liveDetail(id) {
+        switch (id) {
+          case 'fbm': return 'Pedal = ' + s.pedal + ' %, p4 = ' + bar(p4Target());
+          case 'ecu': return isFallbackActive() ? 'Rückfallebene aktiv' : ('p_Soll = ' + bar(pSollTarget()));
+          case 'bmv': return s.bmvOn ? 'EIN (4 gesperrt)' : 'AUS (4 -> Steuerkammer)';
+          case 'ev': return s.evOn ? 'EIN (füllt)' : 'AUS (zu)';
+          case 'av': return s.fault === 'av_stuck' ? 'klemmt geschlossen' : (s.avOn ? 'EIN (entlüftet)' : 'AUS (zu)');
+          case 'sensor': return s.fault === 'sensor' ? 'defekt' : ('p_Ist = ' + bar(s.p2));
+          case 'port4': return 'p4 = ' + bar(s.p4);
+          case 'port2': return 'p2 = ' + bar(s.p2);
+          case 'port1': return 'p1 = ' + bar(s.p1);
+          case 'steuerkammer': return 'pS = ' + bar(s.pS);
+          case 'ansprechzeit': return isFallbackActive() ? 'Rückfall ~0,35 s' : 'EBS ~0,08 s';
+          default: return '';
+        }
+      }
+
+      function snapshot() {
+        return [s.pedal, s.p4.toFixed(3), s.pS.toFixed(3), s.p2.toFixed(3), s.k.toFixed(3), s.bmvPos.toFixed(2), s.evPos.toFixed(2), s.avPos.toFixed(2), s.clock.toFixed(3), s.avDetectTimer.toFixed(2), s.avEmergencyFallback, s.playing].join('|');
+      }
+
+      function frame(now) {
+        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        lastFrame = now;
+        const before = snapshot();
+        step(dt);
+        render();
+        rafId = s.playing || snapshot() !== before ? window.requestAnimationFrame(frame) : null;
+      }
+
+      function stopLoop() {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      function run() {
+        if (rafId !== null) return;
+        lastFrame = window.performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      function update() {
+        if (REDUCED_MOTION) {
+          stopLoop();
+          for (let i = 0; i < 360; i++) step(0.05);
+          render();
+          return;
+        }
+        render();
+        run();
+      }
+
+      function stopDemo() {
+        s.playing = false;
+        s.paused = false;
+        svg.classList.remove('is-paused');
+      }
+
+      function setPedal(val) {
+        stopDemo();
+        s.demoTime = 0;
+        s.pedal = clamp(Math.round(Number(val) || 0), 0, 100);
+        s.clock = 0;
+        update();
+      }
+
+      function updateSecondaryControls() {
+        const hasFault = s.fault !== 'none';
+        $('faultDetails').classList.toggle('has-fault', hasFault);
+        setText($('faultSummary'), hasFault ? 'Einstellungen (Störung aktiv)' : 'Beladung & Störung simulieren');
+        loadBtns.forEach(function (btn) {
+          const active = btn.getAttribute('data-load') === s.load;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        faultBtns.forEach(function (btn) {
+          const key = btn.getAttribute('data-fault');
+          const active = key === s.fault;
+          btn.classList.toggle('active', active);
+          btn.classList.toggle('is-fault', active && key !== 'none');
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        $('faultNote').hidden = !hasFault;
+        setText($('faultNote'), FAULT_NOTES[s.fault] || '');
+      }
+
+      function setLoad(key) {
+        if (!LOAD_FACTORS[key]) return;
+        stopDemo();
+        s.load = key;
+        s.clock = 0;
+        updateSecondaryControls();
+        update();
+      }
+
+      function setFault(key) {
+        stopDemo();
+        s.fault = key;
+        s.avDetectTimer = 0;
+        s.avEmergencyFallback = false;
+        s.clock = 0;
+        if (key === 'av_stuck' && s.p2 < 0.5) {
+          // Realistische Startlage: 6 bar stehen an, Fahrer loest das Pedal
+          s.pedal = 0;
+          s.p4 = 0;
+          s.pS = 6.0;
+          s.p2 = 6.0;
+          s.k = AV_STROKE;
+        }
+        updateSecondaryControls();
+        update();
+      }
+
+      function togglePlay() {
+        if (s.playing) {
+          s.playing = false;
+          s.paused = true;
+          stopLoop();
+          svg.classList.add('is-paused');
+          render();
+          return;
+        }
+        svg.classList.remove('is-paused');
+        if (!s.paused && (s.demoTime <= 0 || s.demoTime >= DEMO_END)) {
+          s.demoTime = 0;
+          s.pedal = 0;
+          s.p4 = 0;
+          s.pS = 0;
+          s.p2 = 0;
+          s.k = 0;
+          s.avDetectTimer = 0;
+          s.avEmergencyFallback = false;
+          s.clock = 0;
+        }
+        s.paused = false;
+        s.playing = true;
+        render();
+        run();
+      }
+
+      KfzViz.initTheme({
+        button: $('btnTheme'),
+        onChange: function (theme) { $('btnTheme').textContent = theme === 'dark' ? 'Hell' : 'Dunkel'; }
+      });
+
+      const quizMode = KfzViz.initQuizMode({
+        button: $('btnQuizMode'),
+        target: svg,
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
+      });
+
+      const viewport = KfzViz.createViewport({
+        svg: svg,
+        viewportGroup: $('viewport'),
+        stage: $('svgStage'),
+        fullscreenTarget: $('workspace'),
+        viewBox: { w: 980, h: 640 },
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        focusMap: {
+          ebs: { scale: 1.08, cx: 210, cy: 320 },
+          valves: { scale: 1.65, cx: 640, cy: 166 },
+          relay: { scale: 1.65, cx: 625, cy: 430 }
+        },
+        zoomInBtn: $('btnZoomIn'),
+        zoomOutBtn: $('btnZoomOut'),
+        fullscreenBtn: $('btnFullscreen'),
+        zoomReadout: $('zoomReadout')
+      });
+
+      const hotspots = KfzViz.initHotspots({
+        root: svg,
+        infoTitleEl: $('partTitle'),
+        infoBodyEl: $('partBody'),
+        announcerEl: $('partAnnouncer'),
+        parts: PARTS,
+        getLiveDetail: liveDetail,
+        defaultBody: 'Tippe auf ein Bauteil im Schnittbild.'
+      });
+
+      const quiz = KfzViz.initQuiz({
+        container: $('quizContainer'),
+        questions: QUESTIONS,
+        summaryEl: $('quizScore'),
+        resetBtn: $('btnQuizReset')
+      });
+
+      $('btnPlay').addEventListener('click', togglePlay);
+      $('pedalSlider').addEventListener('input', function (e) { setPedal(e.target.value); });
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setPedal(btn.getAttribute('data-preset')); });
+      });
+      loadBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setLoad(btn.getAttribute('data-load')); });
+      });
+      faultBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setFault(btn.getAttribute('data-fault')); });
+      });
+      $('chkPorts').addEventListener('change', function (e) {
+        svg.classList.toggle('hide-port-nums', e.target.checked);
+      });
+      $('btnReset').addEventListener('click', function () {
+        stopLoop();
+        initState();
+        updateSecondaryControls();
+        quizMode.reset();
+        quiz.reset();
+        hotspots.clear();
+        viewport.reset();
+        $('chkPorts').checked = false;
+        svg.classList.remove('hide-port-nums');
+        svg.classList.remove('is-paused');
+        render();
+      });
+
+      initState();
+      updateSecondaryControls();
+      render();
+    });
+  </script>
+</body>
+</html>
