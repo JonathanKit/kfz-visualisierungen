@@ -109,4 +109,4 @@ Mindestens **5 standardmaessig eingeklappte `<details>`-Panels**:
 - Sichtbare Fokus-Ringe (`:focus-visible`) fuer Tastaturbedienung; Mindestkontrast `4,5:1` fuer Text und kleine Messwerte.
 - Keine globalen Konflikte, kein `eval`, kein `innerHTML` mit Nutzereingaben, saubere `aria-live="polite"` Updates fuer das Zustands-Banner und die Bauteil-Info.
 - Responsive bis 360px Breite; alle Controls touch-tauglich (`min-height: 36px`).
-- Vor Abschluss immer `node /home/agent/code/kfz-visualisierungen/scripts/verify.mjs` ausfuehren!
+- Vor Abschluss immer `node scripts/verify.mjs` ausfuehren!

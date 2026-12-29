@@ -1,5 +1,8 @@
 # Kfz-Visualisierungen (Berufsschule Kfz-Mechatronik)
 
+- **Live-Vorschau (GitHub Pages):** https://jonathankit.github.io/kfz-visualisierungen/
+- **Automatisches Deployment:** Bei jedem Push auf `main` prueft `.github/workflows/pages.yml` zuerst alle Dateien mit `node scripts/verify.mjs` und veroeffentlicht danach automatisch das Portal samt aller 5 Module.
+
 Eine Sammlung von **5 interaktiven, 100 % offline-faehigen Single-File-HTML-Visualisierungen** fuer den Kfz-Berufsschulunterricht. Jedes Modul laeuft ohne Installation, ohne Internetverbindung und ohne externe Abhaengigkeiten direkt per Doppelklick im Browser (PC, Beamer/Smartboard, Tablet, iPad, Moodle, USB-Stick).
 
 ## Enthaltene Module
