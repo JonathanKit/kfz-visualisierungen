@@ -13,6 +13,9 @@ Interaktive Schnittbilder und Simulationen für den Kfz-Mechatronik-Unterricht -
 | 03 | [03-viertakt-ottomotor.html](visualisierungen/03-viertakt-ottomotor.html) | 4-Takt-Ottomotor & 720°-Steuerzeitendiagramm |
 | 04 | [04-kuehlkreislauf-thermostat.html](visualisierungen/04-kuehlkreislauf-thermostat.html) | Wachsdehnstoff-Thermostat & Kühlkreislauf |
 | 05 | [05-planetengetriebe.html](visualisierungen/05-planetengetriebe.html) | Einfaches Planetengetriebe (Automatik & Hybrid) |
+| 06 | [06-relaisventil.html](visualisierungen/06-relaisventil.html) | Relaisventil (Druckluftbremse, DIN ISO 6786) |
+| 07 | [07-proportionalventil.html](visualisierungen/07-proportionalventil.html) | Proportionalventil (PWM, Stromregelung & Dither) |
+| 08 | [08-vierkreisschutzventil.html](visualisierungen/08-vierkreisschutzventil.html) | Vierkreisschutzventil (Priorität & Kreisbruch) |
 
 ## Hinweise für Lehrkräfte & Offline-Nutzung
 

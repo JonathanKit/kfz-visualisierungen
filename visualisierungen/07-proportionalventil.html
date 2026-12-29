@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proportionalventil</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <style>
+    #valveSvg {
+      --p2-opacity: 0;
+      --coil-opacity: 0;
+    }
+
+    .svg-stage {
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Schnittbild */
+    .steel { fill: url(#hatch); stroke: var(--metal-stroke); stroke-width: 1.7; stroke-linejoin: round; }
+    .moving { fill: url(#hatchFine); stroke: var(--metal-stroke); stroke-width: 1.6; stroke-linejoin: round; }
+    .cavity { fill: var(--cavity); }
+    .vent-fill { fill: var(--fluid-vent-fill); }
+    .high-fill { fill: var(--fluid-high); fill-opacity: 0.5; }
+    .p2-fill { fill: var(--fluid-work); fill-opacity: var(--p2-opacity); }
+    .edge { fill: none; stroke: var(--metal-stroke); stroke-width: 1.6; stroke-linejoin: round; }
+    .coil-glow { fill: var(--signal-on); fill-opacity: var(--coil-opacity); }
+    .flux {
+      fill: none;
+      stroke: var(--signal-on);
+      stroke-width: 2.6;
+      stroke-dasharray: 7 5;
+      opacity: var(--coil-opacity);
+      pointer-events: none;
+    }
+
+    .wire { fill: none; stroke: var(--metal-stroke); stroke-width: 2.2; }
+    .wire.is-live { stroke: var(--signal-on); stroke-width: 3.2; }
+    .fault-mark { fill: none; stroke: var(--status-err); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+    [data-part] { outline: none; }
+    [data-part]:hover { filter: brightness(1.06) drop-shadow(0 0 4px rgba(15, 76, 129, 0.45)); }
+    [data-theme="dark"] .svg-port-num { fill: #0b121a; }
+
+    /* Beschriftung */
+    #valveSvg text { font-size: 12px; fill: var(--text); }
+    #valveSvg .svg-label { font-size: 12.5px; font-weight: 600; }
+    #valveSvg .svg-label-sub { font-size: 12px; font-weight: 500; fill: var(--text-muted); }
+    #valveSvg .svg-port-num { font-size: 14px; font-weight: 800; fill: #ffffff; }
+    [data-theme="dark"] #valveSvg .svg-port-num { fill: #0b121a; }
+    #valveSvg .num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
+    #valveSvg .t-high { fill: var(--fluid-high-text); }
+    #valveSvg .t-work { fill: var(--fluid-work-text); }
+    #valveSvg .t-vent { fill: var(--fluid-vent-text); }
+    #valveSvg .t-muted { fill: var(--text-muted); }
+    #valveSvg .t-err { fill: var(--status-err); font-weight: 700; }
+    #valveSvg .t-title { font-size: 13.5px; font-weight: 700; }
+
+    .leader-line { stroke: var(--text-muted); stroke-width: 1.15; fill: none; }
+    .leader-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.2; }
+    .pill { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+    .pill.is-err { stroke: var(--status-err); stroke-width: 1.8; }
+
+    /* Strömung: nur bei echtem Medienfluss sichtbar */
+    .flow-stream {
+      fill: none;
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 10;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .flow-stream.flow-active { opacity: 1; animation: mediumFlow 0.7s linear infinite; }
+    @keyframes mediumFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Diagramme */
+    .chart-card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+    .chart-plot { fill: var(--cavity); stroke: var(--border); stroke-width: 1; }
+    .chart-grid { stroke: var(--grid); stroke-width: 1; fill: none; }
+    .chart-axis { stroke: var(--text-muted); stroke-width: 1.5; fill: none; }
+    .sig-u { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: miter; }
+    .sig-i { fill: none; stroke: var(--status-ok); stroke-width: 3; stroke-linejoin: round; }
+    .curve-ideal { fill: none; stroke: var(--text-muted); stroke-width: 2.4; }
+    .curve-ideal.is-ref { stroke-dasharray: 5 5; stroke-width: 1.6; }
+    .hyst-area { fill: var(--fluid-work-fill); stroke: none; }
+    .hyst-up { fill: none; stroke: var(--fluid-high); stroke-width: 2.2; }
+    .hyst-down { fill: none; stroke: var(--fluid-low); stroke-width: 2.2; }
+    #valveSvg .t-low { fill: var(--fluid-low-text); }
+    .trace { fill: none; stroke: var(--fluid-work); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; opacity: 0.75; }
+    .guide { stroke: var(--fluid-work); stroke-width: 1.3; stroke-dasharray: 4 4; }
+
+    /* Info-Leiste einzeilig */
+    .part-info { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 44px; }
+
+    .legend-swatch { border-radius: 50%; }
+    .swatch-high { background: var(--fluid-high); }
+    .swatch-work { background: var(--fluid-work); }
+    .swatch-vent { background: var(--fluid-vent); }
+    .swatch-signal { background: var(--signal-on); }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .preset-grid .btn { padding: 5px 4px; }
+    .fault-list { display: flex; flex-direction: column; gap: 6px; }
+    .btn-fault { justify-content: flex-start; text-align: left; }
+    .telemetry-value.val-work { color: var(--fluid-work-text); }
+    .telemetry-value.val-err { color: var(--status-err); }
+
+    @media (max-width: 600px) {
+      .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .detail-content h3 { margin: 12px 0 6px; font-size: 0.95rem; color: var(--accent); }
+    .detail-content h3:first-child { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html">&larr; Alle</a>
+        <h1>Proportionalventil</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnQuizMode" class="btn" type="button" aria-pressed="false">Abfrage</button>
+        <button id="btnTheme" class="btn" type="button">Dunkel</button>
+        <button id="btnReset" class="btn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="stage-card" aria-label="Schnittbild und Diagramme">
+        <div class="stage-toolbar">
+          <div class="focus-group" role="group" aria-label="Fokus">
+            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button class="btn btn-sm" type="button" data-focus="magnet" aria-pressed="false">Magnet</button>
+            <button class="btn btn-sm" type="button" data-focus="spool" aria-pressed="false">Schieber</button>
+            <button class="btn btn-sm" type="button" data-focus="curve" aria-pressed="false">Kennlinie</button>
+          </div>
+          <div class="zoom-group" role="group" aria-label="Zoom">
+            <button class="btn btn-sm" id="btnZoomOut" type="button" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button class="btn btn-sm" id="btnZoomIn" type="button" aria-label="Hineinzoomen">+</button>
+            <button class="btn btn-sm" id="btnFullscreen" type="button">Vollbild</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="valveSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines Proportional-Druckregelventils mit den Anschlüssen 1, 2 und 3, daneben Oszilloskop und Strom-Druck-Kennlinie">
+            <defs>
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)"></rect>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="2.1"></line>
+              </pattern>
+              <pattern id="hatchFine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" fill="var(--metal-moving)"></rect>
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="1"></line>
+              </pattern>
+              <pattern id="winding" x="198" y="70" width="14" height="14" patternUnits="userSpaceOnUse">
+                <circle cx="7" cy="7" r="5" fill="#b45309" stroke="#7c2d12" stroke-width="1"></circle>
+              </pattern>
+            </defs>
+
+            <g id="viewport">
+              <!-- ===== GEHÄUSE ===== -->
+              <g data-part="housing" tabindex="0" role="button" aria-label="Ventilgehäuse">
+                <rect class="steel" x="150" y="294" width="40" height="46"></rect>
+                <rect class="steel" x="150" y="408" width="40" height="46"></rect>
+                <rect class="steel" x="390" y="352" width="40" height="44"></rect>
+                <rect class="steel" x="184" y="240" width="212" height="326" rx="3"></rect>
+              </g>
+
+              <!-- ===== PROPORTIONALMAGNET ===== -->
+              <rect class="cavity" x="184" y="44" width="212" height="196"></rect>
+              <path class="steel" d="M184 44 H396 V240 H336 V204 H382 V62 H336 V118 H326 V62 H254 V118 H244 V62 H198 V204 H244 V240 H184 Z"></path>
+
+              <g data-part="coil" tabindex="0" role="button" aria-label="Magnetspule">
+                <g id="coilHalf">
+                  <rect x="198" y="70" width="42" height="126" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                  <rect class="coil-glow" x="198" y="70" width="42" height="126"></rect>
+                  <rect x="198" y="70" width="42" height="126" fill="url(#winding)"></rect>
+                </g>
+                <use href="#coilHalf" transform="translate(142 0)"></use>
+              </g>
+
+              <g data-part="cone" tabindex="0" role="button" aria-label="Polkern mit Steuerkonus">
+                <path class="steel" d="M244 240 V184 L250 150 H253 V180 H282 V240 Z"></path>
+                <path class="steel" d="M336 240 V184 L330 150 H327 V180 H298 V240 Z"></path>
+              </g>
+
+              <!-- ===== ANSTEUERUNG ===== -->
+              <g data-part="ecu" tabindex="0" role="button" aria-label="Steuergerät mit PWM-Endstufe">
+                <rect x="34" y="54" width="62" height="36" rx="5" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <rect x="160" y="58" width="24" height="28" rx="3" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.4"></rect>
+                <path id="wires" class="wire" d="M96 66 H160 M96 78 H160"></path>
+                <text class="svg-label" x="65" y="77" text-anchor="middle">ECU</text>
+              </g>
+              <path id="markOpen" class="fault-mark" d="M119 62 L137 82 M137 62 L119 82" visibility="hidden"></path>
+              <path id="markShort" class="fault-mark" d="M224 84 L210 122 L228 122 L212 170" visibility="hidden"></path>
+
+              <!-- ===== HOHLRÄUME UND KANÄLE ===== -->
+              <rect class="cavity" x="282" y="240" width="16" height="22"></rect>
+              <rect class="vent-fill" x="264" y="262" width="52" height="274"></rect>
+              <rect class="p2-fill" x="264" y="450" width="52" height="86"></rect>
+
+              <g data-part="port-3" tabindex="0" role="button" aria-label="Anschluss 3 / T, Entlüftung">
+                <path class="vent-fill" d="M264 266 H238 V304 H150 V330 H264 V304 H246 V274 H264 Z"></path>
+                <rect class="vent-fill" x="316" y="304" width="14" height="26"></rect>
+                <rect x="96" y="302" width="52" height="30" rx="5" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <text class="svg-port-num" x="122" y="322" text-anchor="middle">3 / T</text>
+              </g>
+
+              <g data-part="port-1" tabindex="0" role="button" aria-label="Anschluss 1 / P, Versorgung">
+                <rect class="cavity" x="150" y="418" width="114" height="26"></rect>
+                <rect class="cavity" x="316" y="418" width="14" height="26"></rect>
+                <rect class="high-fill" x="150" y="418" width="114" height="26"></rect>
+                <rect class="high-fill" x="316" y="418" width="14" height="26"></rect>
+                <rect x="96" y="416" width="52" height="30" rx="5" fill="var(--fluid-high)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <text class="svg-port-num" x="122" y="436" text-anchor="middle">1 / P</text>
+              </g>
+
+              <g data-part="port-2" tabindex="0" role="button" aria-label="Anschluss 2 / A, Arbeitsdruck">
+                <path class="vent-fill" d="M316 356 H330 V362 H430 V386 H330 V392 H316 Z M250 356 H264 V392 H250 Z"></path>
+                <path class="p2-fill" d="M316 356 H330 V362 H430 V386 H330 V392 H316 Z M250 356 H264 V392 H250 Z"></path>
+                <rect x="434" y="359" width="52" height="30" rx="5" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <text class="svg-port-num" x="460" y="379" text-anchor="middle">2 / A</text>
+              </g>
+
+              <g data-part="feedback" tabindex="0" role="button" aria-label="Interne Druckrückführung">
+                <path class="vent-fill" d="M356 386 H368 V512 H316 V500 H356 Z"></path>
+                <path class="p2-fill" d="M356 386 H368 V512 H316 V500 H356 Z"></path>
+              </g>
+
+              <path class="edge" pointer-events="none" d="
+                M264 262 V266 M264 274 V304 M264 330 V356 M264 392 V418 M264 444 V536 H316 V512
+                M316 500 V444 M316 418 V392 M316 356 V330 M316 304 V262 H298 M282 262 H264
+                M282 240 V262 M298 240 V262
+                M264 356 H250 V392 H264 M316 304 H330 V330 H316 M316 418 H330 V444 H316
+                M264 304 H246 V274 H264 M264 266 H238 V304 H150 M150 330 H264
+                M264 418 H150 M150 444 H264
+                M316 356 H330 V362 H430 M430 386 H368 V512 H316 M316 500 H356 V386 H330 V392 H316"></path>
+
+              <!-- ===== BEWEGLICHE TEILE ===== -->
+              <g data-part="spring" tabindex="0" role="button" aria-label="Rückstellfeder">
+                <rect x="266" y="488" width="48" height="46" fill="transparent"></rect>
+                <path id="springPath" d="M270 474 L310 534" fill="none" stroke="var(--metal-stroke)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+              </g>
+              <g id="arrowP2" pointer-events="none">
+                <line id="arrowP2Line" x1="290" y1="532" x2="290" y2="510" stroke="var(--fluid-work-text)" stroke-width="5"></line>
+                <polygon id="arrowP2Head" points="282,0 298,0 290,-10" fill="var(--fluid-work-text)"></polygon>
+              </g>
+
+              <g id="spoolGroup" data-part="spool" tabindex="0" role="button" aria-label="Regelschieber mit Steuerkanten">
+                <rect class="vent-fill" x="264" y="334" width="52" height="80"></rect>
+                <rect class="p2-fill" x="264" y="334" width="52" height="80"></rect>
+                <path class="moving" d="M264 280 H316 V334 H300 V414 H316 V474 H264 V414 H280 V334 H264 Z"></path>
+                <path d="M264 334 H280 M300 334 H316 M264 414 H280 M300 414 H316" stroke="var(--accent)" stroke-width="3" fill="none"></path>
+              </g>
+
+              <g id="armatureGroup" data-part="armature" tabindex="0" role="button" aria-label="Anker mit Stößel">
+                <rect class="moving" x="284" y="160" width="12" height="120"></rect>
+                <rect class="moving" x="256" y="78" width="68" height="84" rx="2"></rect>
+                <g id="arrowMag">
+                  <line id="arrowMagLine" x1="278" y1="86" x2="278" y2="120" stroke="var(--accent)" stroke-width="6"></line>
+                  <polygon id="arrowMagHead" points="269,0 287,0 278,12" fill="var(--accent)"></polygon>
+                </g>
+                <path id="ditherArrows" d="M308 100 V140 M302 107 L308 100 L314 107 M302 133 L308 140 L314 133" fill="none" stroke="var(--status-ok)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </g>
+
+              <path class="flux" d="M191 53 H262 V222 H191 Z"></path>
+              <path class="flux" d="M389 53 H318 V222 H389 Z"></path>
+
+              <!-- Schmutzpartikel bei klemmendem Schieber -->
+              <g id="markStuck" visibility="hidden" pointer-events="none">
+                <circle cx="265" cy="454" r="5" fill="var(--status-err)"></circle>
+                <circle cx="315" cy="460" r="5" fill="var(--status-err)"></circle>
+                <circle cx="315" cy="298" r="4.5" fill="var(--status-err)"></circle>
+              </g>
+
+              <!-- ===== STRÖMUNG ===== -->
+              <path id="flowIn" class="flow-stream" stroke="var(--fluid-high-text)" d="M154 431 H248 Q258 431 263 422 L271 412 V398"></path>
+              <path id="flowOut" class="flow-stream" stroke="var(--fluid-work-text)" d="M271 396 Q271 374 294 374 H426"></path>
+              <path id="flowFbIn" class="flow-stream" stroke="var(--fluid-work-text)" d="M362 380 V506 H320"></path>
+              <path id="flowVent" class="flow-stream" stroke="var(--fluid-vent-text)" d="M426 374 H294 Q271 374 271 352 V336 L263 326 Q257 317 247 317 H154"></path>
+              <path id="flowFbOut" class="flow-stream" stroke="var(--fluid-vent-text)" d="M320 506 H362 V380"></path>
+
+              <!-- ===== DRUCKWERTE UND ZUSTAND ===== -->
+              <text class="num t-vent" x="122" y="349" text-anchor="middle">0,0 bar</text>
+              <text class="num t-high" x="122" y="463" text-anchor="middle">10,0 bar</text>
+              <text id="svgP2" class="num t-work" x="434" y="407">0,0 bar</text>
+
+              <rect class="pill" x="180" y="12" width="220" height="24" rx="12"></rect>
+              <text id="svgDither" x="290" y="28" text-anchor="middle" font-weight="700">Dither bereit</text>
+              <rect id="spoolPill" class="pill" x="180" y="578" width="220" height="26" rx="13"></rect>
+              <text id="svgSpool" x="290" y="595" text-anchor="middle" font-weight="700">2 -&gt; 3 offen: drucklos</text>
+
+              <!-- Kräftevergleich -->
+              <g data-part="balance" tabindex="0" role="button" aria-label="Kräftevergleich">
+                <rect x="26" y="484" width="150" height="100" rx="6" class="pill"></rect>
+                <text x="34" y="503" font-weight="700">F_Mag</text>
+                <text id="svgFmag" class="num" x="168" y="503" text-anchor="end">0 N</text>
+                <rect x="34" y="510" width="134" height="10" fill="var(--surface-alt)"></rect>
+                <rect id="barMag" x="34" y="510" width="0" height="10" fill="var(--accent)"></rect>
+                <text x="34" y="545" font-weight="700">Feder + p2 · A</text>
+                <text id="svgFcounter" class="num" x="168" y="545" text-anchor="end">9 N</text>
+                <rect x="34" y="552" width="134" height="10" fill="var(--surface-alt)"></rect>
+                <rect x="34" y="552" width="20.1" height="10" fill="var(--metal-hatch)"></rect>
+                <rect id="barP2" x="54.1" y="552" width="0" height="10" fill="var(--fluid-work)"></rect>
+              </g>
+
+              <!-- ===== BESCHRIFTUNG ===== -->
+              <g class="svg-label-group" pointer-events="none">
+                <path class="leader-line" d="M86 124 L214 120 M112 172 L249 170 M434 106 L318 110 M434 232 L294 228 M434 296 L306 300 M434 428 L318 418 M434 462 L366 470 M434 520 L306 520"></path>
+                <circle class="leader-dot" cx="214" cy="120" r="3"></circle>
+                <circle class="leader-dot" cx="249" cy="170" r="3"></circle>
+                <circle class="leader-dot" cx="318" cy="110" r="3"></circle>
+                <circle class="leader-dot" cx="294" cy="228" r="3"></circle>
+                <circle class="leader-dot" cx="306" cy="300" r="3"></circle>
+                <circle class="leader-dot" cx="318" cy="418" r="3"></circle>
+                <circle class="leader-dot" cx="366" cy="470" r="3"></circle>
+                <circle class="leader-dot" cx="306" cy="520" r="3"></circle>
+
+                <text class="svg-label" x="80" y="128" text-anchor="end">Spule</text>
+                <text class="svg-label" x="108" y="176" text-anchor="end">Steuerkonus</text>
+                <text class="svg-label svg-label-sub" x="108" y="192" text-anchor="end">(Polkern)</text>
+                <text class="svg-label" x="122" y="288" text-anchor="middle">Entlüftung</text>
+                <text class="svg-label" x="122" y="402" text-anchor="middle">Versorgung</text>
+
+                <text class="svg-label" x="440" y="110">Anker</text>
+                <text class="svg-label" x="440" y="236">Stößel</text>
+                <text class="svg-label" x="440" y="300">Regelschieber</text>
+                <text class="svg-label" x="434" y="350">Arbeitsdruck p2</text>
+                <text class="svg-label" x="440" y="432">Steuerkanten</text>
+                <text class="svg-label" x="440" y="466">Druckrückführung</text>
+                <text class="svg-label svg-label-sub" x="440" y="482">(p2 von unten)</text>
+                <text class="svg-label" x="440" y="524">Rückstellfeder</text>
+              </g>
+
+              <!-- ===== OSZILLOSKOP ===== -->
+              <g data-part="scope" tabindex="0" role="button" aria-label="Oszilloskop: PWM-Spannung und Spulenstrom">
+                <rect class="chart-card" x="590" y="22" width="360" height="268" rx="8"></rect>
+                <text class="t-title" x="602" y="44">Oszilloskop</text>
+                <line class="sig-u" x1="706" y1="40" x2="726" y2="40"></line>
+                <text x="731" y="44">Spannung U</text>
+                <line class="sig-i" x1="822" y1="40" x2="842" y2="40"></line>
+                <text x="847" y="44">Strom I</text>
+                <rect class="chart-plot" x="632" y="62" width="272" height="198"></rect>
+                <path class="chart-grid" d="M659.2 62 V260 M686.4 62 V260 M713.6 62 V260 M740.8 62 V260 M768 62 V260 M795.2 62 V260 M822.4 62 V260 M849.6 62 V260 M876.8 62 V260 M632 102 H904 M632 174 H904"></path>
+                <line class="chart-axis" x1="632" y1="246" x2="904" y2="246"></line>
+                <path id="sigU" class="sig-u" d="M632 246 H904"></path>
+                <path id="sigI" class="sig-i" d="M632 246 H904"></path>
+                <text class="t-muted" x="627" y="80" text-anchor="end">24 V</text>
+                <text class="t-muted" x="627" y="250" text-anchor="end">0</text>
+                <text class="t-muted" x="909" y="106">1000</text>
+                <text class="t-muted" x="909" y="121">mA</text>
+                <text class="t-muted" x="909" y="250">0</text>
+                <text class="t-muted" x="632" y="279">2 ms / Teil</text>
+                <text id="svgDuty" class="num" x="904" y="279" text-anchor="end">PWM 0 %</text>
+                <g id="scopeWarn" visibility="hidden">
+                  <rect class="pill is-err" x="658" y="142" width="220" height="28" rx="6"></rect>
+                  <text id="scopeWarnText" class="t-err" x="768" y="160" text-anchor="middle"></text>
+                </g>
+              </g>
+
+              <!-- ===== KENNLINIE (x: 640 + I * 0,286, y: 574 - p2 * 25) ===== -->
+              <g data-part="curve" tabindex="0" role="button" aria-label="Strom-Druck-Kennlinie mit Arbeitspunkt">
+                <rect class="chart-card" x="590" y="304" width="360" height="318" rx="8"></rect>
+                <text class="t-title" x="602" y="326">Strom-Druck-Kennlinie</text>
+                <text class="t-muted" x="602" y="343">p2 in bar</text>
+                <rect class="chart-plot" x="640" y="349" width="286" height="225"></rect>
+                <path class="chart-grid" d="M697.2 349 V574 M754.4 349 V574 M811.6 349 V574 M868.8 349 V574 M640 524 H926 M640 474 H926 M640 424 H926 M640 374 H926"></path>
+                <path class="chart-axis" d="M640 349 V574 H926"></path>
+                <g class="t-muted">
+                  <text class="t-muted" x="633" y="578" text-anchor="end">0</text>
+                  <text class="t-muted" x="633" y="528" text-anchor="end">2</text>
+                  <text class="t-muted" x="633" y="478" text-anchor="end">4</text>
+                  <text class="t-muted" x="633" y="428" text-anchor="end">6</text>
+                  <text class="t-muted" x="633" y="378" text-anchor="end">8</text>
+                  <text class="t-muted" x="640" y="591" text-anchor="middle">0</text>
+                  <text class="t-muted" x="697" y="591" text-anchor="middle">200</text>
+                  <text class="t-muted" x="754" y="591" text-anchor="middle">400</text>
+                  <text class="t-muted" x="812" y="591" text-anchor="middle">600</text>
+                  <text class="t-muted" x="869" y="591" text-anchor="middle">800</text>
+                  <text class="t-muted" x="926" y="591" text-anchor="middle">1000</text>
+                  <text class="t-muted" x="783" y="611" text-anchor="middle">Strom I in mA</text>
+                </g>
+                <g id="hystGroup" visibility="hidden">
+                  <polygon class="hyst-area" points="662.9,574 702.9,574 926,379 886,379"></polygon>
+                  <path class="hyst-up" d="M640 574 H702.9 L926 379"></path>
+                  <path class="hyst-down" d="M926 379 H886 L662.9 574"></path>
+                  <text class="t-high" x="852" y="478" font-weight="700">aufwärts</text>
+                  <text class="t-low" x="752" y="470" text-anchor="end" font-weight="700">abwärts</text>
+                </g>
+                <path id="curveIdeal" class="curve-ideal" d="M640 574 H682.9 L926 361.5"></path>
+                <path id="trace" class="trace" d=""></path>
+                <line id="guideV" class="guide" x1="640" y1="574" x2="640" y2="574"></line>
+                <line id="guideH" class="guide" x1="640" y1="574" x2="640" y2="574"></line>
+                <circle id="idealDot" cx="640" cy="574" r="5.5" fill="none" stroke="var(--text-muted)" stroke-width="2" visibility="hidden"></circle>
+                <circle id="workDot" cx="640" cy="574" r="7" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="2"></circle>
+                <text id="svgPoint" class="num" x="926" y="326" text-anchor="end">0 mA | 0,0 bar</text>
+                <text id="svgCurveNote" class="t-muted" x="926" y="343" text-anchor="end">mit Dither: eindeutig</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="part-info">
+          <span class="part-info-title" id="partName">Bauteil auswählen</span>
+          <span class="part-info-body" id="partDesc">Klicke auf ein Bauteil oder Diagramm.</span>
+        </div>
+        <div class="sr-only" id="partAnnouncer" aria-live="polite"></div>
+
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-high"></span>Versorgung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-work"></span>Arbeitsdruck p2</span>
+          <span class="legend-item"><span class="legend-swatch swatch-vent"></span>Entlüftung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-signal"></span>Bestromt</span>
+        </div>
+      </section>
+
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">
+          <span class="play-icon" id="btnPlayIcon" aria-hidden="true">&#9654;</span>
+          <span id="btnPlayLabel">Kennlinie abfahren</span>
+        </button>
+
+        <div class="status-banner" id="statusBanner" aria-live="polite"></div>
+
+        <div class="control-group">
+          <label class="control-label-row" for="dutySlider">
+            <span>PWM-Tastverhältnis</span>
+            <span class="mono-value" id="dutyValue">0 %</span>
+          </label>
+          <input id="dutySlider" type="range" min="0" max="100" step="1" value="0">
+          <div class="preset-grid" role="group" aria-label="Voreinstellungen">
+            <button type="button" class="btn btn-sm" data-preset="0">0 %</button>
+            <button type="button" class="btn btn-sm" data-preset="35">35 %</button>
+            <button type="button" class="btn btn-sm" data-preset="65">65 %</button>
+            <button type="button" class="btn btn-sm" data-preset="100">100 %</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-tile"><div class="telemetry-label">PWM-Duty</div><div class="telemetry-value" id="telDuty">0 %</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Strom</div><div class="telemetry-value" id="telCurrent">0 mA</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Magnetkraft</div><div class="telemetry-value" id="telForce">0,0 N</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Druck p2</div><div class="telemetry-value val-work" id="telP2">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Dither</div><div class="telemetry-value" id="telDither">Bereit</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Schieber</div><div class="telemetry-value" id="telSpool">2 -&gt; 3 offen</div></div>
+        </div>
+
+        <details class="control-details" id="controlDetails">
+          <summary><span id="controlDetailsLabel">Dither &amp; Störung simulieren</span></summary>
+          <div class="control-details-body">
+            <button type="button" class="btn btn-sm is-active" id="btnDither">Dither aktiv (150 Hz)</button>
+            <div class="fault-list" role="group" aria-label="Störung simulieren">
+              <button type="button" class="btn btn-sm btn-fault active" data-fault="none" aria-pressed="true">Normalbetrieb</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="open" aria-pressed="false">Kabelbruch</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="stuck" aria-pressed="false">Schieber klemmt</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="short" aria-pressed="false">Spulen-Kurzschluss</button>
+            </div>
+            <div class="fault-note" id="faultNote" role="alert" hidden></div>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <section class="details-section" aria-label="Vertiefung und Selbstcheck">
+      <details class="detail-panel">
+        <summary>1. Aufbau</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Bauteil</th><th>Aufgabe</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Proportionalmagnet</strong></td><td>Die Spule erzeugt ein Magnetfeld und zieht den Anker nach unten. Der Strom bestimmt die Kraft.</td></tr>
+                <tr><td><strong>Steuerkonus (Polkern)</strong></td><td>Lenkt einen Teil des Magnetflusses radial ab. Dadurch bleibt die Kraft im Arbeitsbereich nahezu unabhängig vom Hub (flache Kraft-Weg-Kennlinie).</td></tr>
+                <tr><td><strong>Anker und Stößel</strong></td><td>Übertragen die Magnetkraft auf den Regelschieber.</td></tr>
+                <tr><td><strong>Regelschieber</strong></td><td>Seine Steuerkanten verbinden 1 mit 2 (Druckaufbau) oder 2 mit 3 (Druckabbau). In Mittelstellung sind beide Wege zu.</td></tr>
+                <tr><td><strong>Druckrückführung</strong></td><td>Leitet p2 unter den Schieber. Der Druck wirkt so gegen die Magnetkraft und regelt sich selbst ein.</td></tr>
+                <tr><td><strong>Rückstellfeder</strong></td><td>Schiebt den Schieber stromlos nach oben: 2 ist mit 3 verbunden, p2 = 0 bar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Anschlüsse:</strong> 1 / P = Versorgung, 2 / A = Arbeitsdruck, 3 / T = Entlüftung (Pneumatik) bzw. Rücklauf zum Tank (Hydraulik).</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>2. PWM, Stromregelung &amp; Dither Schritt für Schritt</summary>
+        <div class="detail-content">
+          <ol>
+            <li><strong>Takten:</strong> Die Endstufe schaltet die Bordspannung schnell ein und aus. Das Tastverhältnis ist der Anteil der Einschaltzeit an der Periode.</li>
+            <li><strong>Glätten:</strong> Die Induktivität der Spule und die Freilaufdiode halten den Strom zwischen den Pulsen aufrecht. Es fließt ein nahezu gleichmäßiger mittlerer Strom.</li>
+            <li><strong>Regeln:</strong> Das Steuergerät misst den Strom und passt das Tastverhältnis an. So gleicht es Bordspannungs- und Temperaturänderungen aus.</li>
+            <li><strong>Einstellen:</strong> Mehr Strom bedeutet mehr Magnetkraft. Der Schieber öffnet 1 nach 2, bis p2 die Magnetkraft ausgleicht.</li>
+            <li><strong>Dither:</strong> Eine kleine Stromschwankung (hier 150 Hz) hält den Schieber in Mikrobewegung. Statt Haftreibung wirkt nur Gleitreibung, die Hysterese wird sehr klein.</li>
+          </ol>
+          <p><strong>Ohne Dither</strong> klebt der Schieber. Erst wenn die Kraftänderung größer als die Haftreibung ist, bewegt er sich. Bei gleichem Strom ist p2 deshalb aufwärts kleiner als abwärts.</p>
+          <p>Die Ankerbewegung ist stark verlangsamt und vergrößert dargestellt. Im Modell ist die Hysterese mit Dither vernachlässigt.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>3. Kennlinie, Formeln &amp; Tabellenbuch-Wissen</summary>
+        <div class="detail-content">
+          <div class="formula-box">
+            Mittlere Spannung: U_m = Tastverhältnis * U_B<br>
+            Strom: I = U_m / R<br>
+            Magnetkraft: F_Mag ~ I (im Arbeitsbereich)<br>
+            Verlustleistung der Spule: P_Verlust = I² * R<br>
+            Kraftgleichgewicht: F_Mag = F_Feder + p2 * A
+          </div>
+          <h3>Rechenbeispiel bei 65 % PWM</h3>
+          <p>Gegeben (Modellwerte): U_B = 24 V, R = 24 Ω, Magnet 0,06 N/mA, F_Feder = 9 N, A = 0,6 cm².</p>
+          <div class="formula-box">
+            U_m = 0,65 * 24 V = 15,6 V<br>
+            I = 15,6 V / 24 Ω = 0,65 A = 650 mA<br>
+            F_Mag = 650 mA * 0,06 N/mA = 39 N<br>
+            p2 = (39 N - 9 N) / 0,6 cm² = 50 N/cm² = 5,0 bar<br>
+            P_Verlust = (0,65 A)² * 24 Ω = 10,1 W
+          </div>
+          <ul>
+            <li><strong>Einsatzstrom:</strong> Bis 150 mA ist die Magnetkraft kleiner als die Federkraft, p2 bleibt 0 bar.</li>
+            <li><strong>Warum Strom regeln?</strong> Eine um 80 K wärmere Kupferspule hat rund 31 % mehr Widerstand (ca. 31,5 Ω). Für 650 mA sind dann etwa 85 % statt 65 % Tastverhältnis nötig.</li>
+            <li><strong>Umrechnung:</strong> 1 bar = 10 N/cm².</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>4. Einsatz (EBS/Automatik) &amp; Diagnose</summary>
+        <div class="detail-content">
+          <ul>
+            <li><strong>LKW-EBS:</strong> Proportionalventile steuern den Bremsdruck stufenlos aus. Fällt die elektrische Ansteuerung aus, übernimmt die pneumatische Rückfallebene.</li>
+            <li><strong>Automatikgetriebe:</strong> Druckregelventile stellen Haupt-, Kupplungs- und Wandlerdruck mit Öl ein. Je nach Bauart ist die Kennlinie steigend oder fallend.</li>
+          </ul>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Störung</th><th>Merkmal</th><th>Prüfung</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Kabelbruch</strong></td><td>PWM liegt an, Strom 0 mA, p2 = 0 bar</td><td>Stecker und Leitung prüfen, Widerstand im spannungsfreien Zustand messen (unendlich)</td></tr>
+                <tr><td><strong>Spulen-Kurzschluss</strong></td><td>Endstufe schaltet ab, Fehlerspeichereintrag</td><td>Spulenwiderstand messen (viel zu klein), Leitung auf Masseschluss prüfen</td></tr>
+                <tr><td><strong>Schieber klemmt</strong></td><td>Strom folgt dem Sollwert, p2 ändert sich nicht</td><td>Strom und Druck gleichzeitig aufzeichnen, Medium auf Schmutz prüfen</td></tr>
+                <tr><td><strong>Große Hysterese</strong></td><td>Druck folgt verzögert oder ruckartig</td><td>Kennlinie auf- und abwärts abfahren, Dither-Signal mit Oszilloskop und Stromzange prüfen</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-danger"><strong>Sicherheit:</strong> Vor Arbeiten an Bremsanlage oder Hydraulik Fahrzeug sichern und Anlage drucklos machen. Sollwerte immer den Herstellerangaben entnehmen.</div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>5. Selbstcheck: 3 Prüfungsfragen</summary>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quizScore">0 / 3 beantwortet</span>
+            <button type="button" class="btn btn-sm" id="btnQuizReset">Zurücksetzen</button>
+          </div>
+          <div id="quizContainer"></div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details"><summary>Quellen &amp; Lizenz</summary><p>MIT-Lizenz, keine Fremdassets. Grundlagen: Berufsschul-Fachkunde Proportional-/EBS-Ventile.</p></details>
+    </footer>
+  </div>
+
+  <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/viewport.js"></script>
+  <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/quiz.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      const KfzViz = window.KfzViz;
+      const REDUCED_MOTION = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const $ = function (id) { return document.getElementById(id); };
+      const clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+      const fmt = function (v, digits) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(digits).replace('.', ','); };
+
+      // ===== Modellwerte =====
+      const I_MAX = 1000;          // mA bei 100 % (24 V / 24 Ohm)
+      const FORCE_PER_MA = 0.06;   // N/mA
+      const F_MAX = I_MAX * FORCE_PER_MA;
+      const F_SPRING = 9;          // N
+      const N_PER_BAR = 6;         // A = 0,6 cm², 1 bar = 10 N/cm²
+      const P2_MAX = 8.5;          // bar
+      const STICTION_BAR = 0.7;    // Haftreibung, umgerechnet in Druck
+      const DITHER_MA = 40;
+      const SPOOL_TRAVEL = 12;     // px ab Mittelstellung
+      const RAMP_S = 8;
+      const HOLD_S = 0.8;
+      const DEMO_S = 2 * RAMP_S + HOLD_S;
+
+      const PARTS = {
+        housing: { title: 'Ventilgehäuse', desc: 'Führt den Schieber und bildet die festen Steuerkanten.' },
+        coil: { title: 'Spule', desc: 'Der geregelte Strom erzeugt das Magnetfeld.' },
+        cone: { title: 'Steuerkonus (Polkern)', desc: 'Hält die Magnetkraft im Arbeitsbereich nahezu unabhängig vom Hub.' },
+        ecu: { title: 'Steuergerät (ECU)', desc: 'Taktet die Spannung und regelt den Spulenstrom.' },
+        armature: { title: 'Anker mit Stößel', desc: 'Überträgt die Magnetkraft auf den Schieber.' },
+        spool: { title: 'Regelschieber', desc: 'Verbindet 1 mit 2 oder 2 mit 3, im Gleichgewicht sperrt er beide Wege.' },
+        spring: { title: 'Rückstellfeder', desc: 'Öffnet stromlos den Weg 2 nach 3 (Fail-Safe).' },
+        feedback: { title: 'Druckrückführung', desc: 'Leitet p2 unter den Schieber, gegen die Magnetkraft.' },
+        balance: { title: 'Kräftevergleich', desc: 'Im Gleichgewicht gilt F_Mag = F_Feder + p2 * A.' },
+        'port-1': { title: 'Anschluss 1 / P', desc: 'Versorgungsdruck 10,0 bar.' },
+        'port-2': { title: 'Anschluss 2 / A', desc: 'Stufenlos geregelter Arbeitsdruck.' },
+        'port-3': { title: 'Anschluss 3 / T', desc: 'Entlüftung ins Freie oder Rücklauf zum Tank.' },
+        scope: { title: 'Oszilloskop', desc: 'PWM-Spannung der Endstufe und Spulenstrom.' },
+        curve: { title: 'Strom-Druck-Kennlinie', desc: 'Der Punkt zeigt den realen Arbeitspunkt.' }
+      };
+
+      const FAULT_NOTES = {
+        open: 'Kabelbruch: PWM liegt an, aber es fließt kein Strom. Die Feder entlüftet 2 nach 3.',
+        stuck: 'Schmutz blockiert den Schieber: p2 bleibt stehen, obwohl sich der Strom ändert.',
+        short: 'Kurzschluss erkannt: Die Endstufe schaltet ab. Die Feder entlüftet 2 nach 3.'
+      };
+
+      // Zustand -> Statuszeile, Bannerklasse, Text am Schnittbild, Kachel
+      const MODES = {
+        rest: ['Stromlos: Die Feder verbindet 2 mit 3.', '', '2 -> 3 offen: drucklos', '2 -> 3 offen'],
+        low: ['Strom zu klein: Die Federkraft überwiegt noch.', '', '2 -> 3 offen: drucklos', '2 -> 3 offen'],
+        build: ['Magnetkraft überwiegt: Medium strömt von 1 nach 2.', 'is-warn', '1 -> 2 offen: Druckaufbau', '1 -> 2 offen'],
+        vent: ['Gegenkraft überwiegt: Medium strömt von 2 nach 3.', 'is-warn', '2 -> 3 offen: Druckabbau', '2 -> 3 offen'],
+        hold: ['Gleichgewicht: Beide Wege sind zu, p2 bleibt konstant.', 'is-ok', 'Kanten zu: Gleichgewicht', 'Zu'],
+        stick: ['Ohne Dither: Haftreibung hält den Schieber fest.', 'is-warn', 'Kanten zu: Haftreibung', 'Klebt'],
+        open: ['Kabelbruch: Kein Strom, Ventil geht drucklos.', 'is-fault', '2 -> 3 offen: Fail-Safe', '2 -> 3 offen'],
+        short: ['Kurzschluss: Endstufe abgeschaltet, Ventil geht drucklos.', 'is-fault', '2 -> 3 offen: Fail-Safe', '2 -> 3 offen'],
+        stuck: ['Schieber klemmt: p2 folgt dem Strom nicht mehr.', 'is-fault', 'Schieber klemmt', 'Klemmt']
+      };
+
+      const QUESTIONS = [
+        {
+          q: 'Wann bleibt der Arbeitsdruck p2 konstant?',
+          options: [
+            'Wenn der Schieber 1 und 2 dauerhaft verbindet.',
+            'Wenn die Spule stromlos ist und die Feder entspannt.',
+            'Wenn die Magnetkraft gleich Federkraft plus p2 * A ist.'
+          ],
+          correct: 2,
+          explanation: 'Bei F_Mag = F_Feder + p2 * A steht der Schieber in Mittelstellung. Beide Steuerkanten sperren.'
+        },
+        {
+          q: 'Wozu dient der Dither?',
+          options: [
+            'Er verringert Haftreibung und Hysterese des Schiebers.',
+            'Er erhöht den Versorgungsdruck an Anschluss 1.',
+            'Er kühlt die Spule bei hohem Strom.'
+          ],
+          correct: 0,
+          explanation: 'Die kleine Stromschwankung hält den Schieber in Mikrobewegung, sodass er feinfühlig auf Stromänderungen reagiert.'
+        },
+        {
+          q: 'Der Strom steigt von 350 auf 650 mA, p2 bleibt bei 2,0 bar. Welche Ursache passt?',
+          options: [
+            'Kabelbruch zur Spule',
+            'Der Regelschieber klemmt',
+            'Die Endstufe hat wegen Kurzschluss abgeschaltet'
+          ],
+          correct: 1,
+          explanation: 'Der Strom fließt wie gefordert, der elektrische Teil arbeitet also. Der Druck folgt nicht, weil der Schieber mechanisch blockiert.'
+        }
+      ];
+
+      const el = {};
+      ['valveSvg', 'viewport', 'svgStage', 'workspace', 'wires', 'markOpen', 'markShort', 'markStuck', 'springPath',
+        'arrowP2', 'arrowP2Line', 'arrowP2Head', 'spoolGroup', 'armatureGroup', 'arrowMag', 'arrowMagLine', 'arrowMagHead',
+        'ditherArrows', 'flowIn', 'flowOut', 'flowFbIn', 'flowVent', 'flowFbOut', 'svgP2', 'svgDither', 'spoolPill',
+        'svgSpool', 'svgFmag', 'barMag', 'svgFcounter', 'barP2', 'sigU', 'sigI', 'svgDuty', 'scopeWarn', 'scopeWarnText',
+        'hystGroup', 'curveIdeal', 'trace', 'guideV', 'guideH', 'idealDot', 'workDot', 'svgPoint', 'svgCurveNote',
+        'btnPlay', 'btnPlayIcon', 'btnPlayLabel', 'statusBanner', 'dutySlider', 'dutyValue', 'telDuty', 'telCurrent',
+        'telForce', 'telP2', 'telDither', 'telSpool', 'controlDetails', 'controlDetailsLabel', 'btnDither', 'faultNote',
+        'btnTheme', 'btnQuizMode', 'btnReset'
+      ].forEach(function (id) { el[id] = $(id); });
+      const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+      const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
+
+      const state = {
+        duty: 0,          // %
+        current: 0,       // mA (Mittelwert)
+        p2: 0,            // bar
+        spool: -1,        // -1 = 2->3 offen, 0 = zu, +1 = 1->2 offen
+        flow: 0,          // -1, 0, +1
+        dither: true,
+        fault: 'none',
+        stuckSpool: 0,
+        playing: false,
+        paused: false,
+        elapsed: 0,
+        phase: 0,
+        trace: []
+      };
+      let rafId = null;
+      let lastTime = 0;
+      let hotspots = null;
+
+      function setText(node, text) {
+        if (node.textContent !== text) node.textContent = text;
+      }
+      function show(node, visible) {
+        node.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      }
+
+      // ===== Physik =====
+      function idealPressure() {
+        return (state.current * FORCE_PER_MA - F_SPRING) / N_PER_BAR;
+      }
+
+      function ditherAmplitude() {
+        return state.dither ? DITHER_MA * Math.min(1, state.current / 100) : 0;
+      }
+
+      function isTrembling() {
+        return ditherAmplitude() > 1 && state.fault !== 'stuck';
+      }
+
+      // Ein Rechenschritt; liefert true, solange sich noch etwas ändert
+      function simulate(dt) {
+        const before = [state.current, state.p2, state.spool, state.flow];
+        const cut = state.fault === 'open' || state.fault === 'short';
+        const targetCurrent = cut ? 0 : (state.duty / 100) * I_MAX;
+        state.current += (targetCurrent - state.current) * (1 - Math.exp(-dt / 0.05));
+        if (Math.abs(targetCurrent - state.current) < 0.5) state.current = targetCurrent;
+
+        let spoolTarget;
+        state.flow = 0;
+        if (state.fault === 'stuck') {
+          spoolTarget = state.stuckSpool;
+        } else {
+          // Kraftüberschuss in bar; Haftreibung wirkt als Totband und erzeugt so die Hysterese
+          const raw = idealPressure() - state.p2;
+          const band = state.dither ? 0 : STICTION_BAR;
+          let excess = Math.sign(raw) * Math.max(0, Math.abs(raw) - band);
+          if (Math.abs(excess) < 0.01) {
+            state.p2 = clamp(state.p2 + excess, 0, P2_MAX);
+            excess = 0;
+          }
+          const rate = clamp(excess * 10, -4, 4);
+          const next = clamp(state.p2 + rate * dt, 0, P2_MAX);
+          if (Math.abs(rate) > 0.1 && next !== state.p2) state.flow = Math.sign(rate);
+          state.p2 = next;
+          spoolTarget = (excess === 0 && state.p2 <= 0) ? -1 : clamp(excess / 0.15, -1, 1);
+        }
+        state.spool += (spoolTarget - state.spool) * (1 - Math.exp(-dt * 16));
+        if (Math.abs(spoolTarget - state.spool) < 0.01) state.spool = spoolTarget;
+
+        return before[0] !== state.current || before[1] !== state.p2 ||
+          before[2] !== state.spool || before[3] !== state.flow;
+      }
+
+      function currentMode() {
+        if (state.fault !== 'none') return state.fault;
+        if (state.flow > 0) return 'build';
+        if (state.flow < 0) return 'vent';
+        if (state.p2 < 0.02 && state.spool < -0.3) return state.current < 1 ? 'rest' : 'low';
+        return state.dither ? 'hold' : 'stick';
+      }
+
+      // ===== Darstellung =====
+      function renderMotion() {
+        const tremor = isTrembling() && !REDUCED_MOTION
+          ? 1.4 * (ditherAmplitude() / DITHER_MA) * Math.sin(state.phase)
+          : 0;
+        const y = state.spool * SPOOL_TRAVEL + tremor;
+        const transform = 'translate(0 ' + y.toFixed(2) + ')';
+        el.spoolGroup.setAttribute('transform', transform);
+        el.armatureGroup.setAttribute('transform', transform);
+
+        const top = 476 + y;
+        const step = (534 - top) / 8;
+        let d = 'M270 ' + top.toFixed(1);
+        for (let i = 1; i <= 8; i++) d += ' L' + (i % 2 ? 310 : 270) + ' ' + (top + step * i).toFixed(1);
+        el.springPath.setAttribute('d', d);
+      }
+
+      function renderScope() {
+        const X0 = 632, W = 272, Y0 = 246, Y_U = 76, PULSES = 12;
+        const period = W / PULSES;
+        const amp = ditherAmplitude();
+        const duty = state.fault === 'short' ? 0 : state.duty / 100;
+
+        // PWM 600 Hz, Dither 150 Hz: vier Pulse je Dither-Schwingung
+        let u = 'M' + X0 + ' ' + Y0;
+        for (let k = 0; k < PULSES; k++) {
+          const x = X0 + k * period;
+          const dk = clamp(duty + (amp / I_MAX) * Math.sin((k * Math.PI) / 2), 0, 1);
+          if (dk <= 0.001) {
+            u += ' V' + Y0 + ' H' + (x + period).toFixed(1);
+          } else if (dk >= 0.999) {
+            u += ' V' + Y_U + ' H' + (x + period).toFixed(1);
+          } else {
+            u += ' V' + Y_U + ' H' + (x + dk * period).toFixed(1) + ' V' + Y0 + ' H' + (x + period).toFixed(1);
+          }
+        }
+        el.sigU.setAttribute('d', u);
+
+        let c = '';
+        for (let x = 0; x <= W; x += 4) {
+          const wave = amp * Math.sin((x / W) * 3 * 2 * Math.PI);
+          const mA = clamp(state.current + wave, 0, I_MAX);
+          c += (x === 0 ? 'M' : ' L') + (X0 + x) + ' ' + (Y0 - mA * 0.144).toFixed(1);
+        }
+        el.sigI.setAttribute('d', c);
+
+        const warn = state.fault === 'open' ? 'Kabelbruch: Strom 0 mA'
+          : state.fault === 'short' ? 'KURZSCHLUSS: Endstufe AUS' : '';
+        show(el.scopeWarn, Boolean(warn));
+        setText(el.scopeWarnText, warn);
+      }
+
+      function chartX(mA) { return 640 + mA * 0.286; }
+      function chartY(bar) { return 574 - bar * 25; }
+
+      function renderCurve() {
+        const x = chartX(state.current).toFixed(1);
+        const y = chartY(state.p2).toFixed(1);
+        el.workDot.setAttribute('cx', x);
+        el.workDot.setAttribute('cy', y);
+        el.guideV.setAttribute('x1', x);
+        el.guideV.setAttribute('x2', x);
+        el.guideV.setAttribute('y2', y);
+        el.guideH.setAttribute('y1', y);
+        el.guideH.setAttribute('y2', y);
+        el.guideH.setAttribute('x2', x);
+
+        show(el.hystGroup, !state.dither);
+        el.curveIdeal.classList.toggle('is-ref', !state.dither);
+        show(el.idealDot, !state.dither || state.fault === 'stuck');
+        el.idealDot.setAttribute('cx', x);
+        el.idealDot.setAttribute('cy', chartY(clamp(idealPressure(), 0, P2_MAX)).toFixed(1));
+
+        el.trace.setAttribute('d', state.trace.length > 1 ? 'M' + state.trace.join(' L') : '');
+        setText(el.svgPoint, Math.round(state.current) + ' mA | ' + fmt(state.p2, 1) + ' bar');
+        setText(el.svgCurveNote, state.dither ? 'mit Dither: eindeutig' : 'ohne Dither: Hysterese');
+      }
+
+      function render() {
+        const force = state.current * FORCE_PER_MA;
+        const counter = F_SPRING + state.p2 * N_PER_BAR;
+        const mode = currentMode();
+        const info = MODES[mode];
+        const duty = Math.round(state.duty);
+        const outDuty = state.fault === 'short' ? 0 : duty;
+        const live = state.current > 1;
+
+        el.valveSvg.style.setProperty('--p2-opacity', state.p2 < 0.02 ? '0' : (0.18 + 0.6 * state.p2 / P2_MAX).toFixed(3));
+        el.valveSvg.style.setProperty('--coil-opacity', (0.95 * state.current / I_MAX).toFixed(3));
+        el.wires.classList.toggle('is-live', live);
+        show(el.markOpen, state.fault === 'open');
+        show(el.markShort, state.fault === 'short');
+        show(el.markStuck, state.fault === 'stuck');
+        show(el.ditherArrows, isTrembling());
+
+        // Kraftpfeile proportional zur Kraft
+        const magLen = (force / F_MAX) * 48;
+        show(el.arrowMag, force > 1);
+        el.arrowMagLine.setAttribute('y2', (87 + magLen).toFixed(1));
+        el.arrowMagHead.setAttribute('transform', 'translate(0 ' + (86 + magLen).toFixed(1) + ')');
+        const p2Len = (state.p2 / P2_MAX) * 24;
+        show(el.arrowP2, state.p2 > 0.1);
+        el.arrowP2Line.setAttribute('y2', (531 - p2Len).toFixed(1));
+        el.arrowP2Head.setAttribute('transform', 'translate(0 ' + (532 - p2Len).toFixed(1) + ')');
+
+        [el.flowIn, el.flowOut, el.flowFbIn].forEach(function (n) { n.classList.toggle('flow-active', state.flow > 0); });
+        [el.flowVent, el.flowFbOut].forEach(function (n) { n.classList.toggle('flow-active', state.flow < 0); });
+
+        const barScale = 134 / F_MAX;
+        el.barMag.setAttribute('width', (force * barScale).toFixed(1));
+        el.barP2.setAttribute('width', (state.p2 * N_PER_BAR * barScale).toFixed(1));
+        setText(el.svgFmag, Math.round(force) + ' N');
+        setText(el.svgFcounter, Math.round(counter) + ' N');
+
+        const p2Text = fmt(state.p2, 1) + ' bar';
+        setText(el.svgP2, p2Text);
+        setText(el.svgDither, state.fault === 'stuck' ? 'Anker blockiert'
+          : !state.dither ? 'Dither aus: Schieber klebt'
+          : isTrembling() ? 'Dither: Anker schwingt' : 'Dither bereit');
+        setText(el.svgSpool, info[2]);
+        el.spoolPill.classList.toggle('is-err', state.fault !== 'none');
+        setText(el.svgDuty, 'PWM ' + outDuty + ' %');
+
+        // Bedienfeld
+        if (el.dutySlider.value !== String(duty)) el.dutySlider.value = String(duty);
+        setText(el.dutyValue, duty + ' %');
+        presetBtns.forEach(function (btn) {
+          const active = !state.playing && !state.paused && Number(btn.getAttribute('data-preset')) === duty;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        setText(el.statusBanner, info[0]);
+        el.statusBanner.className = 'status-banner' + (info[1] ? ' ' + info[1] : '');
+
+        setText(el.telDuty, state.fault === 'short' ? '0 % (gesperrt)' : outDuty + ' %');
+        setText(el.telCurrent, Math.round(state.current) + ' mA');
+        setText(el.telForce, fmt(force, 1) + ' N');
+        setText(el.telP2, p2Text);
+        setText(el.telDither, !state.dither ? 'Aus' : live ? '150 Hz' : 'Bereit');
+        setText(el.telSpool, info[3]);
+        el.telSpool.classList.toggle('val-err', state.fault === 'stuck');
+        el.telCurrent.classList.toggle('val-err', state.fault === 'open' || state.fault === 'short');
+
+        renderMotion();
+        renderScope();
+        renderCurve();
+        if (hotspots) hotspots.refresh();
+      }
+
+      function liveDetail(id) {
+        switch (id) {
+          case 'coil':
+          case 'ecu':
+          case 'scope': return 'I = ' + Math.round(state.current) + ' mA';
+          case 'armature':
+          case 'cone': return 'F_Mag = ' + fmt(state.current * FORCE_PER_MA, 1) + ' N';
+          case 'spool': return MODES[currentMode()][2];
+          case 'spring': return 'F_Feder = 9 N';
+          case 'feedback':
+          case 'port-2':
+          case 'curve': return 'p2 = ' + fmt(state.p2, 1) + ' bar';
+          default: return '';
+        }
+      }
+
+      // ===== Animations-Loop =====
+      function ensureLoop() {
+        if (rafId !== null) return;
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      function demoDuty(t) {
+        if (t <= RAMP_S) return (t / RAMP_S) * 100;
+        if (t <= RAMP_S + HOLD_S) return 100;
+        return clamp(100 - ((t - RAMP_S - HOLD_S) / RAMP_S) * 100, 0, 100);
+      }
+
+      function tick(now) {
+        const dt = clamp((now - lastTime) / 1000, 0.001, 0.05);
+        lastTime = now;
+        state.phase = (state.phase + dt * 2 * Math.PI * 7) % (2 * Math.PI);
+
+        if (state.playing) {
+          state.elapsed += dt;
+          state.duty = demoDuty(state.elapsed);
+        }
+        const changed = simulate(dt);
+
+        if (state.playing) {
+          state.trace.push(chartX(state.current).toFixed(1) + ' ' + chartY(state.p2).toFixed(1));
+          if (state.trace.length > 3000) state.trace.shift();
+          if (state.elapsed >= DEMO_S && !changed) stopDemo();
+          render();
+        } else if (changed) {
+          render();
+        } else if (isTrembling() && !REDUCED_MOTION) {
+          renderMotion();
+        }
+
+        const keepGoing = state.playing || changed || (isTrembling() && !REDUCED_MOTION);
+        rafId = keepGoing ? window.requestAnimationFrame(tick) : null;
+      }
+
+      // Nach einer Änderung: animiert nachführen oder bei reduzierter Bewegung direkt einschwingen
+      function settle() {
+        if (REDUCED_MOTION) {
+          for (let i = 0; i < 1000 && simulate(0.02); i++) { /* bis zum Gleichgewicht */ }
+        }
+        render();
+        ensureLoop();
+      }
+
+      // ===== Bedienung =====
+      function updatePlayButton() {
+        el.btnPlay.classList.toggle('is-playing', state.playing);
+        el.btnPlay.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+        setText(el.btnPlayIcon, state.playing ? '❚❚' : '▶');
+        setText(el.btnPlayLabel, state.playing ? 'Pause' : 'Kennlinie abfahren');
+      }
+
+      function stopDemo() {
+        state.playing = false;
+        state.paused = false;
+        state.elapsed = 0;
+        updatePlayButton();
+      }
+
+      function togglePlay() {
+        if (state.playing) {
+          state.playing = false;
+          state.paused = true;
+        } else {
+          if (!state.paused) {
+            state.elapsed = 0;
+            state.duty = 0;
+            state.current = 0;
+            state.trace = [];
+            if (state.fault !== 'stuck') {
+              state.p2 = 0;
+              state.spool = -1;
+            }
+          }
+          state.playing = true;
+          state.paused = false;
+        }
+        updatePlayButton();
+        render();
+        ensureLoop();
+      }
+
+      function setDuty(value) {
+        stopDemo();
+        state.trace = [];
+        state.duty = clamp(Number(value) || 0, 0, 100);
+        settle();
+      }
+
+      function setDither(on) {
+        state.dither = on;
+        state.trace = [];
+        el.btnDither.classList.toggle('is-active', on);
+        setText(el.btnDither, on ? 'Dither aktiv (150 Hz)' : 'Dither aus (Hysterese)');
+      }
+
+      function setFault(key) {
+        if (key === 'stuck' && state.fault !== 'stuck') {
+          // Drucklos klemmt der Schieber in Entlüftungsstellung, sonst mit geschlossenen Kanten
+          state.stuckSpool = state.p2 < 0.02 && state.spool < 0 ? -1 : 0;
+        }
+        state.fault = key;
+        state.trace = [];
+        const hasFault = key !== 'none';
+        el.controlDetails.classList.toggle('has-fault', hasFault);
+        setText(el.controlDetailsLabel, hasFault ? 'Störung aktiv' : 'Dither & Störung simulieren');
+        el.faultNote.hidden = !hasFault;
+        setText(el.faultNote, hasFault ? FAULT_NOTES[key] : '');
+        faultBtns.forEach(function (btn) {
+          const id = btn.getAttribute('data-fault');
+          const selected = id === key;
+          btn.classList.toggle('active', selected);
+          btn.classList.toggle('is-fault', selected && id !== 'none');
+          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+      }
+
+      // ===== Gemeinsame Module =====
+      KfzViz.initTheme({
+        button: el.btnTheme,
+        onChange: function (theme) { el.btnTheme.textContent = theme === 'dark' ? 'Hell' : 'Dunkel'; }
+      });
+
+      const quizMode = KfzViz.initQuizMode({
+        button: el.btnQuizMode,
+        target: el.valveSvg,
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
+      });
+
+      const viewport = KfzViz.createViewport({
+        svg: el.valveSvg,
+        viewportGroup: el.viewport,
+        stage: el.svgStage,
+        fullscreenTarget: el.workspace,
+        viewBox: { w: 980, h: 640 },
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        focusMap: {
+          magnet: { cx: 290, cy: 142, scale: 2.05 },
+          spool: { cx: 290, cy: 420, scale: 1.8 },
+          curve: { cx: 770, cy: 463, scale: 1.95 }
+        },
+        zoomInBtn: $('btnZoomIn'),
+        zoomOutBtn: $('btnZoomOut'),
+        zoomReadout: $('zoomReadout'),
+        fullscreenBtn: $('btnFullscreen')
+      });
+
+      hotspots = KfzViz.initHotspots({
+        root: el.valveSvg,
+        infoTitleEl: $('partName'),
+        infoBodyEl: $('partDesc'),
+        announcerEl: $('partAnnouncer'),
+        parts: PARTS,
+        getLiveDetail: liveDetail,
+        defaultBody: 'Klicke auf ein Bauteil oder Diagramm.'
+      });
+
+      const quiz = KfzViz.initQuiz({
+        container: $('quizContainer'),
+        questions: QUESTIONS,
+        summaryEl: $('quizScore'),
+        resetBtn: $('btnQuizReset')
+      });
+
+      // ===== Ereignisse =====
+      el.btnPlay.addEventListener('click', togglePlay);
+      el.dutySlider.addEventListener('input', function () { setDuty(el.dutySlider.value); });
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setDuty(btn.getAttribute('data-preset')); });
+      });
+      el.btnDither.addEventListener('click', function () {
+        setDither(!state.dither);
+        settle();
+      });
+      faultBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setFault(btn.getAttribute('data-fault'));
+          settle();
+        });
+      });
+      el.btnReset.addEventListener('click', function () {
+        stopDemo();
+        setDither(true);
+        setFault('none');
+        state.duty = 0;
+        state.current = 0;
+        state.p2 = 0;
+        state.spool = -1;
+        state.flow = 0;
+        hotspots.clear();
+        quizMode.reset();
+        quiz.reset();
+        viewport.reset();
+        render();
+      });
+
+      updatePlayButton();
+      render();
+    });
+  </script>
+</body>
+</html>

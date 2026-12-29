@@ -261,6 +261,75 @@
           <a class="btn btn-primary card-start" href="visualisierungen/05-planetengetriebe.html" aria-label="Planetengetriebe starten">&#9654; Starten</a>
         </div>
       </article>
+
+      <article class="module-card" data-category="bremsanlage">
+        <div class="card-preview">
+          <svg viewBox="0 0 260 126" role="img" aria-label="Vorschau Relaisventil">
+            <rect x="92" y="22" width="76" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="2" opacity="0.7"/>
+            <line x1="130" y1="6" x2="130" y2="30" stroke="var(--fluid-low)" stroke-width="3"/>
+            <rect x="102" y="34" width="56" height="14" rx="2" fill="var(--fluid-low-fill)" stroke="var(--fluid-low)" stroke-width="1.5"/>
+            <line x1="40" y1="66" x2="104" y2="66" stroke="var(--fluid-high)" stroke-width="5"/>
+            <line x1="156" y1="66" x2="220" y2="66" stroke="var(--fluid-work)" stroke-width="5" stroke-dasharray="6 4"/>
+            <line x1="130" y1="86" x2="130" y2="112" stroke="var(--fluid-vent)" stroke-width="4"/>
+            <text x="144" y="16" font-size="11" font-weight="700" fill="var(--fluid-low-text)">4</text>
+            <text x="26" y="70" font-size="12" font-weight="700" fill="var(--fluid-high-text)" text-anchor="middle">1</text>
+            <text x="234" y="70" font-size="12" font-weight="700" fill="var(--fluid-work-text)" text-anchor="middle">2</text>
+            <text x="130" y="124" font-size="11" font-weight="700" fill="var(--fluid-vent-text)" text-anchor="middle">3</text>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h2>Relaisventil</h2>
+          <p>Wie ein kleiner Steuerdruck große Bremsluftmengen schnell schaltet.</p>
+          <a class="btn btn-primary card-start" href="visualisierungen/06-relaisventil.html" aria-label="Relaisventil starten">&#9654; Starten</a>
+        </div>
+      </article>
+
+      <article class="module-card" data-category="bremsanlage">
+        <div class="card-preview">
+          <svg viewBox="0 0 260 126" role="img" aria-label="Vorschau Proportionalventil">
+            <rect x="44" y="16" width="54" height="34" rx="4" fill="var(--signal-on)" opacity="0.35" stroke="var(--signal-on-text)" stroke-width="1.5"/>
+            <rect x="52" y="50" width="38" height="58" rx="4" fill="none" stroke="currentColor" stroke-width="2" opacity="0.7"/>
+            <line x1="18" y1="72" x2="52" y2="72" stroke="var(--fluid-high)" stroke-width="4"/>
+            <line x1="90" y1="72" x2="122" y2="72" stroke="var(--fluid-work)" stroke-width="4"/>
+            <line x1="71" y1="108" x2="71" y2="122" stroke="var(--fluid-vent)" stroke-width="3.5"/>
+            <polyline points="142,48 142,24 166,24 166,48 184,48 184,24 208,24 208,48 226,48 226,24 244,24" fill="none" stroke="var(--fluid-work)" stroke-width="2.5"/>
+            <line x1="142" y1="106" x2="242" y2="68" stroke="var(--fluid-high)" stroke-width="2.5"/>
+            <circle cx="200" cy="84" r="4.5" fill="var(--fluid-high)"/>
+            <text x="71" y="37" font-size="10" font-weight="700" fill="var(--text)" text-anchor="middle">PWM</text>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h2>Proportionalventil</h2>
+          <p>Wie PWM-Strom und Dither den Druck stufenlos regeln.</p>
+          <a class="btn btn-primary card-start" href="visualisierungen/07-proportionalventil.html" aria-label="Proportionalventil starten">&#9654; Starten</a>
+        </div>
+      </article>
+
+      <article class="module-card" data-category="bremsanlage">
+        <div class="card-preview">
+          <svg viewBox="0 0 260 126" role="img" aria-label="Vorschau Vierkreisschutzventil">
+            <circle cx="130" cy="63" r="16" fill="var(--fluid-high-fill)" stroke="var(--fluid-high)" stroke-width="2.5"/>
+            <text x="130" y="67" font-size="12" font-weight="700" fill="var(--fluid-high-text)" text-anchor="middle">1</text>
+            <line x1="116" y1="54" x2="72" y2="30" stroke="var(--fluid-high)" stroke-width="3.5"/>
+            <line x1="144" y1="54" x2="188" y2="30" stroke="var(--fluid-high)" stroke-width="3.5"/>
+            <line x1="116" y1="72" x2="72" y2="96" stroke="var(--fluid-work)" stroke-width="3.5"/>
+            <line x1="144" y1="72" x2="188" y2="96" stroke="var(--fluid-low)" stroke-width="3.5"/>
+            <rect x="34" y="14" width="38" height="28" rx="4" fill="var(--fluid-high-fill)" stroke="var(--fluid-high)" stroke-width="1.8"/>
+            <rect x="188" y="14" width="38" height="28" rx="4" fill="var(--fluid-high-fill)" stroke="var(--fluid-high)" stroke-width="1.8"/>
+            <rect x="34" y="84" width="38" height="28" rx="4" fill="var(--fluid-work-fill)" stroke="var(--fluid-work)" stroke-width="1.8"/>
+            <rect x="188" y="84" width="38" height="28" rx="4" fill="var(--fluid-low-fill)" stroke="var(--fluid-low)" stroke-width="1.8"/>
+            <text x="53" y="32" font-size="11" font-weight="700" fill="var(--fluid-high-text)" text-anchor="middle">21</text>
+            <text x="207" y="32" font-size="11" font-weight="700" fill="var(--fluid-high-text)" text-anchor="middle">22</text>
+            <text x="53" y="102" font-size="11" font-weight="700" fill="var(--fluid-work-text)" text-anchor="middle">23</text>
+            <text x="207" y="102" font-size="11" font-weight="700" fill="var(--fluid-low-text)" text-anchor="middle">24</text>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h2>Vierkreisschutzventil</h2>
+          <p>Wie die Anlage Kreise priorisiert und bei Kreisbruch absichert.</p>
+          <a class="btn btn-primary card-start" href="visualisierungen/08-vierkreisschutzventil.html" aria-label="Vierkreisschutzventil starten">&#9654; Starten</a>
+        </div>
+      </article>
     </main>
 
     <footer class="page-footer">

@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relaisventil (Druckluftbremse)</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <style>
+    /* Modulspezifische Schnittbild- und Animationsregeln */
+    .svg-label {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-label-sub {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .svg-label-group {
+      pointer-events: none;
+    }
+
+    .leader-line {
+      stroke: var(--text-muted);
+      stroke-width: 1.15;
+      fill: none;
+    }
+
+    .leader-dot {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.2;
+    }
+
+    .svg-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .svg-port-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      fill: #ffffff;
+      transition: opacity 0.2s ease;
+    }
+
+    [data-theme="dark"] .svg-port-num {
+      fill: #0b121a;
+    }
+
+    .housing {
+      fill: url(#hatch);
+      stroke: var(--metal-stroke);
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+    }
+
+    .spring {
+      fill: none;
+      stroke: var(--metal-stroke);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    [data-part]:hover {
+      filter: brightness(1.06) drop-shadow(0 0 4px var(--accent));
+    }
+
+    /* Strömung ist nur sichtbar, wenn wirklich Luft fließt */
+    .flow-stream {
+      fill: none;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 10;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flow-stream.flow-active {
+      opacity: 0.95;
+      animation: airFlow 0.7s linear infinite;
+    }
+
+    .is-paused .flow-stream.flow-active {
+      animation-play-state: paused;
+    }
+
+    @keyframes airFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-stream.flow-active { animation: none; }
+    }
+
+    .part-info {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 2px 10px;
+      min-height: 44px;
+    }
+
+    .swatch-high { background: var(--fluid-high); }
+    .swatch-work { background: var(--fluid-work); }
+    .swatch-vent { background: var(--fluid-vent-fill); border-color: var(--fluid-vent); }
+    .swatch-metal {
+      background: repeating-linear-gradient(-45deg,
+        var(--metal-body), var(--metal-body) 2px,
+        var(--metal-hatch) 2px, var(--metal-hatch) 4px);
+    }
+
+    .btn-fault {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .fault-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .val-high { color: var(--fluid-high-text); }
+    .val-work { color: var(--fluid-work-text); }
+    .val-vent { color: var(--fluid-vent-text); }
+    .val-ok { color: var(--status-ok); }
+    .val-err { color: var(--status-err); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html">&larr; Alle</a>
+        <h1>Relaisventil</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnQuizMode" class="btn" type="button" aria-pressed="false">Abfrage</button>
+        <button id="btnTheme" class="btn" type="button">Dunkel</button>
+        <button id="btnReset" class="btn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="stage-card" aria-label="Interaktives Schnittbild Relaisventil">
+        <div class="stage-toolbar">
+          <div class="focus-group" role="group" aria-label="Fokus">
+            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button class="btn btn-sm" type="button" data-focus="kolben" aria-pressed="false">Steuerkolben</button>
+            <button class="btn btn-sm" type="button" data-focus="doppelsitz" aria-pressed="false">Doppelsitz</button>
+            <button class="btn btn-sm" type="button" data-focus="entlueftung" aria-pressed="false">Entlüftung</button>
+          </div>
+          <div class="zoom-group" role="group" aria-label="Zoom">
+            <button class="btn btn-sm" id="btnZoomOut" type="button" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button class="btn btn-sm" id="btnZoomIn" type="button" aria-label="Hineinzoomen">+</button>
+            <button class="btn btn-sm" id="btnFullscreen" type="button">Vollbild</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="valveSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines Relaisventils mit den Anschlüssen 1, 2, 3 und 4 sowie Vergleich der Ansprechzeiten">
+            <defs>
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)"></rect>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="2.1"></line>
+              </pattern>
+              <pattern id="hatchFine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" fill="var(--metal-moving)"></rect>
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="1"></line>
+              </pattern>
+              <pattern id="sinter" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#475569"></rect>
+                <circle cx="2" cy="2" r="1" fill="#94a3b8"></circle>
+                <circle cx="5" cy="5" r="0.9" fill="#cbd5e1"></circle>
+              </pattern>
+            </defs>
+
+            <g id="viewport">
+              <!-- Druckräume: die Grenze Steuerkammer / Arbeitskammer liegt immer hinter der Kolbenkrone -->
+              <g data-part="steuerkammer" tabindex="0" role="button" aria-label="Steuerkammer und Anschluss 4">
+                <rect x="362" y="36" width="16" height="72" fill="var(--cavity)"></rect>
+                <rect x="270" y="108" width="200" height="42" fill="var(--cavity)"></rect>
+                <rect id="fillPipe4Top" x="362" y="36" width="16" height="22"></rect>
+                <path id="fillControl" d="M 362 58 H 378 V 108 H 470 V 150 H 270 V 108 H 362 Z"></path>
+              </g>
+              <g data-part="vorratskammer" tabindex="0" role="button" aria-label="Vorratskammer">
+                <path d="M 196 350 H 270 V 312 H 470 V 420 H 270 V 380 H 196 Z" fill="var(--cavity)"></path>
+                <path id="fillSupply" d="M 196 350 H 270 V 312 H 470 V 420 H 270 V 380 H 196 Z"></path>
+              </g>
+              <g data-part="arbeitskammer" tabindex="0" role="button" aria-label="Arbeitskammer">
+                <path d="M 270 150 H 470 V 210 H 556 V 240 H 470 V 296 H 408 V 316 H 332 V 296 H 270 Z" fill="var(--cavity)"></path>
+                <path id="fillWork" d="M 270 150 H 470 V 210 H 556 V 240 H 470 V 296 H 408 V 316 H 332 V 296 H 270 Z"></path>
+              </g>
+              <path id="fillExhaustTop" d="M 346 420 H 394 V 484 H 388 V 500 H 352 V 484 H 346 Z" fill="var(--fluid-vent-fill)"></path>
+              <path d="M 352 500 H 388 V 540 H 352 Z" fill="var(--fluid-vent-fill)"></path>
+
+              <!-- Gehäuse im Schnitt -->
+              <g data-part="gehaeuse" tabindex="0" role="button" aria-label="Gehäuse">
+                <path class="housing" d="M 362 88 H 240 V 340 H 196 V 350 H 270 V 312 H 332 V 296 H 270 V 108 H 362 Z"></path>
+                <path class="housing" d="M 196 380 H 270 V 420 H 346 V 484 H 352 V 540 H 330 V 504 H 240 V 390 H 196 Z"></path>
+                <path class="housing" d="M 378 88 H 500 V 200 H 556 V 210 H 470 V 108 H 378 Z"></path>
+                <path class="housing" d="M 556 240 H 470 V 296 H 408 V 312 H 470 V 420 H 394 V 484 H 388 V 540 H 410 V 504 H 500 V 250 H 556 Z"></path>
+                <rect class="housing" x="356" y="36" width="6" height="52"></rect>
+                <rect class="housing" x="378" y="36" width="6" height="52"></rect>
+                <!-- Fester Einlasssitz -->
+                <polygon points="322,312 332,312 328,316 325,316" fill="var(--metal-stroke)"></polygon>
+                <polygon points="408,312 418,312 415,316 412,316" fill="var(--metal-stroke)"></polygon>
+              </g>
+
+              <!-- Strömung 1 -> 2 (läuft hinter Kolbenschaft und Ventilrohr vorbei) -->
+              <path id="flowInL" class="flow-stream" stroke="var(--fluid-high)" d=""></path>
+              <path id="flowInR" class="flow-stream" stroke="var(--fluid-high)" d=""></path>
+
+              <!-- Ventilfeder -->
+              <path id="springL" class="spring" d=""></path>
+              <path id="springR" class="spring" d=""></path>
+
+              <!-- Doppelsitzventil (beweglich) -->
+              <g id="valveGroup" data-part="doppelsitz" tabindex="0" role="button" aria-label="Doppelsitzventil">
+                <rect id="fillValveBore" x="356" y="316" width="28" height="134" fill="var(--fluid-vent-fill)"></rect>
+                <rect x="346" y="326" width="10" height="124" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="384" y="326" width="10" height="124" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="318" y="316" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="384" y="316" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <path id="defectMark" d="M 322 315 L 333 315 L 327 324 Z" fill="var(--status-err)" display="none"></path>
+              </g>
+              <circle cx="346" cy="434" r="3" fill="var(--rubber)"></circle>
+              <circle cx="394" cy="434" r="3" fill="var(--rubber)"></circle>
+
+              <!-- Steuerkolben mit Auslasssitz (beweglich) -->
+              <g id="pistonGroup" data-part="kolben" tabindex="0" role="button" aria-label="Steuerkolben">
+                <rect id="fillPistonBore" x="356" y="302" width="28" height="10" fill="var(--fluid-vent-fill)"></rect>
+                <path d="M 272 130 H 468 V 156 H 394 V 312 H 384 V 302 H 356 V 312 H 346 V 156 H 272 Z" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"></path>
+                <ellipse cx="272" cy="143" rx="3.4" ry="5" fill="var(--rubber)"></ellipse>
+                <ellipse cx="468" cy="143" rx="3.4" ry="5" fill="var(--rubber)"></ellipse>
+              </g>
+
+              <!-- Schalldämpfer mit Gummikappe -->
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Entlüftung mit Schalldämpfer">
+                <rect x="322" y="540" width="96" height="24" rx="4" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <path id="flapL" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 326 566 L 370 570"></path>
+                <path id="flapR" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 414 566 L 370 570"></path>
+              </g>
+
+              <!-- Strömung 2 -> 3 und Leckpfad -->
+              <path id="flowOutL" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
+              <path id="flowOutR" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
+              <path id="flowLeak" class="flow-stream" stroke="var(--status-err)" d=""></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 358 576 L 340 608"></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 370 576 L 370 612"></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 382 576 L 400 608"></path>
+
+              <!-- Störungsbilder -->
+              <g id="plugMark" display="none" pointer-events="none">
+                <path d="M 352 500 L 362 496 L 372 501 L 381 496 L 388 500 V 536 L 378 533 L 368 537 L 358 533 L 352 536 Z" fill="#78350f" stroke="var(--status-err)" stroke-width="2"></path>
+                <path d="M 361 507 L 379 527 M 379 507 L 361 527" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></path>
+              </g>
+              <g id="breakMark" display="none" pointer-events="none">
+                <path d="M 351 62 L 358 54 L 364 63 L 370 54 L 376 63 L 382 54 L 389 61" fill="none" stroke="var(--cavity)" stroke-width="8"></path>
+                <path d="M 351 62 L 358 54 L 364 63 L 370 54 L 376 63 L 382 54 L 389 61" fill="none" stroke="var(--status-err)" stroke-width="2.6"></path>
+              </g>
+              <path id="flowBreakA" class="flow-stream" stroke="var(--status-err)" d="M 390 56 L 418 47"></path>
+              <path id="flowBreakB" class="flow-stream" stroke="var(--status-err)" d="M 390 62 L 418 71"></path>
+
+              <!-- Anschlüsse nach DIN ISO 6786 -->
+              <g data-part="port4" tabindex="0" role="button" aria-label="Anschluss 4 Steueranschluss">
+                <rect x="352" y="8" width="36" height="28" rx="5" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="370" y="27" text-anchor="middle">4</text>
+              </g>
+              <text id="svgP4" class="svg-mono" x="396" y="27">0,0 bar</text>
+              <g data-part="port1" tabindex="0" role="button" aria-label="Anschluss 1 Vorrat">
+                <rect x="158" y="350" width="36" height="30" rx="5" fill="var(--fluid-high)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="176" y="370" text-anchor="middle">1</text>
+              </g>
+              <text id="svgP1" class="svg-mono" x="176" y="398" text-anchor="middle" fill="var(--fluid-high-text)">8,5 bar</text>
+              <g data-part="port2" tabindex="0" role="button" aria-label="Anschluss 2 zu den Bremszylindern">
+                <rect x="558" y="210" width="36" height="30" rx="5" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="576" y="230" text-anchor="middle">2</text>
+              </g>
+              <text id="svgP2" class="svg-mono" x="576" y="258" text-anchor="middle">0,0 bar</text>
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Anschluss 3 Entlüftung">
+                <rect x="276" y="538" width="34" height="28" rx="5" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="293" y="557" text-anchor="middle">3</text>
+              </g>
+
+              <!-- Beschriftung links -->
+              <g class="svg-label-group">
+                <text class="svg-label" x="342" y="20" text-anchor="end">Steuerleitung vom</text>
+                <text class="svg-label" x="342" y="35" text-anchor="end">Betriebsbremsventil</text>
+
+                <line class="leader-line" x1="186" y1="112" x2="290" y2="118"></line>
+                <circle class="leader-dot" cx="290" cy="118" r="3"></circle>
+                <text class="svg-label" x="180" y="116" text-anchor="end">Steuerkammer</text>
+
+                <line class="leader-line" data-anchor="kolben" data-y="143" x1="186" y1="156" x2="290" y2="143"></line>
+                <circle class="leader-dot" data-anchor="kolben" data-y="143" cx="290" cy="143" r="3"></circle>
+                <text class="svg-label" x="180" y="160" text-anchor="end">Steuerkolben</text>
+                <text class="svg-label svg-label-sub" x="180" y="175" text-anchor="end">(A4 = A2)</text>
+
+                <line class="leader-line" x1="186" y1="226" x2="300" y2="240"></line>
+                <circle class="leader-dot" cx="300" cy="240" r="3"></circle>
+                <text class="svg-label" x="180" y="230" text-anchor="end">Arbeitskammer</text>
+
+                <line class="leader-line" x1="186" y1="286" x2="326" y2="313"></line>
+                <circle class="leader-dot" cx="326" cy="313" r="3"></circle>
+                <text class="svg-label" x="180" y="290" text-anchor="end">Einlasssitz (EV)</text>
+
+                <text class="svg-label" x="150" y="362" text-anchor="end">Vorrat vom</text>
+                <text class="svg-label" x="150" y="377" text-anchor="end">Luftbehälter</text>
+
+                <line class="leader-line" data-anchor="feder" data-y="396" x1="186" y1="436" x2="330" y2="396"></line>
+                <circle class="leader-dot" data-anchor="feder" data-y="396" cx="330" cy="396" r="3"></circle>
+                <text class="svg-label" x="180" y="440" text-anchor="end">Ventilfeder</text>
+
+                <line class="leader-line" data-anchor="ventil" data-y="444" x1="186" y1="480" x2="351" y2="444"></line>
+                <circle class="leader-dot" data-anchor="ventil" data-y="444" cx="351" cy="444" r="3"></circle>
+                <text class="svg-label" x="180" y="484" text-anchor="end">Hohles Ventilrohr</text>
+              </g>
+
+              <!-- Beschriftung rechts -->
+              <g class="svg-label-group">
+                <text class="svg-label" x="512" y="176">Bremsdruck zu den</text>
+                <text class="svg-label" x="512" y="191">Bremszylindern</text>
+
+                <line class="leader-line" data-anchor="kolben" data-y="308" x1="510" y1="285" x2="389" y2="308"></line>
+                <circle class="leader-dot" data-anchor="kolben" data-y="308" cx="389" cy="308" r="3"></circle>
+                <text class="svg-label" x="516" y="289">Auslasssitz (AV)</text>
+
+                <line class="leader-line" data-anchor="ventil" data-y="321" x1="510" y1="328" x2="416" y2="321"></line>
+                <circle class="leader-dot" data-anchor="ventil" data-y="321" cx="416" cy="321" r="3"></circle>
+                <text class="svg-label" x="516" y="332">Doppelsitzventil</text>
+                <text class="svg-label svg-label-sub" x="516" y="347">(EV + AV)</text>
+
+                <line class="leader-line" x1="510" y1="394" x2="450" y2="394"></line>
+                <circle class="leader-dot" cx="450" cy="394" r="3"></circle>
+                <text class="svg-label" x="516" y="398">Vorratskammer</text>
+
+                <line class="leader-line" x1="510" y1="470" x2="378" y2="492"></line>
+                <circle class="leader-dot" cx="378" cy="492" r="3"></circle>
+                <text class="svg-label" x="516" y="474">Entlüftungskanal</text>
+
+                <text class="svg-label" x="428" y="552">Entlüftung ins Freie</text>
+                <text class="svg-label svg-label-sub" x="428" y="567">(Schalldämpfer, Gummikappe)</text>
+              </g>
+
+              <!-- Ansprechzeit-Vergleich: 560 px entsprechen 1 s -->
+              <g data-part="ansprechzeit" tabindex="0" role="button" aria-label="Vergleich der Ansprechzeiten" transform="translate(0 40)">
+                <rect x="640" y="60" width="316" height="400" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"></rect>
+                <text x="656" y="87" font-size="15" font-weight="700" fill="var(--text)">Ansprechzeit im Vergleich</text>
+                <text x="656" y="105" font-size="12" fill="var(--text-muted)">Zeit bis 75 % Bremsdruck am Zylinder</text>
+
+                <!-- Mit Relaisventil -->
+                <text x="656" y="140" font-size="13" font-weight="700" fill="var(--text)">Mit Relaisventil</text>
+                <line x1="656" y1="166" x2="850" y2="166" stroke="var(--fluid-work)" stroke-width="2" stroke-dasharray="6 4"></line>
+                <rect x="846" y="122" width="44" height="18" rx="8" fill="var(--fluid-high)"></rect>
+                <line x1="868" y1="140" x2="868" y2="156" stroke="var(--fluid-high)" stroke-width="6"></line>
+                <rect x="850" y="154" width="36" height="24" rx="4" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <text x="868" y="171" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">RV</text>
+                <line x1="886" y1="166" x2="914" y2="166" stroke="var(--fluid-work)" stroke-width="6"></line>
+                <circle cx="924" cy="166" r="11" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.8"></circle>
+                <rect x="656" y="190" width="67.2" height="18" rx="3" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.3"></rect>
+                <rect id="barWith" x="656" y="190" width="67.2" height="18" rx="3" fill="var(--status-ok)"></rect>
+                <text id="cylWith" class="svg-mono" x="656" y="227" fill="var(--text)">Zylinder: 0,0 bar</text>
+                <text id="timeWith" class="svg-mono" x="936" y="227" text-anchor="end" fill="var(--status-ok)">0,12 s</text>
+
+                <!-- Ohne Relaisventil -->
+                <text x="656" y="268" font-size="13" font-weight="700" fill="var(--text)">Ohne Relaisventil (lange Leitung)</text>
+                <path d="M 656 292 H 720 V 282 H 780 V 300 H 840 V 292 H 914" fill="none" stroke="var(--fluid-work)" stroke-width="5" stroke-linejoin="round"></path>
+                <circle cx="924" cy="292" r="11" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.8"></circle>
+                <rect x="656" y="314" width="268.8" height="18" rx="3" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.3"></rect>
+                <rect id="barWithout" x="656" y="314" width="268.8" height="18" rx="3" fill="var(--fluid-work)"></rect>
+                <text id="cylWithout" class="svg-mono" x="656" y="351" fill="var(--text)">Zylinder: 0,0 bar</text>
+                <text class="svg-mono" x="936" y="351" text-anchor="end" fill="var(--fluid-work-text)">0,48 s</text>
+
+                <!-- Zeitachse mit laufendem Zeiger -->
+                <path d="M 656 382 H 936 M 656 378 V 387 M 723.2 378 V 387 M 790.4 378 V 387 M 857.6 378 V 387 M 924.8 378 V 387" fill="none" stroke="var(--text-muted)" stroke-width="1.4"></path>
+                <polygon id="timePointer" points="-6,366 6,366 0,378" fill="var(--accent)" transform="translate(924.8 0)"></polygon>
+                <g font-size="12" fill="var(--text-muted)" text-anchor="middle">
+                  <text x="656" y="402">0</text>
+                  <text x="723.2" y="402">0,12</text>
+                  <text x="790.4" y="402">0,24</text>
+                  <text x="857.6" y="402">0,36</text>
+                  <text x="924.8" y="402">0,48</text>
+                </g>
+                <text id="timeNow" class="svg-mono" x="656" y="438" fill="var(--accent)">t = 0,48 s</text>
+                <text x="936" y="438" font-size="12" text-anchor="end" fill="var(--text-muted)">Zeitlupe 1 : 5</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="part-info">
+          <span class="part-info-title" id="partTitle">Bauteil auswählen</span>
+          <span class="part-info-body" id="partBody">Tippe auf ein Bauteil im Schnittbild.</span>
+        </div>
+        <div class="sr-only" id="partAnnouncer" aria-live="polite"></div>
+
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-high"></span>Vorratsdruck</span>
+          <span class="legend-item"><span class="legend-swatch swatch-work"></span>Steuer- / Bremsdruck</span>
+          <span class="legend-item"><span class="legend-swatch swatch-vent"></span>Drucklos / Entlüftung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-metal"></span>Gehäuse (Schnitt)</span>
+        </div>
+      </section>
+
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Bremsvorgang abspielen</button>
+
+        <div class="status-banner is-ok" id="statusBanner" aria-live="polite">Lösestellung: Auslass offen, Bremse drucklos.</div>
+
+        <div class="control-group">
+          <label class="control-label-row" for="p4Slider">
+            <span>Steuerdruck p4</span>
+            <span class="mono-value" id="p4Value">0,0 bar</span>
+          </label>
+          <input id="p4Slider" type="range" min="0" max="8.5" step="0.1" value="0">
+          <div class="btn-grid" role="group" aria-label="Steuerdruck wählen">
+            <button type="button" class="btn btn-sm" data-preset="0">Lösen</button>
+            <button type="button" class="btn btn-sm" data-preset="3">3 bar</button>
+            <button type="button" class="btn btn-sm" data-preset="5">5 bar</button>
+            <button type="button" class="btn btn-sm" data-preset="8.5">8,5 bar</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-tile"><div class="telemetry-label">p4 Steuer</div><div class="telemetry-value" id="telP4">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">p1 Vorrat</div><div class="telemetry-value" id="telP1">8,5 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">p2 Bremse</div><div class="telemetry-value" id="telP2">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">EV / AV</div><div class="telemetry-value" id="telValves">ZU / AUF</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Phase</div><div class="telemetry-value" id="telPhase">Lösestellung</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Ansprechzeit</div><div class="telemetry-value" id="telTime">0,12 s</div></div>
+        </div>
+
+        <details class="control-details" id="faultDetails">
+          <summary><span id="faultSummary">Störung simulieren</span></summary>
+          <div class="control-details-body">
+            <div class="fault-list" role="group" aria-label="Störung wählen">
+              <button type="button" class="btn btn-sm btn-fault active" data-fault="none" aria-pressed="true">Normalbetrieb</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="blocked" aria-pressed="false">Entlüftung 3 verstopft</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="leak" aria-pressed="false">Einlassventil undicht</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="broken" aria-pressed="false">Steuerleitung 4 gebrochen</button>
+            </div>
+            <div class="fault-note" id="faultNote" role="alert" hidden></div>
+            <label class="check-row">
+              <input type="checkbox" id="chkPorts">
+              <span>Anschlussnr. aus</span>
+            </label>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <section class="details-section" aria-label="Vertiefung und Selbstcheck">
+      <details class="detail-panel">
+        <summary>1. Aufbau &amp; Anschlüsse 1 / 2 / 3 / 4</summary>
+        <div class="detail-content">
+          <p>Das Relaisventil sitzt nahe an den Bremszylindern, meist an der Hinterachse. Eine kleine Steuerluftmenge schaltet eine große Arbeitsluftmenge.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Anschluss / Bauteil</th><th>Bezeichnung</th><th>Aufgabe</th></tr></thead>
+              <tbody>
+                <tr><td><strong>1</strong></td><td>Energiezufluss (Vorrat)</td><td>Versorgt das Ventil direkt aus dem nahen Luftbehälter über eine kurze Leitung mit großem Querschnitt.</td></tr>
+                <tr><td><strong>2</strong></td><td>Energieabfluss (Bremsdruck)</td><td>Führt den ausgesteuerten Druck zu den Bremszylindern.</td></tr>
+                <tr><td><strong>3</strong></td><td>Entlüftung</td><td>Lässt die Bremsluft über den Schalldämpfer direkt am Ventil ins Freie.</td></tr>
+                <tr><td><strong>4</strong></td><td>Steueranschluss</td><td>Nimmt den Steuerdruck vom Betriebsbremsventil auf.</td></tr>
+                <tr><td><strong>Steuerkolben</strong></td><td>Reaktionskolben</td><td>Vergleicht p4 (oben) mit p2 (unten) und trägt den beweglichen Auslasssitz.</td></tr>
+                <tr><td><strong>Doppelsitzventil</strong></td><td>Ein- und Auslassventil</td><td>Dichtet außen am Einlasssitz (EV) und innen am Auslasssitz (AV) ab. Das hohle Rohr führt zu Anschluss 3.</td></tr>
+                <tr><td><strong>Ventilfeder</strong></td><td>Schließfeder</td><td>Drückt das Doppelsitzventil auf den Einlasssitz.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>2. Funktionsphasen &amp; Abschlussstellung</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Phase</th><th>Druck</th><th>EV</th><th>AV</th><th>Vorgang</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Lösestellung</strong></td><td>p4 = p2 = 0</td><td>ZU</td><td>AUF</td><td>Die Bremszylinder sind über 2 und 3 mit dem Freien verbunden.</td></tr>
+                <tr><td><strong>Druckaufbau</strong></td><td>p4 &gt; p2</td><td>AUF</td><td>ZU</td><td>Der Kolben geht nach unten. Zuerst schließt das AV, dann öffnet das EV: Luft strömt 1 -&gt; 2.</td></tr>
+                <tr><td><strong>Abschlussstellung</strong></td><td>p2 = p4</td><td>ZU</td><td>ZU</td><td>Kräftegleichgewicht am Kolben: Der Bremsdruck wird gehalten, es strömt keine Luft.</td></tr>
+                <tr><td><strong>Vollbremsung</strong></td><td>p2 = p4 = p1</td><td>ZU</td><td>ZU</td><td>Das EV bleibt offen, bis der volle Vorratsdruck an 2 anliegt. Danach schließt die Ventilfeder das EV.</td></tr>
+                <tr><td><strong>Entlüften</strong></td><td>p4 &lt; p2</td><td>ZU</td><td>AUF</td><td>p2 hebt den Kolben an. Die Luft strömt 2 -&gt; 3 durch das hohle Ventilrohr ins Freie.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Merksatz:</strong> Zwischen zwei Druckänderungen steht das Ventil immer in Abschlussstellung. Sinkt p2 durch eine kleine Undichtheit am Bremszylinder, öffnet das EV und speist nach.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>3. Prüfwerte, Kräftegleichgewicht &amp; Ansprechzeit</summary>
+        <div class="detail-content">
+          <div class="formula-box">
+            F4 = p4 * A4 und F2 = p2 * A2<br>
+            Abschlussstellung: F4 = F2, mit A4 = A2 folgt p2 = p4 (Übersetzung 1:1)<br><br>
+            Beispiel: d = 100 mm, p4 = 4 bar = 40 N/cm²<br>
+            A = π * d² / 4 = π * (10 cm)² / 4 = 78,5 cm²<br>
+            F4 = 40 N/cm² * 78,5 cm² = 3 140 N = 3,14 kN
+          </div>
+          <p>Vereinfacht gerechnet: ohne Reibung, Ventilfeder und Durchmesser des Auslasssitzes.</p>
+          <ul>
+            <li><strong>Druckvergleich:</strong> p4 und p2 stufenweise messen, zum Beispiel bei 1, 3 und 5 bar. Die zulässige Abweichung steht in den Herstellerangaben.</li>
+            <li><strong>Vorrat:</strong> Hier wird mit 8,5 bar gerechnet. Der Sollwert richtet sich nach dem Fahrzeug.</li>
+            <li><strong>Ansprechzeit:</strong> Nach UN/ECE-R13 müssen bei schneller Betätigung am ungünstigsten Bremszylinder spätestens nach 0,6 s 75 % des Enddrucks anliegen.</li>
+            <li><strong>Vergleich im Bild:</strong> 0,12 s und 0,48 s sind Beispielwerte. Ohne Relaisventil muss die gesamte Luftmenge durch die lange Leitung vom Betriebsbremsventil strömen.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>4. Störungen &amp; Werkstatt-Diagnose</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Symptom</th><th>Mögliche Ursache</th><th>Prüfung</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Bremse löst nicht oder nur langsam, Rad wird heiß</strong></td><td>Entlüftung 3 verstopft oder vereist, Steuerkolben klemmt</td><td>p4 und p2 beim Lösen messen: p4 = 0 bar, aber p2 bleibt stehen. Schalldämpfer und Entlüftungskanal prüfen.</td></tr>
+                <tr><td><strong>Dauerndes Zischen an 3 in Lösestellung</strong></td><td>Einlassventil undicht durch Schmutz, Korrosion oder beschädigte Dichtfläche</td><td>Vorratsdruck p1 beobachten und Anschluss 3 abhören. Ventil nach Herstellerangabe instand setzen oder ersetzen.</td></tr>
+                <tr><td><strong>Zischen an 3 nur beim Bremsen</strong></td><td>Auslassventil undicht</td><td>Teilbremsung halten und Luftaustritt an 3 prüfen.</td></tr>
+                <tr><td><strong>Kein Bremsdruck an 2, Vorrat in Ordnung</strong></td><td>Steuerleitung 4 gebrochen, geknickt oder abgezogen</td><td>p4 am Relaisventil messen und Leitung mit Lecksuchspray prüfen.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-danger"><strong>Sicherheit:</strong> Vor dem Lösen von Leitungen Fahrzeug gegen Wegrollen sichern und den betroffenen Kreis drucklos machen. Nach der Reparatur Dichtheit und Bremswirkung prüfen.</div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>5. Selbstcheck: 3 Prüfungsfragen</summary>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quizScore">0 / 3 beantwortet</span>
+            <button type="button" class="btn btn-sm" id="btnQuizReset">Zurücksetzen</button>
+          </div>
+          <div id="quizContainer"></div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details"><summary>Quellen &amp; Lizenz</summary><p>MIT-Lizenz, keine Fremdassets. Bezeichnungen nach DIN ISO 6786.</p></details>
+    </footer>
+  </div>
+
+  <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/viewport.js"></script>
+  <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/quiz.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      const KfzViz = window.KfzViz;
+      const $ = function (id) { return document.getElementById(id); };
+      const REDUCED_MOTION = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const P_SUPPLY = 8.5;       // Vorratsdruck (bar)
+      const P_LEAK_FLOOR = 4.8;   // Kompressor gleicht das Leck ab hier aus (bar)
+      const AV_STROKE = 4;        // Kolbenweg, bis das AV schließt (px)
+      const EV_MAX = 10;          // Maximaler Ventilhub (px)
+      const GAP_OPEN = 0.3;       // Ab diesem Spalt gilt ein Ventil als offen (px)
+      const DEADBAND = 0.06;      // Gleichgewichtsbereich am Kolben (bar)
+      const SLOWMO = 5;           // Zeitlupe 1 : 5
+      const T_WITH = 0.12;        // Ansprechzeit mit Relaisventil (s)
+      const T_WITHOUT = 0.48;     // Ansprechzeit ohne Relaisventil (s)
+      const TAU_WITH = 0.36;      // Zeitkonstanten in Zeitlupe (s), 75 % nach T * SLOWMO
+      const TAU_WITHOUT = 1.73;
+      const PX_PER_S = 560;       // Maßstab der Zeitachse
+
+      const DEMO = [
+        { t: 0, p4: 0 },
+        { t: 1.2, p4: 4 },
+        { t: 5.2, p4: 8.5 },
+        { t: 9.2, p4: 0 }
+      ];
+      const DEMO_END = 13;
+
+      const FAULT_NOTES = {
+        blocked: 'Beim Lösen bleibt die Luft in Kammer 2 gefangen. Die Bremse schleift: Heißläufer!',
+        leak: 'In Lösestellung zischt es dauernd an 3. Der Vorrat sinkt auf 4,8 bar, der Kompressor fördert nach. Bei Teilbremsung kriecht p2 hoch.',
+        broken: 'Die Steuerluft entweicht am Bruch. Am Relaisventil bleibt p4 = 0 bar, an 2 entsteht kein Druck.'
+      };
+
+      const PARTS = {
+        steuerkammer: { title: 'Steuerkammer', desc: 'Hier drückt der Steuerdruck p4 auf den Kolben.' },
+        kolben: { title: 'Steuerkolben', desc: 'Vergleicht p4 (oben) mit p2 (unten), Verhältnis 1:1.' },
+        arbeitskammer: { title: 'Arbeitskammer', desc: 'Verbunden mit den Bremszylindern an Anschluss 2.' },
+        vorratskammer: { title: 'Vorratskammer', desc: 'Vorratsluft steht direkt vor dem Einlassventil.' },
+        doppelsitz: { title: 'Doppelsitzventil', desc: 'Vereint Einlass- und Auslassventil in einem Bauteil.' },
+        gehaeuse: { title: 'Gehäuse', desc: 'Führt Kolben und Ventil und trägt den festen Einlasssitz.' },
+        entlueftung: { title: 'Anschluss 3: Entlüftung', desc: 'Bremsluft entweicht über den Schalldämpfer.' },
+        port1: { title: 'Anschluss 1: Vorrat', desc: 'Kurze Leitung vom nahen Luftbehälter.' },
+        port2: { title: 'Anschluss 2: Bremsdruck', desc: 'Leitung zu den Bremszylindern.' },
+        port4: { title: 'Anschluss 4: Steuerdruck', desc: 'Dünne Leitung vom Betriebsbremsventil.' },
+        ansprechzeit: { title: 'Ansprechzeit', desc: 'Kurzer Weg 1 -> 2 statt langer Bremsleitung.' }
+      };
+
+      const QUESTIONS = [
+        {
+          q: 'Welche Ventilstellung liegt in der Abschlussstellung vor?',
+          options: [
+            'a) EV offen, AV geschlossen',
+            'b) EV und AV geschlossen',
+            'c) EV geschlossen, AV offen'
+          ],
+          correct: 1,
+          explanation: 'Bei p2 = p4 herrscht Kräftegleichgewicht am Steuerkolben. Beide Ventile sind zu und der Bremsdruck wird gehalten.'
+        },
+        {
+          q: 'Warum verkürzt ein Relaisventil die Ansprechzeit?',
+          options: [
+            'a) Die Bremsluft kommt auf kurzem Weg aus dem nahen Behälter.',
+            'b) Es erhöht den Vorratsdruck über 8,5 bar.',
+            'c) Es hält den Bremszylinder ständig unter Druck.'
+          ],
+          correct: 0,
+          explanation: 'Durch die lange Steuerleitung muss nur wenig Luft strömen. Die große Luftmenge fließt direkt von 1 nach 2 und beim Lösen direkt von 2 nach 3.'
+        },
+        {
+          q: 'In Lösestellung entweicht dauernd Luft an Anschluss 3. Was ist die wahrscheinlichste Ursache?',
+          options: [
+            'a) Der Schalldämpfer ist verstopft.',
+            'b) Die Steuerleitung 4 ist gebrochen.',
+            'c) Das Einlassventil ist undicht.'
+          ],
+          correct: 2,
+          explanation: 'Vorratsluft strömt am undichten Einlasssitz vorbei und durch das offene Auslassventil zu Anschluss 3.'
+        }
+      ];
+
+      const svg = $('valveSvg');
+      const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+      const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
+      const anchors = Array.from(svg.querySelectorAll('[data-anchor]'));
+      const puffs = Array.from(svg.querySelectorAll('.flow-puff'));
+
+      const s = {};
+      let rafId = null;
+      let lastFrame = 0;
+
+      function initState() {
+        Object.assign(s, {
+          p4Set: 0,          // Vorgabe vom Betriebsbremsventil
+          p4: 0,             // Steuerdruck am Relaisventil
+          p1: P_SUPPLY,
+          p2: 0,
+          pLong: 0,          // Vergleich: Zylinderdruck ohne Relaisventil
+          k: 0,              // Kolbenweg
+          clock: T_WITHOUT,  // Zeit seit der letzten Druckänderung (echte Sekunden)
+          regulating: false, // AV regelt bei undichtem EV nach
+          creeping: false,   // Leckluft lässt p2 steigen
+          fault: 'none',
+          playing: false,
+          demoTime: 0
+        });
+      }
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function approach(v, goal, step) {
+        return Math.abs(goal - v) <= step ? goal : v + Math.sign(goal - v) * step;
+      }
+      // Druckausgleich: exponentiell, mit Mindestrate für ein sauberes Ende
+      function equalize(p, goal, tau, minRate, dt) {
+        return approach(p, goal, Math.max(Math.abs(goal - p) / tau, minRate) * dt);
+      }
+      function fmt(v, digits) { return v.toFixed(digits).replace('.', ','); }
+      function bar(v) { return fmt(v, 1) + ' bar'; }
+      function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+      function setFlow(el, on) { el.classList.toggle('flow-active', Boolean(on)); }
+      function show(el, on) { el.setAttribute('display', on ? 'inline' : 'none'); }
+
+      function gaps() {
+        return { ev: Math.max(0, s.k - AV_STROKE), av: Math.max(0, AV_STROKE - s.k) };
+      }
+
+      // Kolbenstellung aus dem Druckunterschied p4 - p2
+      function pistonTarget() {
+        const diff = s.p4 - s.p2;
+        if (s.p4 < 0.05) return 0;
+        if (diff > DEADBAND) return AV_STROKE + clamp(diff * 2.5, 2, EV_MAX);
+        const venting = s.fault === 'leak' ? s.regulating : diff < -DEADBAND;
+        return venting ? clamp(AV_STROKE + diff * 2.5, 0, 2) : AV_STROKE;
+      }
+
+      function step(dt) {
+        if (s.playing) {
+          s.demoTime += dt;
+          let target = 0;
+          DEMO.forEach(function (d) { if (s.demoTime >= d.t) target = d.p4; });
+          if (target !== s.p4Set) {
+            s.p4Set = target;
+            s.clock = 0;
+          }
+          if (s.demoTime >= DEMO_END) s.playing = false;
+        }
+
+        s.p4 = approach(s.p4, s.fault === 'broken' ? 0 : s.p4Set, 40 * dt);
+
+        if (s.fault === 'leak') {
+          if (s.p2 >= s.p4 + 0.25) s.regulating = true;
+          else if (s.p2 <= s.p4 + 0.05) s.regulating = false;
+        } else {
+          s.regulating = false;
+        }
+
+        s.k = approach(s.k, pistonTarget(), 45 * dt);
+        const g = gaps();
+        s.creeping = false;
+
+        if (g.ev > GAP_OPEN) {
+          const goal = Math.min(s.p4, s.p1);
+          if (goal > s.p2) s.p2 = equalize(s.p2, goal, TAU_WITH, 1, dt);
+        } else if (g.av > GAP_OPEN) {
+          if (s.p2 > s.p4 && s.fault !== 'blocked') s.p2 = equalize(s.p2, s.p4, TAU_WITH, 1, dt);
+        } else if (s.fault === 'leak' && s.p4 >= 0.05 && s.p1 - s.p2 > 0.05) {
+          s.p2 = Math.min(s.p1, s.p2 + 0.3 * dt);
+          s.creeping = true;
+        }
+
+        // Restdifferenz im Gleichgewichtsbereich ausgleichen
+        const rest = s.p4 - s.p2;
+        if (Math.abs(rest) <= DEADBAND && s.p4 <= s.p1 && (rest > 0 || (s.fault !== 'leak' && s.fault !== 'blocked'))) {
+          s.p2 = s.p4;
+        }
+
+        if (s.fault === 'leak') {
+          if (leakFlowing(g)) s.p1 = Math.max(P_LEAK_FLOOR, s.p1 - (s.creeping ? 0.25 : 0.6) * dt);
+          else s.p1 = approach(s.p1, P_SUPPLY, 3 * dt);
+        } else {
+          s.p1 = approach(s.p1, P_SUPPLY, 3 * dt);
+        }
+
+        s.pLong = equalize(s.pLong, s.p4Set, TAU_WITHOUT, 0.5, dt);
+        s.clock = Math.min(T_WITHOUT, s.clock + dt / SLOWMO);
+      }
+
+      function leakFlowing(g) {
+        return s.fault === 'leak' && s.p1 - s.p2 > 0.05 && (g.av > GAP_OPEN || s.creeping);
+      }
+
+      function trapped() {
+        return s.fault === 'blocked' && s.p2 - s.p4 > DEADBAND;
+      }
+
+      function phase() {
+        const diff = s.p4 - s.p2;
+        if (s.fault === 'broken' && s.p4Set > 0.05 && s.p2 < 0.1) {
+          return ['Kein Signal', 'Steuerleitung gebrochen: kein Druckaufbau an 2.', 'is-fault', 'val-err'];
+        }
+        if (trapped()) {
+          return ['Druck gefangen', 'Bremse löst nicht: Heißläufer droht!', 'is-fault', 'val-err'];
+        }
+        if (s.fault === 'leak') {
+          if (s.p4 < 0.05 && s.p2 < 0.1) {
+            return ['EV undicht', 'Einlassventil undicht: Luft zischt dauernd an 3.', 'is-fault', 'val-err'];
+          }
+          if (s.p4 > s.p1 && s.p1 - s.p2 < 0.1) {
+            return ['Vorrat fehlt', 'Vorrat zu niedrig: p2 erreicht p4 nicht.', 'is-fault', 'val-err'];
+          }
+          if (s.p4 >= 0.05 && diff <= DEADBAND && diff > -0.4 && s.p1 - s.p4 > 0.05) {
+            return ['EV undicht', 'p2 kriecht hoch, Auslassventil regelt nach.', 'is-fault', 'val-err'];
+          }
+        }
+        if (diff > DEADBAND) {
+          return ['Druckaufbau', 'Druckaufbau: Vorratsluft strömt von 1 nach 2.', 'is-warn', 'val-work'];
+        }
+        if (s.p2 > 0.05 && diff < -DEADBAND) {
+          return ['Entlüften', 'Entlüften: Bremsluft strömt von 2 nach 3.', '', 'val-vent'];
+        }
+        if (s.p4 < 0.05) {
+          return ['Lösestellung', 'Lösestellung: Auslass offen, Bremse drucklos.', 'is-ok', 'val-ok'];
+        }
+        if (s.p4 >= P_SUPPLY - 0.05) {
+          return ['Vollbremsung', 'Vollbremsung: Voller Vorratsdruck liegt an 2 an.', 'is-warn', 'val-high'];
+        }
+        return ['Abschluss', 'Abschlussstellung: Beide Ventile zu, Bremsdruck gehalten.', 'is-ok', 'val-ok'];
+      }
+
+      function fillWork(el, p) {
+        const empty = p < 0.1;
+        el.setAttribute('fill', empty ? 'var(--fluid-vent-fill)' : 'var(--fluid-work)');
+        el.setAttribute('fill-opacity', empty ? '1' : (0.3 + 0.45 * p / P_SUPPLY).toFixed(2));
+      }
+
+      function pressureClass(p) { return p < 0.1 ? 'val-vent' : 'val-work'; }
+
+      function springPath(x, top, bottom) {
+        const n = 10;
+        let d = 'M ' + x + ' ' + top.toFixed(1);
+        for (let i = 0; i < n; i++) {
+          d += ' L ' + (x + (i % 2 ? -5 : 5)) + ' ' + (top + (bottom - top) * (i + 0.5) / n).toFixed(1);
+        }
+        return d + ' L ' + x + ' ' + bottom;
+      }
+
+      function setTel(id, text, cls) {
+        const el = $(id);
+        setText(el, text);
+        el.className = 'telemetry-value ' + (cls || '');
+      }
+
+      function render() {
+        const g = gaps();
+        const evOpen = g.ev > GAP_OPEN;
+        const avOpen = g.av > GAP_OPEN;
+        const filling = evOpen && Math.min(s.p4, s.p1) - s.p2 > 0.02;
+        const leaking = leakFlowing(g);
+        const venting = avOpen && s.p2 > 0.05 && s.p2 > s.p4 && s.fault !== 'blocked';
+
+        // Bewegliche Teile und mitgeführte Führungslinien
+        $('pistonGroup').setAttribute('transform', 'translate(0 ' + s.k.toFixed(2) + ')');
+        $('valveGroup').setAttribute('transform', 'translate(0 ' + g.ev.toFixed(2) + ')');
+        $('springL').setAttribute('d', springPath(334, 327 + g.ev, 420));
+        $('springR').setAttribute('d', springPath(406, 327 + g.ev, 420));
+        const offsets = { kolben: s.k, ventil: g.ev, feder: g.ev * 0.3 };
+        anchors.forEach(function (el) {
+          const y = Number(el.getAttribute('data-y')) + offsets[el.getAttribute('data-anchor')];
+          el.setAttribute(el.tagName.toLowerCase() === 'line' ? 'y2' : 'cy', y.toFixed(1));
+        });
+
+        // Druckfarben
+        fillWork($('fillPipe4Top'), s.p4Set);
+        fillWork($('fillControl'), s.p4);
+        fillWork($('fillWork'), s.p2);
+        $('fillSupply').setAttribute('fill', 'var(--fluid-high)');
+        $('fillSupply').setAttribute('fill-opacity', (0.25 + 0.45 * s.p1 / P_SUPPLY).toFixed(2));
+        const trapP = trapped() ? s.p2 : 0;
+        fillWork($('fillExhaustTop'), trapP);
+        fillWork($('fillValveBore'), trapP);
+        fillWork($('fillPistonBore'), trapP);
+
+        // Strömung durch die tatsächlichen Ventilspalte
+        if (filling) {
+          const y = (316 + g.ev / 2).toFixed(1);
+          $('flowInL').setAttribute('d', 'M 200 359 H 296 Q 306 359 306 349 V 332 Q 306 ' + y + ' 318 ' + y + ' H 331 Q 339 ' + y + ' 339 302 V 240 Q 339 219 360 219 H 552');
+          $('flowInR').setAttribute('d', 'M 200 371 H 424 Q 434 371 434 361 V 332 Q 434 ' + y + ' 422 ' + y + ' H 409 Q 401 ' + y + ' 401 302 V 252 Q 401 232 420 232 H 552');
+        }
+        const ya = ((312 + s.k + 316) / 2).toFixed(1);
+        if (venting) {
+          $('flowOutR').setAttribute('d', 'M 552 225 H 416 Q 401 225 401 240 V 304 Q 401 ' + ya + ' 392 ' + ya + ' H 380 Q 370 ' + ya + ' 370 330 V 536');
+          $('flowOutL').setAttribute('d', 'M 284 225 H 326 Q 339 225 339 240 V 304 Q 339 ' + ya + ' 348 ' + ya + ' H 360 Q 370 ' + ya + ' 370 330');
+        }
+        if (leaking) {
+          const start = 'M 200 365 H 296 Q 306 365 306 355 V 326 Q 306 315 318 315 H 332 ';
+          $('flowLeak').setAttribute('d', start + (avOpen
+            ? 'L 348 ' + ya + ' H 360 Q 370 ' + ya + ' 370 330 V 536'
+            : 'Q 339 315 339 302 V 240 Q 339 225 320 225 H 290'));
+        }
+        setFlow($('flowInL'), filling);
+        setFlow($('flowInR'), filling);
+        setFlow($('flowOutL'), venting);
+        setFlow($('flowOutR'), venting);
+        setFlow($('flowLeak'), leaking);
+        const blowing = venting || (leaking && avOpen);
+        puffs.forEach(function (el) { setFlow(el, blowing); });
+        $('flapL').setAttribute('d', blowing ? 'M 326 566 L 362 575' : 'M 326 566 L 370 570');
+        $('flapR').setAttribute('d', blowing ? 'M 414 566 L 378 575' : 'M 414 566 L 370 570');
+
+        // Störungsbilder
+        show($('plugMark'), s.fault === 'blocked');
+        show($('breakMark'), s.fault === 'broken');
+        show($('defectMark'), s.fault === 'leak');
+        const breakFlow = s.fault === 'broken' && s.p4Set > 0.05;
+        setFlow($('flowBreakA'), breakFlow);
+        setFlow($('flowBreakB'), breakFlow);
+
+        // Druckwerte im Schnittbild
+        setText($('svgP4'), bar(s.p4));
+        setText($('svgP1'), bar(s.p1));
+        setText($('svgP2'), bar(s.p2));
+        $('svgP4').setAttribute('class', 'svg-mono');
+        $('svgP4').setAttribute('fill', s.p4 < 0.1 ? 'var(--fluid-vent-text)' : 'var(--fluid-work-text)');
+        $('svgP2').setAttribute('fill', s.p2 < 0.1 ? 'var(--fluid-vent-text)' : 'var(--fluid-work-text)');
+
+        // Ansprechzeit-Vergleich
+        const noSignal = s.fault === 'broken' && s.p4Set > 0.05;
+        const failed = trapped() ? 'löst nicht' : (noSignal ? 'kein Druck' : '');
+        const tWith = Math.min(s.clock, T_WITH);
+        $('barWith').setAttribute('width', (failed ? 0 : tWith * PX_PER_S).toFixed(1));
+        $('barWithout').setAttribute('width', (s.clock * PX_PER_S).toFixed(1));
+        $('timePointer').setAttribute('transform', 'translate(' + (656 + s.clock * PX_PER_S).toFixed(1) + ' 0)');
+        setText($('timeNow'), 't = ' + fmt(s.clock, 2) + ' s');
+        setText($('cylWith'), 'Zylinder: ' + bar(s.p2));
+        setText($('cylWithout'), 'Zylinder: ' + bar(s.pLong));
+        setText($('timeWith'), failed || '0,12 s');
+        $('timeWith').setAttribute('fill', failed ? 'var(--status-err)' : 'var(--status-ok)');
+
+        // Bedienfeld
+        const ph = phase();
+        setText($('statusBanner'), ph[1]);
+        $('statusBanner').className = 'status-banner ' + ph[2];
+        setText($('p4Value'), bar(s.p4Set));
+        $('p4Slider').value = String(s.p4Set);
+        setTel('telP4', bar(s.p4), pressureClass(s.p4));
+        setTel('telP1', bar(s.p1), s.p1 < 7 ? 'val-err' : 'val-high');
+        setTel('telP2', bar(s.p2), pressureClass(s.p2));
+        setTel('telValves', valveText(evOpen, avOpen), s.fault === 'leak' ? 'val-err' : '');
+        setTel('telPhase', ph[0], ph[3]);
+        setTel('telTime', failed || fmt(tWith, 2) + ' s', failed ? 'val-err' : 'val-ok');
+        presetBtns.forEach(function (btn) {
+          const active = Math.abs(Number(btn.getAttribute('data-preset')) - s.p4Set) < 0.05;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const play = $('btnPlay');
+        setText(play, s.playing ? '❚❚ Pause' : '▶ Bremsvorgang abspielen');
+        play.classList.toggle('is-playing', s.playing);
+        play.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
+
+        hotspots.refresh();
+      }
+
+      function valveText(evOpen, avOpen) {
+        const ev = evOpen ? 'AUF' : (s.fault === 'leak' ? 'UNDICHT' : 'ZU');
+        return ev + ' / ' + (avOpen ? 'AUF' : 'ZU');
+      }
+
+      function liveDetail(id) {
+        const g = gaps();
+        switch (id) {
+          case 'steuerkammer':
+          case 'port4': return 'p4 = ' + bar(s.p4);
+          case 'vorratskammer':
+          case 'port1': return 'p1 = ' + bar(s.p1);
+          case 'arbeitskammer':
+          case 'port2': return 'p2 = ' + bar(s.p2);
+          case 'kolben': return 'p4 = ' + bar(s.p4) + ', p2 = ' + bar(s.p2);
+          case 'doppelsitz': return 'EV / AV: ' + valveText(g.ev > GAP_OPEN, g.av > GAP_OPEN);
+          case 'entlueftung': return s.fault === 'blocked' ? 'verstopft' : '';
+          case 'ansprechzeit': return '0,12 s statt 0,48 s';
+          default: return '';
+        }
+      }
+
+      // Die Schleife läuft nur, solange sich etwas ändert
+      function snapshot() {
+        return [s.p4, s.p1, s.p2, s.pLong, s.k, s.clock, s.playing].join('|');
+      }
+
+      function frame(now) {
+        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        lastFrame = now;
+        const before = snapshot();
+        step(dt);
+        render();
+        rafId = s.playing || snapshot() !== before ? window.requestAnimationFrame(frame) : null;
+      }
+
+      function stopLoop() {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      function run() {
+        if (rafId !== null) return;
+        lastFrame = window.performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      // Nach manueller Eingabe: animiert oder bei reduzierter Bewegung direkt zum Endzustand
+      function update() {
+        if (REDUCED_MOTION) {
+          stopLoop();
+          for (let i = 0; i < 400; i++) step(0.05);
+          render();
+          return;
+        }
+        render();
+        run();
+      }
+
+      function stopDemo() {
+        s.playing = false;
+        s.demoTime = 0;
+        $('valveSvg').classList.remove('is-paused');
+      }
+
+      function setP4(value) {
+        stopDemo();
+        s.p4Set = clamp(Number(value) || 0, 0, P_SUPPLY);
+        s.clock = 0;
+        update();
+      }
+
+      function togglePlay() {
+        if (s.playing) {
+          // Momentaufnahme einfrieren
+          s.playing = false;
+          stopLoop();
+          $('valveSvg').classList.add('is-paused');
+          render();
+          return;
+        }
+        $('valveSvg').classList.remove('is-paused');
+        if (s.demoTime <= 0 || s.demoTime >= DEMO_END) {
+          s.demoTime = 0;
+          s.p4Set = 0;
+          s.p4 = 0;
+          s.p2 = 0;
+          s.pLong = 0;
+          s.k = 0;
+          s.clock = 0;
+        }
+        s.playing = true;
+        render();
+        run();
+      }
+
+      function showFault() {
+        const active = s.fault !== 'none';
+        $('faultDetails').classList.toggle('has-fault', active);
+        setText($('faultSummary'), active ? 'Störung aktiv' : 'Störung simulieren');
+        faultBtns.forEach(function (btn) {
+          const key = btn.getAttribute('data-fault');
+          const selected = key === s.fault;
+          btn.classList.toggle('active', selected);
+          btn.classList.toggle('is-fault', selected && key !== 'none');
+          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+        $('faultNote').hidden = !active;
+        setText($('faultNote'), FAULT_NOTES[s.fault] || '');
+      }
+
+      function setFault(key) {
+        stopDemo();
+        s.fault = key;
+        s.clock = 0;
+        if (key === 'blocked' && s.p2 < 0.5) {
+          // Zustand nach einer Bremsung mit 5 bar: gelöst, aber Druck gefangen
+          s.p4Set = 0;
+          s.p4 = 0;
+          s.p2 = 5;
+        }
+        showFault();
+        update();
+      }
+
+      KfzViz.initTheme({
+        button: $('btnTheme'),
+        onChange: function (theme) { $('btnTheme').textContent = theme === 'dark' ? 'Hell' : 'Dunkel'; }
+      });
+
+      const quizMode = KfzViz.initQuizMode({
+        button: $('btnQuizMode'),
+        target: svg,
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
+      });
+
+      const viewport = KfzViz.createViewport({
+        svg: svg,
+        viewportGroup: $('viewport'),
+        stage: $('svgStage'),
+        fullscreenTarget: $('workspace'),
+        viewBox: { w: 980, h: 640 },
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        focusMap: {
+          kolben: { scale: 1.6, cx: 360, cy: 192 },
+          doppelsitz: { scale: 1.6, cx: 360, cy: 325 },
+          entlueftung: { scale: 1.6, cx: 360, cy: 450 }
+        },
+        zoomInBtn: $('btnZoomIn'),
+        zoomOutBtn: $('btnZoomOut'),
+        fullscreenBtn: $('btnFullscreen'),
+        zoomReadout: $('zoomReadout')
+      });
+
+      const hotspots = KfzViz.initHotspots({
+        root: svg,
+        infoTitleEl: $('partTitle'),
+        infoBodyEl: $('partBody'),
+        announcerEl: $('partAnnouncer'),
+        parts: PARTS,
+        getLiveDetail: liveDetail,
+        defaultBody: 'Tippe auf ein Bauteil im Schnittbild.'
+      });
+
+      const quiz = KfzViz.initQuiz({
+        container: $('quizContainer'),
+        questions: QUESTIONS,
+        summaryEl: $('quizScore'),
+        resetBtn: $('btnQuizReset')
+      });
+
+      $('btnPlay').addEventListener('click', togglePlay);
+      $('p4Slider').addEventListener('input', function (e) { setP4(e.target.value); });
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setP4(btn.getAttribute('data-preset')); });
+      });
+      faultBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setFault(btn.getAttribute('data-fault')); });
+      });
+      $('chkPorts').addEventListener('change', function (e) {
+        svg.classList.toggle('hide-port-nums', e.target.checked);
+      });
+      $('btnReset').addEventListener('click', function () {
+        stopLoop();
+        initState();
+        showFault();
+        quizMode.reset();
+        quiz.reset();
+        hotspots.clear();
+        viewport.reset();
+        $('chkPorts').checked = false;
+        svg.classList.remove('hide-port-nums');
+        render();
+      });
+
+      initState();
+      showFault();
+      render();
+    });
+  </script>
+</body>
+</html>

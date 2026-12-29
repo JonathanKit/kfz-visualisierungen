@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vierkreisschutzventil (Druckluftbremse)</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <style>
+    /* Modulspezifische Schnittbild- und Animationsregeln */
+    .svg-label {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-label-sub {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .svg-label-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .svg-label-group {
+      pointer-events: none;
+    }
+
+    .leader-line {
+      stroke: var(--text);
+      stroke-width: 1.3;
+      fill: none;
+    }
+
+    .leader-dot {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.2;
+    }
+
+    .svg-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .svg-pressure {
+      font-size: 19px;
+    }
+
+    .svg-pill-text {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .svg-port-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      fill: #ffffff;
+      transition: opacity 0.2s ease;
+    }
+
+    [data-theme="dark"] .svg-port-num {
+      fill: #0b121a;
+    }
+
+    .housing {
+      fill: url(#hatch);
+      stroke: var(--metal-stroke);
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+    }
+
+    .bore {
+      fill: none;
+      stroke: var(--metal-stroke);
+      stroke-width: 1.7;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .moving {
+      fill: var(--metal-moving);
+      stroke: var(--metal-stroke);
+      stroke-width: 1.3;
+    }
+
+    .rubber {
+      fill: var(--rubber);
+      stroke: var(--rubber-stroke);
+      stroke-width: 1.1;
+    }
+
+    .membrane {
+      fill: none;
+      stroke: var(--rubber);
+      stroke-width: 4.5;
+      stroke-linecap: round;
+    }
+
+    .spring {
+      fill: none;
+      stroke: var(--metal-stroke);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hit-area {
+      fill: transparent;
+      stroke: none;
+    }
+
+    [data-part]:hover {
+      filter: brightness(1.06) drop-shadow(0 0 4px var(--accent));
+    }
+
+    /* Fokus auf ein Kreispaar: das andere Paar tritt zurück */
+    .circuit {
+      transition: opacity 0.2s ease;
+    }
+
+    .focus-oben .circuit-unten,
+    .focus-unten .circuit-oben {
+      opacity: 0.25;
+    }
+
+    /* Strömung ist nur sichtbar, wenn wirklich Luft fließt */
+    .flow-stream {
+      fill: none;
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 10;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flow-stream.flow-active {
+      opacity: 0.95;
+      animation: airFlow 0.7s linear infinite;
+    }
+
+    .flow-stream.flow-reverse {
+      animation-direction: reverse;
+    }
+
+    .is-paused .flow-stream.flow-active {
+      animation-play-state: paused;
+    }
+
+    @keyframes airFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-stream.flow-active { animation: none; }
+    }
+
+    .part-info {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 2px 10px;
+      min-height: 44px;
+    }
+
+    .swatch-high { background: var(--fluid-high); }
+    .swatch-work { background: var(--fluid-work); }
+    .swatch-vent { background: var(--fluid-vent-fill); border-color: var(--fluid-vent); }
+    .swatch-metal {
+      background: repeating-linear-gradient(-45deg,
+        var(--metal-body), var(--metal-body) 2px,
+        var(--metal-hatch) 2px, var(--metal-hatch) 4px);
+    }
+
+    .btn-fault {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .fault-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .val-high { color: var(--fluid-high-text); }
+    .val-work { color: var(--fluid-work-text); }
+    .val-vent { color: var(--fluid-vent-text); }
+    .val-ok { color: var(--status-ok); }
+    .val-err { color: var(--status-err); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html">&larr; Alle</a>
+        <h1>Vierkreisschutzventil</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnQuizMode" class="btn" type="button" aria-pressed="false">Abfrage</button>
+        <button id="btnTheme" class="btn" type="button">Dunkel</button>
+        <button id="btnReset" class="btn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="stage-card" aria-label="Interaktives Schnittbild Vierkreisschutzventil">
+        <div class="stage-toolbar">
+          <div class="focus-group" role="group" aria-label="Fokus">
+            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button class="btn btn-sm" type="button" data-focus="oben" aria-pressed="false">K1 &amp; K2</button>
+            <button class="btn btn-sm" type="button" data-focus="unten" aria-pressed="false">K3 &amp; K4</button>
+            <button class="btn btn-sm" type="button" data-focus="ventil" aria-pressed="false">Ventil</button>
+          </div>
+          <div class="zoom-group" role="group" aria-label="Zoom">
+            <button class="btn btn-sm" id="btnZoomOut" type="button" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button class="btn btn-sm" id="btnZoomIn" type="button" aria-label="Hineinzoomen">+</button>
+            <button class="btn btn-sm" id="btnFullscreen" type="button">Vollbild</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="valveSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines Vierkreisschutzventils mit Anschluss 1 und den vier Kreisen 21, 22, 23 und 24">
+            <defs>
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)"></rect>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="2.1"></line>
+              </pattern>
+            </defs>
+
+            <g id="viewport">
+              <!-- Gehäuse im Schnitt -->
+              <g data-part="gehaeuse" tabindex="0" role="button" aria-label="Gehäuse">
+                <rect class="housing" x="250" y="84" width="480" height="472" rx="8"></rect>
+                <rect class="housing" x="470" y="42" width="6" height="42"></rect>
+                <rect class="housing" x="504" y="42" width="6" height="42"></rect>
+              </g>
+
+              <!-- Zentraler Vorratskanal: Anschluss 1 bis zu den vier Ventilsitzen -->
+              <g data-part="kanal" tabindex="0" role="button" aria-label="Zentraler Vorratskanal">
+                <path d="M 476 42 H 504 V 306 H 616 V 262 H 644 V 378 H 616 V 334 H 364 V 378 H 336 V 262 H 364 V 306 H 476 Z" fill="var(--cavity)"></path>
+                <path id="fillP1" d="M 476 42 H 504 V 306 H 616 V 262 H 644 V 378 H 616 V 334 H 364 V 378 H 336 V 262 H 364 V 306 H 476 Z"></path>
+              </g>
+              <path class="bore" d="M 476 42 V 306 H 364 V 262 M 336 262 V 378 M 364 378 V 334 H 616 V 378 M 644 378 V 262 M 616 262 V 306 H 504 V 42"></path>
+
+              <!-- Vier Überströmventile und Kreise (aus einer Vorlage gespiegelt) -->
+              <g id="circuits"></g>
+
+              <path id="flowIn" class="flow-stream" d="M 490 48 V 314"></path>
+
+              <!-- Anschluss 1 nach DIN ISO 6786 -->
+              <g data-part="port1" tabindex="0" role="button" aria-label="Anschluss 1 Energiezufluss">
+                <rect id="badge1" x="472" y="12" width="36" height="30" rx="5" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="490" y="32" text-anchor="middle">1</text>
+              </g>
+              <g pointer-events="none">
+                <rect x="432" y="352" width="116" height="30" rx="6" fill="var(--surface)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text id="svgP1" class="svg-mono" x="490" y="372" text-anchor="middle">p1 0,0 bar</text>
+              </g>
+
+              <!-- Beschriftung -->
+              <g class="svg-label-group">
+                <text class="svg-label" x="460" y="24" text-anchor="end">Vom Kompressor</text>
+                <text class="svg-label svg-label-sub" x="460" y="39" text-anchor="end">(über Lufttrockner)</text>
+
+                <line class="leader-line" x1="560" y1="40" x2="494" y2="98"></line>
+                <circle class="leader-dot" cx="494" cy="98" r="3"></circle>
+                <text class="svg-label" x="566" y="42">Zentraler Vorratskanal</text>
+
+                <line class="leader-line" x1="288" y1="62" x2="345" y2="72"></line>
+                <circle class="leader-dot" cx="345" cy="72" r="3"></circle>
+                <text class="svg-label" x="282" y="66" text-anchor="end">Einstellschraube</text>
+
+                <line class="leader-line" x1="298" y1="580" x2="302" y2="396"></line>
+                <circle class="leader-dot" cx="302" cy="396" r="3"></circle>
+                <text class="svg-label" x="296" y="596" text-anchor="middle">Membran</text>
+
+                <line class="leader-line" x1="416" y1="580" x2="368" y2="470"></line>
+                <circle class="leader-dot" cx="368" cy="470" r="3"></circle>
+                <text class="svg-label" x="422" y="596" text-anchor="middle">Einstellfeder</text>
+
+                <line id="leaderDisc" class="leader-line" x1="560" y1="580" x2="605" y2="382"></line>
+                <circle id="dotDisc" class="leader-dot" cx="605" cy="382" r="3"></circle>
+                <text class="svg-label" x="556" y="596" text-anchor="middle">Ventilteller</text>
+
+                <line class="leader-line" x1="762" y1="580" x2="713" y2="369"></line>
+                <circle class="leader-dot" cx="713" cy="369" r="3"></circle>
+                <text class="svg-label" x="762" y="596" text-anchor="middle">Rückströmsicherung</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="part-info">
+          <span class="part-info-title" id="partTitle">Bauteil auswählen</span>
+          <span class="part-info-body" id="partBody">Tippe auf ein Bauteil im Schnittbild.</span>
+        </div>
+        <div class="sr-only" id="partAnnouncer" aria-live="polite"></div>
+
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-high"></span>Hochdruck ab 7 bar</span>
+          <span class="legend-item"><span class="legend-swatch swatch-work"></span>Fülldruck / Sicherungsdruck</span>
+          <span class="legend-item"><span class="legend-swatch swatch-vent"></span>Drucklos</span>
+          <span class="legend-item"><span class="legend-swatch swatch-metal"></span>Gehäuse (Schnitt)</span>
+        </div>
+      </section>
+
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Anlage befüllen</button>
+
+        <div class="status-banner" id="statusBanner" aria-live="polite">Anlage drucklos: Alle vier Ventile sind geschlossen.</div>
+
+        <div class="control-group">
+          <label class="control-label-row" for="p1Slider">
+            <span>Eingangsdruck p1</span>
+            <span class="mono-value" id="p1Value">0,0 bar</span>
+          </label>
+          <input id="p1Slider" type="range" min="0" max="10" step="0.1" value="0">
+          <div class="btn-grid" role="group" aria-label="Eingangsdruck wählen">
+            <button type="button" class="btn btn-sm" data-preset="0">0 bar</button>
+            <button type="button" class="btn btn-sm" data-preset="6">6 bar</button>
+            <button type="button" class="btn btn-sm" data-preset="8">8 bar</button>
+            <button type="button" class="btn btn-sm" data-preset="10">10 bar</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-tile"><div class="telemetry-label">p1 Eingang</div><div class="telemetry-value" id="telP1">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">K1 (21)</div><div class="telemetry-value" id="telK0">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">K2 (22)</div><div class="telemetry-value" id="telK1">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">K3 (23)</div><div class="telemetry-value" id="telK2">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">K4 (24)</div><div class="telemetry-value" id="telK3">0,0 bar</div></div>
+          <div class="telemetry-tile"><div class="telemetry-label">Status</div><div class="telemetry-value" id="telStatus">Drucklos</div></div>
+        </div>
+
+        <details class="control-details" id="faultDetails">
+          <summary><span id="faultSummary">Störung simulieren</span></summary>
+          <div class="control-details-body">
+            <div class="fault-list" role="group" aria-label="Störung wählen">
+              <button type="button" class="btn btn-sm btn-fault active" data-fault="none" aria-pressed="true">Normalbetrieb</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="k4" aria-pressed="false">Kreisbruch Kreis 4 (24)</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="k1" aria-pressed="false">Kreisbruch Kreis 1 (21)</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="k3" aria-pressed="false">Kreisbruch Kreis 3 (23)</button>
+            </div>
+            <div class="fault-note" id="faultNote" role="alert" hidden></div>
+            <label class="check-row">
+              <input type="checkbox" id="chkPorts">
+              <span>Anschlussnr. aus</span>
+            </label>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <section class="details-section" aria-label="Vertiefung und Selbstcheck">
+      <details class="detail-panel">
+        <summary>1. Aufbau &amp; Anschlüsse 1 / 21 / 22 / 23 / 24</summary>
+        <div class="detail-content">
+          <p>Das Vierkreisschutzventil sitzt hinter Druckregler und Lufttrockner. Es verteilt die Druckluft auf vier Kreise und sichert sie gegeneinander ab.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Anschluss / Bauteil</th><th>Bezeichnung</th><th>Aufgabe</th></tr></thead>
+              <tbody>
+                <tr><td><strong>1</strong></td><td>Energiezufluss</td><td>Druckluft vom Kompressor über den Lufttrockner.</td></tr>
+                <tr><td><strong>21</strong></td><td>Kreis 1</td><td>Betriebsbremse Hinterachse, vorrangig befüllt.</td></tr>
+                <tr><td><strong>22</strong></td><td>Kreis 2</td><td>Betriebsbremse Vorderachse, vorrangig befüllt.</td></tr>
+                <tr><td><strong>23</strong></td><td>Kreis 3</td><td>Federspeicher-Feststellbremse und Anhänger, nachrangig befüllt.</td></tr>
+                <tr><td><strong>24</strong></td><td>Kreis 4</td><td>Nebenverbraucher und Luftfederung, nachrangig befüllt.</td></tr>
+                <tr><td><strong>Membran</strong></td><td>Druckfläche</td><td>Wird von p1 (innen) und vom Kreisdruck p2 (außen) gegen die Feder gedrückt.</td></tr>
+                <tr><td><strong>Einstellfeder</strong></td><td>Schließfeder</td><td>Bestimmt mit der Einstellschraube den Öffnungsdruck.</td></tr>
+                <tr><td><strong>Ventilteller</strong></td><td>Schließelement</td><td>Trennt den Vorratskanal vom Kreis.</td></tr>
+                <tr><td><strong>Rückströmsicherung</strong></td><td>Rückschlagkugel mit Drosselkerbe</td><td>Lässt Luft in den Kreis, bremst aber das Zurückströmen.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Das Schnittbild ist ein vereinfachtes Schema. Bauform, Kreisbelegung und Rückströmverhalten unterscheiden sich je nach Hersteller.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>2. Füllpriorität &amp; Überströmventil Schritt für Schritt</summary>
+        <div class="detail-content">
+          <ol>
+            <li><strong>0 bis 6,5 bar:</strong> p1 steigt im Vorratskanal. Die Einstellfedern halten alle vier Ventilteller auf ihrem Sitz.</li>
+            <li><strong>6,5 bar:</strong> Die Ventile 21 und 22 öffnen. Die Luft strömt zuerst in die beiden Betriebsbremskreise, p1 steigt dabei kaum weiter.</li>
+            <li><strong>7,0 bar:</strong> Sind Kreis 1 und 2 gefüllt, steigt p1 weiter. Ventil 23 öffnet und versorgt Feststellbremse und Anhänger.</li>
+            <li><strong>7,2 bar:</strong> Ventil 24 öffnet als letztes für die Nebenverbraucher.</li>
+            <li><strong>Bis 10,0 bar:</strong> Alle Ventile sind offen, der Druck steigt in allen Kreisen gemeinsam bis zum Abschaltdruck.</li>
+          </ol>
+          <p><strong>Merksatz:</strong> Erst bremsen können, dann fahren können. Die Feststellbremse löst erst, wenn die Betriebsbremse versorgt ist.</p>
+          <p>Vereinfacht: Beim echten Ventil sinkt p1 während des Füllens kurzzeitig etwas ab.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>3. Öffnungsdruck vs. Sicherungsdruck</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Kreis</th><th>Öffnungsdruck</th><th>Sicherungsdruck</th><th>Rang</th></tr></thead>
+              <tbody>
+                <tr><td><strong>21</strong> Betriebsbremse HA</td><td>6,5 bar</td><td>5,5 bar</td><td>Vorrang</td></tr>
+                <tr><td><strong>22</strong> Betriebsbremse VA</td><td>6,5 bar</td><td>5,5 bar</td><td>Vorrang</td></tr>
+                <tr><td><strong>23</strong> Feststellbremse, Anhänger</td><td>7,0 bar</td><td>5,5 bar</td><td>nachrangig</td></tr>
+                <tr><td><strong>24</strong> Nebenverbraucher</td><td>7,2 bar</td><td>5,5 bar</td><td>nachrangig</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><strong>Öffnungsdruck:</strong> Druck an 1, bei dem das Ventil zum leeren Kreis öffnet. Nur die innere Fläche A1 wirkt gegen die Feder.</li>
+            <li><strong>Sicherungsdruck (Schließdruck):</strong> Druck, bei dem das Ventil wieder schließt. Er ist niedriger, weil der Kreisdruck zusätzlich auf die Ringfläche A2 wirkt.</li>
+          </ul>
+          <div class="formula-box">
+            Öffnen (Kreis leer): F = pö * A1<br>
+            Schließen (p1 = p2 = ps): F = ps * (A1 + A2)<br><br>
+            Beispiel Kreis 1 mit A1 = 10 cm²:<br>
+            F = 65 N/cm² * 10 cm² = 650 N<br>
+            A1 + A2 = 650 N / 55 N/cm² = 11,8 cm², also A2 = 1,8 cm²
+          </div>
+          <p>Alle Werte sind Beispielwerte. Für Prüfung und Einstellung gelten die Herstellerangaben.</p>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>4. Kreisbruch-Szenarien &amp; Werkstatt-Diagnose</summary>
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Bruch in</th><th>Folge</th><th>Weiterhin geschützt</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Kreis 4 (24)</strong></td><td>Nebenverbraucher und Luftfederung fallen aus.</td><td>21, 22 und 23: Betriebs- und Feststellbremse bleiben verfügbar.</td></tr>
+                <tr><td><strong>Kreis 1 (21)</strong></td><td>Betriebsbremse an der Hinterachse fällt aus.</td><td>22, 23 und 24: Restbremswirkung über die Vorderachse.</td></tr>
+                <tr><td><strong>Kreis 3 (23)</strong></td><td>Federspeicher werden drucklos und bremsen das Fahrzeug ein.</td><td>21, 22 und 24: Die Betriebsbremse bleibt verfügbar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Ablauf:</strong> Der Druck fällt zunächst in allen Kreisen. Bei 5,5 bar schließen die Ventile, der defekte Kreis entleert sich ganz. Fördert der Kompressor weiter, füllt er die intakten Kreise bis zum Öffnungsdruck des defekten Kreises. Darüber bläst die Luft an der Bruchstelle ab.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Symptom</th><th>Mögliche Ursache</th><th>Prüfung</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Vorratsdruck steigt nur bis etwa 7 bar</strong></td><td>Ein Kreis ist undicht oder gebrochen</td><td>Drücke an 21 bis 24 vergleichen, defekten Kreis abhören und Leitung mit Lecksuchspray prüfen.</td></tr>
+                <tr><td><strong>Ein Kreis füllt nicht, Leitung dicht</strong></td><td>Ventil klemmt oder Öffnungsdruck zu hoch</td><td>p1 und Kreisdruck beim Befüllen messen, Öffnungsdruck mit Sollwert vergleichen.</td></tr>
+                <tr><td><strong>Alle Kreise fallen unter den Sicherungsdruck</strong></td><td>Ventilteller undicht, Schmutz am Sitz</td><td>Einen Kreis entleeren und Druck der übrigen Kreise beobachten.</td></tr>
+                <tr><td><strong>Luft tritt an der Atmungsbohrung aus</strong></td><td>Membran gerissen</td><td>Bohrung mit Lecksuchspray prüfen, Ventil ersetzen.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-danger"><strong>Sicherheit:</strong> Vor dem Entleeren eines Kreises Fahrzeug mit Unterlegkeilen sichern. Eingestellte Ventile nicht nach Gefühl verstellen.</div>
+        </div>
+      </details>
+
+      <details class="detail-panel">
+        <summary>5. Selbstcheck: 3 Prüfungsfragen</summary>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quizScore">0 / 3 beantwortet</span>
+            <button type="button" class="btn btn-sm" id="btnQuizReset">Zurücksetzen</button>
+          </div>
+          <div id="quizContainer"></div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details"><summary>Quellen &amp; Lizenz</summary><p>MIT-Lizenz, keine Fremdassets. Bezeichnungen nach DIN ISO 6786.</p></details>
+    </footer>
+  </div>
+
+  <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/viewport.js"></script>
+  <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/quiz.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      const KfzViz = window.KfzViz;
+      const $ = function (id) { return document.getElementById(id); };
+      const REDUCED_MOTION = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      const P_MAX = 10;          // Abschaltdruck (bar)
+      const P_SECURE = 5.5;      // Sicherungsdruck aller Ventile (bar)
+      const P_FAULT_START = 9;   // Ausgangsdruck für Kreisbruch-Szenarien (bar)
+      const LIFT_MAX = 12;       // Ventilhub (px)
+      const RATE_CHANNEL = 4.5;  // Druckanstieg im Kanal, alle Ventile zu (bar/s)
+      const RATE_COMMON = 1.2;   // Gemeinsamer Druckanstieg (bar/s)
+      const RATE_FILL = 2.8;     // Füllen eines leeren Kreises (bar/s)
+      const RATE_FALL = 2;       // Absenken von p1 (bar/s)
+      const RATE_RUPTURE = 1.5;  // Druckabfall bei Kreisbruch (bar/s)
+      const TAU_BACK = 0.2;      // Gedrosselte Rückströmung (s)
+      const EPS = 1e-6;
+
+      // sx / sy spiegeln die Ventilvorlage in das jeweilige Viertel
+      const CIRCUITS = [
+        { port: '21', pOpen: 6.5, sx: -1, sy: -1, rank: 'Vorrang', use: ['Betriebsbremse HA', '(Hinterachse)'] },
+        { port: '22', pOpen: 6.5, sx: 1, sy: -1, rank: 'Vorrang', use: ['Betriebsbremse VA', '(Vorderachse)'] },
+        { port: '23', pOpen: 7.0, sx: -1, sy: 1, rank: 'nachrangig', use: ['Feststellbremse (FSB)', 'und Anhänger'] },
+        { port: '24', pOpen: 7.2, sx: 1, sy: 1, rank: 'nachrangig', use: ['Nebenverbraucher', 'und Luftfederung'] }
+      ];
+
+      const FAULTS = {
+        none: { idx: -1 },
+        k4: {
+          idx: 3,
+          short: 'K4 defekt',
+          text: 'Kreis 4 ausgefallen: Kreise 1, 2 und 3 bleiben geschützt.',
+          note: 'Luftfederung und Nebenverbraucher fallen aus. Betriebs- und Feststellbremse bleiben verfügbar.'
+        },
+        k1: {
+          idx: 0,
+          short: 'K1 defekt',
+          text: 'Kreis 1 ausgefallen: Restbremswirkung über Kreis 2.',
+          note: 'Die Hinterachse bremst nicht mehr über die Betriebsbremse. Kreis 2 liefert die Restbremswirkung.'
+        },
+        k3: {
+          idx: 2,
+          short: 'K3 defekt',
+          text: 'Kreis 3 drucklos: Federspeicher bremst, Kreise 1 und 2 geschützt.',
+          note: 'Ohne Druck fallen die Federspeicher ein: Notbremsung! Die Betriebsbremskreise bleiben geschützt.'
+        }
+      };
+
+      const PARTS = {
+        port1: { title: 'Anschluss 1: Energiezufluss', desc: 'Druckluft vom Kompressor über den Lufttrockner.' },
+        kanal: { title: 'Zentraler Vorratskanal', desc: 'Versorgt alle vier Überströmventile gleichzeitig.' },
+        gehaeuse: { title: 'Gehäuse', desc: 'Nimmt Kanäle, Ventilsitze und Membranen auf.' },
+        membran: { title: 'Membran', desc: 'Druck hebt sie gegen die Einstellfeder an.' },
+        feder: { title: 'Einstellfeder', desc: 'Drückt den Ventilteller auf den Sitz.' },
+        schraube: { title: 'Einstellschraube', desc: 'Spannt die Feder vor und legt den Öffnungsdruck fest.' },
+        teller: { title: 'Ventilteller', desc: 'Trennt Vorratskanal und Kreis.' },
+        rueck: { title: 'Rückströmsicherung', desc: 'Kugel mit Drosselkerbe: Rückströmung nur begrenzt möglich.' },
+        kreis0: { title: 'Kreis 1 (21)', desc: 'Betriebsbremse Hinterachse.' },
+        kreis1: { title: 'Kreis 2 (22)', desc: 'Betriebsbremse Vorderachse.' },
+        kreis2: { title: 'Kreis 3 (23)', desc: 'Feststellbremse und Anhänger.' },
+        kreis3: { title: 'Kreis 4 (24)', desc: 'Nebenverbraucher und Luftfederung.' }
+      };
+
+      const QUESTIONS = [
+        {
+          q: 'Welche Kreise werden beim Befüllen der leeren Anlage zuerst versorgt?',
+          options: [
+            'a) Die Betriebsbremskreise 21 und 22',
+            'b) Feststellbremse und Anhänger (23)',
+            'c) Die Nebenverbraucher (24)'
+          ],
+          correct: 0,
+          explanation: 'Die Ventile 21 und 22 haben mit 6,5 bar den niedrigsten Öffnungsdruck. So ist die Betriebsbremse vor allen anderen Verbrauchern einsatzbereit.'
+        },
+        {
+          q: 'Die Leitung an Anschluss 24 bricht. Was passiert in den Kreisen 21, 22 und 23?',
+          options: [
+            'a) Sie werden vollständig drucklos.',
+            'b) Ihr Druck steigt sofort auf den Abschaltdruck.',
+            'c) Ihr Druck fällt nur bis etwa zum Sicherungsdruck.'
+          ],
+          correct: 2,
+          explanation: 'Bei rund 5,5 bar schließen die Überströmventile. Der defekte Kreis ist abgetrennt und der Restdruck in den intakten Kreisen bleibt erhalten.'
+        },
+        {
+          q: 'Warum ist der Sicherungsdruck niedriger als der Öffnungsdruck?',
+          options: [
+            'a) Die Einstellfeder wird beim Öffnen weicher.',
+            'b) Bei gefülltem Kreis wirkt Druck auf eine größere Membranfläche.',
+            'c) Der Lufttrockner senkt den Druck im Vorratskanal.'
+          ],
+          correct: 1,
+          explanation: 'Beim Öffnen wirkt nur p1 auf die innere Fläche. Danach hilft der Kreisdruck auf der Ringfläche mit, das Ventil gegen die Feder offen zu halten.'
+        }
+      ];
+
+      const svg = $('valveSvg');
+      const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+      const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
+
+      const s = {};
+      let rafId = null;
+      let lastFrame = 0;
+
+      function initState() {
+        Object.assign(s, {
+          p1Set: 0,                          // Vorgabe des Reglers
+          p1: 0,                             // Druck im Vorratskanal
+          p: [0, 0, 0, 0],                   // Kreisdrücke
+          open: [false, false, false, false],
+          lift: [0, 0, 0, 0],                // Ventilhub (px)
+          flow: [0, 0, 0, 0],                // 1 = in den Kreis, -1 = zurück, 0 = keine Strömung
+          pending: [false, false, false, false],
+          inflow: 0,                         // Strömung an Anschluss 1
+          rupture: false,                    // Bruch: Ventil des defekten Kreises noch offen
+          fault: 'none',
+          playing: false,
+          paused: false
+        });
+      }
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function approach(v, goal, step) {
+        return Math.abs(goal - v) <= step ? goal : v + Math.sign(goal - v) * step;
+      }
+      function equalize(p, goal, tau, minRate, dt) {
+        return approach(p, goal, Math.max(Math.abs(goal - p) / tau, minRate) * dt);
+      }
+      function fmt(v) { return v.toFixed(1).replace('.', ','); }
+      function bar(v) { return fmt(v) + ' bar'; }
+      function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+      function show(el, on) { el.setAttribute('display', on ? 'inline' : 'none'); }
+      function setFlow(el, dir) {
+        el.classList.toggle('flow-active', dir !== 0);
+        el.classList.toggle('flow-reverse', dir < 0);
+      }
+      function level(p) { return p < 0.1 ? 'vent' : (p >= 7 - EPS ? 'high' : 'work'); }
+
+      /* ---------- Schnittbild ---------- */
+
+      // Lokale Koordinaten: Ursprung = Ventilachse auf Kanalmitte, +x = nach außen, +y = zur Feder
+      function valveMarkup(c, i) {
+        const axis = c.sx < 0 ? 350 : 630;
+        const focusable = function (label) {
+          return i === 0 ? ' tabindex="0" role="button" aria-label="' + label + '"' : '';
+        };
+        return '<g transform="translate(' + axis + ' 320) scale(' + c.sx + ' ' + c.sy + ')">' +
+          // Federraum mit Atmungsbohrung
+          '<path d="M -60 76 H 60 V 174 H 100 V 180 H 60 V 200 H -60 Z" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.7"></path>' +
+          // Kreisseitige Kammer
+          '<g data-part="kreis' + i + '">' +
+            '<path id="chamberBg' + i + '" fill="var(--cavity)"></path>' +
+            '<path id="chamber' + i + '"></path>' +
+            '<rect x="136" y="38" width="48" height="12" fill="var(--cavity)"></rect>' +
+            '<rect id="pipe' + i + '" x="136" y="38" width="48" height="12" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>' +
+          '</g>' +
+          '<path class="bore" d="M -60 76 V 30 H -22 V 58 H -14 M 14 58 H 22 V 30 H 60 V 32 H 100 M 100 56 H 60 V 76"></path>' +
+          '<path id="flow' + i + '" class="flow-stream" d=""></path>' +
+          '<path id="flowTank' + i + '" class="flow-stream" stroke="var(--status-err)" d="M 186 44 H 162"></path>' +
+          // Rückströmsicherung
+          '<g data-part="rueck"' + focusable('Rückströmsicherung') + '>' +
+            '<rect class="hit-area" x="64" y="30" width="36" height="28"></rect>' +
+            '<rect class="moving" x="72" y="32" width="6" height="6"></rect>' +
+            '<rect class="moving" x="72" y="52" width="6" height="4"></rect>' +
+            '<circle id="ball' + i + '" class="rubber" cx="82" cy="44" r="7"></circle>' +
+          '</g>' +
+          // Einstellschraube mit Federteller
+          '<g data-part="schraube"' + focusable('Einstellschraube') + '>' +
+            '<rect class="moving" x="-7" y="188" width="14" height="68" rx="2"></rect>' +
+            '<path d="M -7 206 L 7 210 M -7 214 L 7 218 M -7 222 L 7 226 M -7 230 L 7 234" stroke="var(--metal-hatch)" stroke-width="1.2"></path>' +
+            '<rect class="moving" x="-15" y="236" width="30" height="8" rx="1.5"></rect>' +
+            '<rect class="moving" x="-26" y="183" width="52" height="7" rx="1.5"></rect>' +
+          '</g>' +
+          '<g data-part="feder"' + focusable('Einstellfeder') + '>' +
+            '<rect class="hit-area" x="-24" y="92" width="48" height="90"></rect>' +
+            '<path id="spring' + i + '" class="spring" d=""></path>' +
+          '</g>' +
+          // Beweglicher Ventilteller und Membran
+          '<g id="disc' + i + '" data-part="teller"' + focusable('Ventilteller') + '>' +
+            '<rect class="rubber" x="-28" y="58" width="56" height="8" rx="1.5"></rect>' +
+            '<rect class="moving" x="-24" y="66" width="48" height="6"></rect>' +
+            '<rect class="moving" x="-26" y="77" width="52" height="5" rx="1"></rect>' +
+          '</g>' +
+          '<path id="membrane' + i + '" data-part="membran"' + focusable('Membran') + ' class="membrane" d=""></path>' +
+          // Bruchstelle
+          '<g id="break' + i + '" display="none" pointer-events="none">' +
+            '<path d="M 153 33 L 160 39 L 152 44 L 160 49 L 153 55" fill="none" stroke="var(--cavity)" stroke-width="9"></path>' +
+            '<path d="M 153 33 L 160 39 L 152 44 L 160 49 L 153 55" fill="none" stroke="var(--status-err)" stroke-width="2.8"></path>' +
+          '</g>' +
+          '<path id="puffA' + i + '" class="flow-stream" stroke="var(--status-err)" d="M 152 29 L 147 6 M 160 29 L 163 6"></path>' +
+          '<path id="puffB' + i + '" class="flow-stream" stroke="var(--status-err)" d="M 152 60 L 147 84 M 160 60 L 163 84"></path>' +
+        '</g>';
+      }
+
+      function cardMarkup(c, i) {
+        const x = c.sx < 0 ? 12 : 798;
+        const tx = x + 16;
+        const top = c.sy < 0;
+        const y = top ? 82 : 334;         // Kartenoberkante
+        const t = top ? 104 : 408;        // Grundlinie des Titels
+        const tank = top ? 258 : 346;
+        const tick = function (p) { return (tx + 13.8 * p).toFixed(1); };
+        const badgeX = c.sx < 0 ? 214 : 730;
+        const badgeY = top ? 261 : 349;
+        const fsb = i !== 2 ? '' :
+          '<g class="svg-label-group">' +
+          '<rect id="fsbBox" x="' + tx + '" y="' + (t + 128) + '" width="138" height="20" rx="5"></rect>' +
+          '<text id="fsbText" class="svg-pill-text" x="' + (tx + 69) + '" y="' + (t + 142) + '" text-anchor="middle">FSB: Zugezogen</text>' +
+          '</g>';
+        return '<g data-part="kreis' + i + '" tabindex="0" role="button" aria-label="Kreis ' + (i + 1) + ', Anschluss ' + c.port + '">' +
+            '<rect id="card' + i + '" x="' + x + '" y="' + y + '" width="170" height="' + (top ? 224 : 234) + '" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6"></rect>' +
+            '<text class="svg-label svg-label-title" x="' + tx + '" y="' + t + '">Kreis ' + (i + 1) + '</text>' +
+            '<text class="svg-label svg-label-sub" x="' + (tx + 138) + '" y="' + t + '" text-anchor="end">' + c.rank + '</text>' +
+            '<text class="svg-label" x="' + tx + '" y="' + (t + 18) + '">' + c.use[0] + '</text>' +
+            '<text class="svg-label svg-label-sub" x="' + tx + '" y="' + (t + 33) + '">' + c.use[1] + '</text>' +
+            '<text class="svg-label svg-label-sub" x="' + tx + '" y="' + (t + 51) + '">Auf ' + fmt(c.pOpen) + ' / sichert ' + fmt(P_SECURE) + '</text>' +
+            '<text id="press' + i + '" class="svg-mono svg-pressure" x="' + tx + '" y="' + (t + 75) + '">0,0 bar</text>' +
+            // Druckbalken 0 bis 10 bar mit Marken für Sicherungs- und Öffnungsdruck
+            '<rect x="' + tx + '" y="' + (t + 84) + '" width="138" height="8" rx="2" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"></rect>' +
+            '<rect id="gauge' + i + '" x="' + tx + '" y="' + (t + 84) + '" width="0" height="8" rx="2"></rect>' +
+            '<path d="M ' + tick(P_SECURE) + ' ' + (t + 81) + ' v 14 M ' + tick(c.pOpen) + ' ' + (t + 81) + ' v 14" stroke="var(--text)" stroke-width="1.6"></path>' +
+            '<rect id="pill' + i + '" x="' + tx + '" y="' + (t + 102) + '" width="138" height="20" rx="5"></rect>' +
+            '<text id="state' + i + '" class="svg-pill-text" x="' + (tx + 69) + '" y="' + (t + 116) + '" text-anchor="middle">ZU</text>' +
+            fsb +
+            (top ? '<text class="svg-label svg-label-sub" x="' + (tx + 69) + '" y="250" text-anchor="middle">Vorratsbehälter</text>' : '') +
+            '<rect x="' + tx + '" y="' + tank + '" width="138" height="36" rx="16" fill="var(--cavity)"></rect>' +
+            '<rect id="tank' + i + '" x="' + tx + '" y="' + tank + '" width="138" height="36" rx="16" stroke="var(--metal-stroke)" stroke-width="2"></rect>' +
+            '<path d="M ' + (tx + 22) + ' ' + tank + ' v 36 M ' + (tx + 116) + ' ' + tank + ' v 36" stroke="var(--metal-stroke)" stroke-width="1.2" opacity="0.55"></path>' +
+          '</g>' +
+          '<g data-part="kreis' + i + '">' +
+            '<rect id="badge' + c.port + '" x="' + badgeX + '" y="' + badgeY + '" width="36" height="30" rx="5" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>' +
+            '<text class="svg-port-num" x="' + (badgeX + 18) + '" y="' + (badgeY + 20) + '" text-anchor="middle">' + c.port + '</text>' +
+          '</g>';
+      }
+
+      $('circuits').innerHTML = CIRCUITS.map(function (c, i) {
+        return '<g class="circuit circuit-' + (c.sy < 0 ? 'oben' : 'unten') + '">' + cardMarkup(c, i) + valveMarkup(c, i) + '</g>';
+      }).join('');
+
+      /* ---------- Simulation ---------- */
+
+      function faultIndex() { return FAULTS[s.fault].idx; }
+
+      // Kräftegleichgewicht an der Membran: p1 * A1 + p2 * A2 = Federkraft
+      function openingPressure(i) {
+        const pOpen = CIRCUITS[i].pOpen;
+        return pOpen - s.p[i] * (pOpen - P_SECURE) / P_SECURE;
+      }
+
+      // Kreisbruch: Alle Kreise verlieren Luft, bis die Ventile bei Sicherungsdruck schließen
+      function stepRupture(dt, broken) {
+        s.p1 = approach(s.p1, P_SECURE, RATE_RUPTURE * dt);
+        s.p1Set = s.p1;
+        for (let i = 0; i < 4; i++) {
+          if (i === broken) {
+            s.p[i] = equalize(s.p[i], s.p1 * 0.5, 0.5, 0.5, dt);
+            s.flow[i] = 1;
+          } else if (s.p[i] > s.p1) {
+            s.p[i] = equalize(s.p[i], s.p1, TAU_BACK, 0.05, dt);
+            s.flow[i] = -1;
+          }
+        }
+        if (s.p1 <= P_SECURE + EPS) {
+          s.rupture = false;
+          s.open = [false, false, false, false];
+          s.flow = [0, 0, 0, 0];
+        }
+      }
+
+      function stepSupply(dt, broken) {
+        // Ein gebrochener Kreis begrenzt p1 auf seinen Öffnungsdruck
+        const limit = broken >= 0 ? Math.min(s.p1Set, CIRCUITS[broken].pOpen) : s.p1Set;
+        let goal = limit;
+
+        for (let i = 0; i < 4; i++) {
+          if (i === broken) {
+            s.p[i] = equalize(s.p[i], 0, 0.35, 1.5, dt);
+            s.open[i] = s.p1Set >= CIRCUITS[i].pOpen - EPS && s.p1 >= CIRCUITS[i].pOpen - EPS;
+            if (s.open[i]) s.flow[i] = 1;
+            continue;
+          }
+          const threshold = openingPressure(i);
+          if (s.open[i]) {
+            if (s.p1 <= P_SECURE + EPS) s.open[i] = false;
+          } else if (s.p1 >= threshold - EPS && s.p1 > s.p[i] + 0.03) {
+            s.open[i] = true;
+          } else if (threshold > s.p1 + EPS) {
+            goal = Math.min(goal, threshold);
+          }
+          if (!s.open[i]) continue;
+
+          const gap = s.p1 - s.p[i];
+          if (gap > EPS) {
+            s.pending[i] = gap > 0.15;
+            s.p[i] = approach(s.p[i], s.p1, RATE_FILL * dt);
+            s.flow[i] = 1;
+          } else if (gap < -EPS) {
+            s.p[i] = equalize(s.p[i], s.p1, TAU_BACK, 0.05, dt);
+            if (gap < -0.02) s.flow[i] = -1;
+          }
+        }
+
+        const filling = s.pending.some(Boolean);
+        if (s.p1 > limit) {
+          s.p1 = approach(s.p1, limit, RATE_FALL * dt);
+          s.inflow = -1;
+        } else if (filling) {
+          s.inflow = 1;                      // Die geförderte Luft geht in den Kreis, p1 steht
+        } else if (s.p1 < limit) {
+          s.p1 = approach(s.p1, goal, (s.open.some(Boolean) ? RATE_COMMON : RATE_CHANNEL) * dt);
+          s.inflow = 1;
+        } else if (broken >= 0 && s.open[broken]) {
+          s.inflow = 1;
+        }
+      }
+
+      function step(dt) {
+        const broken = faultIndex();
+        s.flow = [0, 0, 0, 0];
+        s.pending = [false, false, false, false];
+        s.inflow = 0;
+
+        if (s.rupture) stepRupture(dt, broken);
+        else stepSupply(dt, broken);
+
+        for (let i = 0; i < 4; i++) {
+          const target = !s.open[i] ? 0 : (i === broken && !s.rupture ? LIFT_MAX / 2 : LIFT_MAX);
+          s.lift[i] = approach(s.lift[i], target, 45 * dt);
+        }
+        if (s.playing && s.p1 >= P_MAX && s.p.every(function (p) { return p >= P_MAX; })) s.playing = false;
+      }
+
+      /* ---------- Anzeige ---------- */
+
+      function names(list) {
+        const nums = list.map(function (i) { return i + 1; });
+        const last = nums.pop();
+        return (nums.length ? 'Kreise ' + nums.join(', ') + ' und ' : 'Kreis ') + last;
+      }
+
+      function pick(test) { return [0, 1, 2, 3].filter(test); }
+
+      // [Kurzstatus, Statuszeile, Banner-Klasse, Wert-Klasse]
+      function phase() {
+        const broken = faultIndex();
+        const anyOpen = s.open.some(Boolean);
+
+        if (broken >= 0) {
+          const f = FAULTS[s.fault];
+          const n = 'Kreis ' + (broken + 1);
+          if (s.rupture) return ['Kreisbruch', n + ' gebrochen: Druck fällt auf Sicherungsdruck.', 'is-fault', 'val-err'];
+          if (s.open[broken]) {
+            return ['K' + (broken + 1) + ' bläst ab', n + ' bläst ab: p1 bleibt auf ' + bar(CIRCUITS[broken].pOpen) + ' begrenzt.', 'is-fault', 'val-err'];
+          }
+          return [f.short, f.text, 'is-fault', 'val-err'];
+        }
+
+        const filling = pick(function (i) { return s.pending[i]; });
+        if (filling.length) {
+          if (filling[0] === 0 && filling[1] === 1) {
+            return ['K1/K2 füllen', 'Vorrang: Kreis 1 und 2 füllen zuerst.', 'is-warn', 'val-work'];
+          }
+          const text = filling.length === 1
+            ? names(filling) + ' füllt: Ventil hat bei ' + bar(CIRCUITS[filling[0]].pOpen) + ' geöffnet.'
+            : names(filling) + ' werden gefüllt.';
+          return ['K' + filling.map(function (i) { return i + 1; }).join('/K') + (filling.length > 1 ? ' füllen' : ' füllt'), text, 'is-warn', 'val-work'];
+        }
+        if (s.flow.some(function (f) { return f < 0; })) {
+          return ['p1 sinkt', 'p1 sinkt: Luft strömt gedrosselt aus den Kreisen zurück.', 'is-warn', 'val-work'];
+        }
+        if (s.inflow > 0) {
+          return anyOpen
+            ? ['Druck steigt', 'Offene Kreise: Druck steigt gemeinsam an.', 'is-warn', 'val-work']
+            : ['Druck steigt', 'p1 steigt: Alle Überströmventile sind noch geschlossen.', '', 'val-vent'];
+        }
+
+        const closed = pick(function (i) { return !s.open[i]; });
+        if (!closed.length) return ['Bereit', 'Alle vier Kreise sind offen und versorgt.', 'is-ok', 'val-ok'];
+        if (anyOpen) {
+          return ['Teilgefüllt', names(closed) + ' noch geschlossen: p1 zu niedrig.', 'is-warn', 'val-work'];
+        }
+        if (s.p.some(function (p) { return p >= P_SECURE - EPS; })) {
+          return ['Gesichert', 'p1 zu niedrig: Geschlossene Ventile halten den Druck der Kreise.', 'is-warn', 'val-work'];
+        }
+        if (s.p1 < 0.05) return ['Drucklos', 'Anlage drucklos: Alle vier Ventile sind geschlossen.', '', 'val-vent'];
+        return ['Alle ZU', 'p1 unter Öffnungsdruck: Alle vier Ventile bleiben geschlossen.', '', 'val-vent'];
+      }
+
+      function valveState(i) {
+        if (s.open[i]) return 'OFFEN';
+        return i !== faultIndex() && s.p[i] >= P_SECURE - EPS ? 'GESICHERT' : 'ZU';
+      }
+
+      const PILL = {
+        OFFEN: ['var(--status-ok-soft)', 'var(--status-ok)'],
+        GESICHERT: ['var(--status-warn-soft)', 'var(--status-warn)'],
+        ZU: ['var(--fluid-vent-fill)', 'var(--fluid-vent-text)'],
+        DEFEKT: ['var(--status-err-soft)', 'var(--status-err)']
+      };
+
+      function paintPill(box, text, label, colors) {
+        box.setAttribute('fill', colors[0]);
+        box.setAttribute('stroke', colors[1]);
+        text.setAttribute('fill', colors[1]);
+        setText(text, label);
+      }
+
+      function springPath(top, bottom) {
+        const n = 9;
+        let d = 'M -18 ' + top.toFixed(1);
+        for (let k = 1; k <= n; k++) {
+          d += ' L ' + (k % 2 ? 18 : -18) + ' ' + (top + (bottom - top) * k / n).toFixed(1);
+        }
+        return d;
+      }
+
+      function setTel(id, text, cls) {
+        const el = $(id);
+        setText(el, text);
+        el.className = 'telemetry-value ' + (cls || '');
+      }
+
+      function renderCircuit(i) {
+        const c = CIRCUITS[i];
+        const isBroken = i === faultIndex();
+        const lift = s.lift[i];
+        const p = s.p[i];
+        const lv = level(p);
+        const fill = 'var(--fluid-' + lv + '-fill)';
+        const solid = 'var(--fluid-' + lv + ')';
+
+        // Ventilteller, Membran, Feder und Kammer folgen dem Hub
+        const m = (74.5 + lift).toFixed(1);
+        const membrane = 'M -60 76 C -48 76 -42 ' + m + ' -30 ' + m + ' H 30 C 42 ' + m + ' 48 76 60 76';
+        const chamber = membrane + ' V 56 H 100 V 32 H 60 V 30 H 22 V 58 H -22 V 30 H -60 Z';
+        $('membrane' + i).setAttribute('d', membrane);
+        $('chamberBg' + i).setAttribute('d', chamber);
+        $('chamber' + i).setAttribute('d', chamber);
+        $('disc' + i).setAttribute('transform', 'translate(0 ' + lift.toFixed(2) + ')');
+        $('spring' + i).setAttribute('d', springPath(83 + lift, 182));
+        $('ball' + i).setAttribute('cx', s.flow[i] > 0 ? '90' : '82');
+
+        ['chamber', 'pipe', 'tank'].forEach(function (name) { $(name + i).setAttribute('fill', fill); });
+        $('badge' + c.port).setAttribute('fill', solid);
+        $('gauge' + i).setAttribute('fill', solid);
+        $('gauge' + i).setAttribute('width', (13.8 * clamp(p, 0, P_MAX)).toFixed(1));
+
+        // Strömung durch den tatsächlichen Ventilspalt
+        const gapY = (58 + lift / 2).toFixed(1);
+        $('flow' + i).setAttribute('d', 'M -132 0 H -8 Q 0 0 0 8 V 48 Q 0 ' + gapY + ' 10 ' + gapY + ' H 32 Q 46 ' + gapY + ' 50 44 H ' + (isBroken ? 150 : 186));
+        $('flow' + i).setAttribute('stroke', isBroken ? 'var(--status-err)' : 'var(--fluid-' + level(s.p1) + ')');
+        setFlow($('flow' + i), s.flow[i]);
+        const draining = isBroken && p > 0.05;
+        setFlow($('flowTank' + i), draining ? 1 : 0);
+        const blowing = draining || (isBroken && s.open[i]) ? 1 : 0;
+        setFlow($('puffA' + i), blowing);
+        setFlow($('puffB' + i), blowing);
+        show($('break' + i), isBroken);
+
+        // Messwerte und Zustand
+        const state = valveState(i);
+        setText($('press' + i), bar(p));
+        $('press' + i).setAttribute('fill', isBroken ? 'var(--status-err)' : 'var(--fluid-' + lv + '-text)');
+        paintPill($('pill' + i), $('state' + i), state, isBroken ? PILL.DEFEKT : PILL[state]);
+        $('card' + i).setAttribute('stroke', isBroken ? 'var(--status-err)' : 'var(--border)');
+        setTel('telK' + i, bar(p), isBroken ? 'val-err' : 'val-' + lv);
+      }
+
+      function render() {
+        const following = s.playing || s.paused || s.rupture;
+        const setpoint = following ? s.p1 : s.p1Set;
+        const lv = level(s.p1);
+
+        svg.classList.toggle('is-paused', s.paused);
+        for (let i = 0; i < 4; i++) renderCircuit(i);
+
+        $('fillP1').setAttribute('fill', 'var(--fluid-' + lv + '-fill)');
+        $('badge1').setAttribute('fill', 'var(--fluid-' + lv + ')');
+        $('flowIn').setAttribute('stroke', 'var(--fluid-' + lv + ')');
+        setFlow($('flowIn'), s.inflow);
+        setText($('svgP1'), 'p1 ' + bar(s.p1));
+        $('svgP1').setAttribute('fill', 'var(--fluid-' + lv + '-text)');
+
+        const discY = (382 + s.lift[3]).toFixed(1);
+        $('leaderDisc').setAttribute('y2', discY);
+        $('dotDisc').setAttribute('cy', discY);
+
+        const released = s.p[2] >= P_SECURE - EPS;
+        paintPill($('fsbBox'), $('fsbText'), released ? 'FSB: Lösbar' : 'FSB: Zugezogen', released ? PILL.OFFEN : PILL.DEFEKT);
+
+        const ph = phase();
+        setText($('statusBanner'), ph[1]);
+        $('statusBanner').className = 'status-banner ' + ph[2];
+        setTel('telStatus', ph[0], ph[3]);
+        setTel('telP1', bar(s.p1), 'val-' + lv);
+        setText($('p1Value'), bar(setpoint));
+        $('p1Slider').value = setpoint.toFixed(1);
+        presetBtns.forEach(function (btn) {
+          const active = !following && Math.abs(Number(btn.getAttribute('data-preset')) - s.p1Set) < 0.05;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        const play = $('btnPlay');
+        setText(play, s.playing ? '❚❚ Pause' : '▶ Anlage befüllen');
+        play.classList.toggle('is-playing', s.playing);
+        play.setAttribute('aria-pressed', s.playing ? 'true' : 'false');
+
+        hotspots.refresh();
+      }
+
+      function liveDetail(id) {
+        if (id === 'port1' || id === 'kanal') return 'p1 = ' + bar(s.p1);
+        if (id === 'teller') {
+          return CIRCUITS.map(function (c, i) { return c.port + ' ' + valveState(i); }).join(', ');
+        }
+        if (id.indexOf('kreis') === 0) {
+          const i = Number(id.slice(5));
+          return bar(s.p[i]) + ', Ventil ' + valveState(i);
+        }
+        return '';
+      }
+
+      /* ---------- Ablauf ---------- */
+
+      // Die Schleife läuft nur, solange sich etwas ändert
+      function snapshot() {
+        return [s.p1, s.p, s.lift, s.open, s.flow, s.inflow, s.playing, s.rupture].join('|');
+      }
+
+      function frame(now) {
+        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        lastFrame = now;
+        const before = snapshot();
+        step(dt);
+        render();
+        rafId = s.playing || s.rupture || snapshot() !== before ? window.requestAnimationFrame(frame) : null;
+      }
+
+      function stopLoop() {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      function run() {
+        if (rafId !== null) return;
+        lastFrame = window.performance.now();
+        rafId = window.requestAnimationFrame(frame);
+      }
+
+      // Nach manueller Eingabe: animiert oder bei reduzierter Bewegung direkt zum Endzustand
+      function update() {
+        if (REDUCED_MOTION) {
+          stopLoop();
+          for (let i = 0; i < 800; i++) step(0.05);
+          render();
+          return;
+        }
+        render();
+        run();
+      }
+
+      function stopDemo() {
+        s.playing = false;
+        s.paused = false;
+      }
+
+      function setP1(value) {
+        stopDemo();
+        // Eingriff während des Druckabfalls: Ventile schließen, danach gilt die neue Vorgabe
+        if (s.rupture) {
+          s.rupture = false;
+          s.p1 = P_SECURE;
+          s.p = s.p.map(function (p, i) { return i === faultIndex() ? p : Math.min(p, P_SECURE + 0.3); });
+          s.open = [false, false, false, false];
+        }
+        s.p1Set = clamp(Number(value) || 0, 0, P_MAX);
+        update();
+      }
+
+      function togglePlay() {
+        if (s.playing) {
+          // Momentaufnahme einfrieren
+          s.playing = false;
+          s.paused = true;
+          stopLoop();
+          render();
+          return;
+        }
+        if (!s.paused) {
+          // Neustart: leere Anlage ohne Störung
+          stopLoop();
+          initState();
+          showFault();
+          s.p1Set = P_MAX;
+        }
+        s.paused = false;
+        s.playing = true;
+        render();
+        run();
+      }
+
+      function showFault() {
+        const active = s.fault !== 'none';
+        $('faultDetails').classList.toggle('has-fault', active);
+        setText($('faultSummary'), active ? 'Störung aktiv' : 'Störung simulieren');
+        faultBtns.forEach(function (btn) {
+          const key = btn.getAttribute('data-fault');
+          const selected = key === s.fault;
+          btn.classList.toggle('active', selected);
+          btn.classList.toggle('is-fault', selected && key !== 'none');
+          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+        $('faultNote').hidden = !active;
+        setText($('faultNote'), FAULTS[s.fault].note || '');
+      }
+
+      function setFault(key) {
+        if (key === s.fault) return;
+        stopDemo();
+        s.fault = key;
+        s.rupture = key !== 'none';
+        if (s.rupture) {
+          // Der Bruch ist nur an einer gefüllten Anlage sichtbar
+          const ready = s.p1 >= 6 && s.p.every(function (p) { return p >= 6; });
+          if (!ready) {
+            s.p1 = P_FAULT_START;
+            s.p = [P_FAULT_START, P_FAULT_START, P_FAULT_START, P_FAULT_START];
+          }
+          s.open = [true, true, true, true];
+          s.lift = [LIFT_MAX, LIFT_MAX, LIFT_MAX, LIFT_MAX];
+          s.p1Set = s.p1;
+        } else {
+          s.p1Set = P_FAULT_START;           // Leitung repariert: Anlage füllt sich wieder
+        }
+        showFault();
+        update();
+      }
+
+      KfzViz.initTheme({
+        button: $('btnTheme'),
+        onChange: function (theme) { $('btnTheme').textContent = theme === 'dark' ? 'Hell' : 'Dunkel'; }
+      });
+
+      const quizMode = KfzViz.initQuizMode({
+        button: $('btnQuizMode'),
+        target: svg,
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
+      });
+
+      const viewport = KfzViz.createViewport({
+        svg: svg,
+        viewportGroup: $('viewport'),
+        stage: $('svgStage'),
+        fullscreenTarget: $('workspace'),
+        viewBox: { w: 980, h: 640 },
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        focusMap: {
+          oben: { scale: 1.03, cx: 490, cy: 230 },
+          unten: { scale: 1.03, cx: 490, cy: 410 },
+          ventil: { scale: 2.2, cx: 325, cy: 200 }
+        },
+        zoomInBtn: $('btnZoomIn'),
+        zoomOutBtn: $('btnZoomOut'),
+        fullscreenBtn: $('btnFullscreen'),
+        zoomReadout: $('zoomReadout'),
+        onViewChange: function (view) {
+          svg.classList.toggle('focus-oben', view.activeFocus === 'oben');
+          svg.classList.toggle('focus-unten', view.activeFocus === 'unten');
+        }
+      });
+
+      const hotspots = KfzViz.initHotspots({
+        root: svg,
+        infoTitleEl: $('partTitle'),
+        infoBodyEl: $('partBody'),
+        announcerEl: $('partAnnouncer'),
+        parts: PARTS,
+        getLiveDetail: liveDetail,
+        defaultBody: 'Tippe auf ein Bauteil im Schnittbild.'
+      });
+
+      const quiz = KfzViz.initQuiz({
+        container: $('quizContainer'),
+        questions: QUESTIONS,
+        summaryEl: $('quizScore'),
+        resetBtn: $('btnQuizReset')
+      });
+
+      $('btnPlay').addEventListener('click', togglePlay);
+      $('p1Slider').addEventListener('input', function (e) { setP1(e.target.value); });
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setP1(btn.getAttribute('data-preset')); });
+      });
+      faultBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setFault(btn.getAttribute('data-fault')); });
+      });
+      $('chkPorts').addEventListener('change', function (e) {
+        svg.classList.toggle('hide-port-nums', e.target.checked);
+      });
+      $('btnReset').addEventListener('click', function () {
+        stopLoop();
+        initState();
+        showFault();
+        quizMode.reset();
+        quiz.reset();
+        hotspots.clear();
+        viewport.reset();
+        $('chkPorts').checked = false;
+        svg.classList.remove('hide-port-nums');
+        render();
+      });
+
+      initState();
+      showFault();
+      render();
+    });
+  </script>
+</body>
+</html>

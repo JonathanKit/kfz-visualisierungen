@@ -13,6 +13,9 @@ const EXPECTED_VIZ = [
   '03-viertakt-ottomotor.html',
   '04-kuehlkreislauf-thermostat.html',
   '05-planetengetriebe.html',
+  '06-relaisventil.html',
+  '07-proportionalventil.html',
+  '08-vierkreisschutzventil.html',
 ];
 
 const EXPECTED_SHARED = [
