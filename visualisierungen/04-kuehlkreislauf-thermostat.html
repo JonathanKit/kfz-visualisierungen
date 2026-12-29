@@ -3,402 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wachsdehnstoff-Thermostat &amp; Motorkühlkreislauf</title>
+  <title>Thermostat &amp; Kühlkreislauf</title>
+  <link rel="stylesheet" href="../shared/base.css">
   <style>
-    :root {
-      --bg: #f5f7fa;
-      --surface: #ffffff;
-      --surface-alt: #eef2f6;
-      --grid: #e3e9f0;
-      --text: #141c24;
-      --text-muted: #4b5c6e;
-      --border: #d5dde6;
-      --accent: #0f4c81;
-      --accent-soft: #e0ecf7;
-
-      /* Einheitliche DIN-nahe Fachfarben */
-      --fluid-high: #d94826;
-      --fluid-work: #d97706;
-      --fluid-low: #0284c7;
-      --fluid-vent: #64748b;
-      --status-ok: #15803d;
-      --status-err: #b91c1c;
-      --status-warn: #b45309;
-      --status-ok-text: #15803d;
-      --status-err-text: #b91c1c;
-      --status-warn-text: #b45309;
-      --fluid-work-text: #b45309;
-
-      /* Werkstofffarben */
-      --metal-body: #94a3b8;
-      --metal-hatch: #64748b;
-      --metal-moving: #cbd5e1;
-      --metal-stroke: #334155;
-      --cavity: #f8fafc;
-      --brass: #b45309;
-      --brass-light: #f59e0b;
-      --rubber: #334155;
-      --rubber-core: #1e293b;
-      --pipe-bg: #dbe4ee;
-      --shadow-sm: 0 1px 2px rgba(20, 28, 36, 0.06);
-      --shadow-md: 0 4px 14px rgba(20, 28, 36, 0.08);
-      --radius: 10px;
-    }
-
-    [data-theme="dark"] {
-      --bg: #0f1720;
-      --surface: #172230;
-      --surface-alt: #1f2e40;
-      --grid: #223244;
-      --text: #eef3f8;
-      --text-muted: #9db0c4;
-      --border: #2a394a;
-      --accent: #60a5fa;
-      --accent-soft: #1b314a;
-
-      --metal-body: #475569;
-      --metal-hatch: #94a3b8;
-      --metal-moving: #94a3b8;
-      --metal-stroke: #e2e8f0;
-      --cavity: #0b121a;
-      --brass: #d97706;
-      --brass-light: #fbbf24;
-      --rubber: #475569;
-      --rubber-core: #0f172a;
-      --pipe-bg: #1e2d3f;
-      --status-ok-text: #4ade80;
-      --status-err-text: #f87171;
-      --status-warn-text: #fbbf24;
-      --fluid-work-text: #fbbf24;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .app-shell {
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 12px 16px 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Kopfzeile */
-    .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .topbar-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-      min-width: 0;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .back-link:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .title-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-      min-width: 0;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.24rem;
-      line-height: 1.25;
-      letter-spacing: -0.01em;
-    }
-
-    .lf-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 0.78rem;
-      font-weight: 700;
-      border: 1px solid rgba(15, 76, 129, 0.22);
-      white-space: nowrap;
-    }
-
-    [data-theme="dark"] .lf-badge {
-      border-color: rgba(96, 165, 250, 0.35);
-    }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    button {
-      font-family: inherit;
-      font-size: 0.86rem;
-      cursor: pointer;
-    }
-
-    button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    summary:focus-visible,
-    [tabindex="0"]:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      font-weight: 600;
-      line-height: 1.1;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .btn.active,
-    .btn[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    [data-theme="dark"] .btn.active,
-    [data-theme="dark"] .btn[aria-pressed="true"] {
-      color: #0b121a;
-    }
-
-    .btn-sm {
-      min-height: 36px;
-      padding: 0 10px;
-      font-size: 0.8rem;
-    }
-
-    .btn-icon {
-      min-width: 36px;
-      padding: 0 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 700;
-    }
-
-    /* Hauptbereich: 2 Spalten ab 1024px */
-    .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-      align-items: start;
-    }
-
-    @media (min-width: 1024px) {
-      .main-grid {
-        grid-template-columns: minmax(0, 65fr) minmax(320px, 35fr);
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-md);
-      overflow: hidden;
-    }
-
-    /* Buehne links */
-    .stage-card {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .stage-card.pseudo-fullscreen {
-      position: fixed;
-      inset: 8px;
-      z-index: 999;
-      display: flex;
-      flex-direction: column;
-      border: 2px solid var(--accent);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-    }
-
-    .stage-card:fullscreen {
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .stage-card:fullscreen .svg-wrap,
-    .stage-card.pseudo-fullscreen .svg-wrap {
-      flex: 1;
-      aspect-ratio: auto;
-      min-height: 0;
-    }
-
-    .fs-controls {
-      display: none;
-      padding: 8px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-alt);
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-    }
-
-    .stage-card:fullscreen .fs-controls,
-    .stage-card.pseudo-fullscreen .fs-controls {
-      display: flex;
-    }
-
-    .fs-controls label {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .fs-controls input[type="range"] {
-      flex: 1 1 160px;
-      min-width: 120px;
-      max-width: 300px;
-    }
-
-    .fs-temp-val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 800;
-      font-size: 0.92rem;
-      min-width: 56px;
-      color: var(--text);
-    }
-
-    .stage-toolbar {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .toolbar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .zoom-readout {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      min-width: 44px;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    .svg-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 980 / 640;
-      background-color: var(--surface);
-      background-image:
-        linear-gradient(to right, var(--grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-      background-size: 28px 28px;
-      overflow: hidden;
-      touch-action: none;
-      cursor: grab;
-      user-select: none;
-    }
-
-    .svg-wrap.dragging {
-      cursor: grabbing;
-    }
-
-    .svg-wrap svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Abfrage-Modus: Labels und Label-Hintergruende sanft ausblenden */
-    .hide-labels .svg-label,
-    .hide-labels .label-bg {
-      opacity: 0 !important;
-      pointer-events: none;
-    }
-
+    /* Beschriftungen im Schnittbild */
     .svg-label {
       transition: opacity 0.22s ease;
     }
@@ -411,12 +19,12 @@
     }
 
     /* Interaktive Hotspots */
-    .hotspot {
-      cursor: pointer;
+    .hotspot.is-selected {
+      filter: none;
     }
 
     .hotspot:hover .hs-outline,
-    .hotspot.selected .hs-outline,
+    .hotspot.is-selected .hs-outline,
     .hotspot:focus-visible .hs-outline {
       opacity: 1;
     }
@@ -440,80 +48,7 @@
       stroke-dasharray: none;
     }
 
-    /* Bauteil-Info-Leiste */
-    .part-info-bar {
-      padding: 10px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      min-height: 68px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-    }
-
-    .part-info-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 6px 10px;
-    }
-
-    .part-info-name {
-      font-weight: 700;
-      font-size: 0.94rem;
-      color: var(--accent);
-    }
-
-    .part-info-din {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      background: var(--surface-alt);
-      padding: 1px 7px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-    }
-
-    .part-info-desc {
-      margin: 0;
-      font-size: 0.85rem;
-      color: var(--text);
-    }
-
-    .part-info-state {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    /* Legende */
-    .legend-bar {
-      padding: 9px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 16px;
-      font-size: 0.79rem;
-      color: var(--text-muted);
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .swatch {
-      width: 14px;
-      height: 10px;
-      border-radius: 3px;
-      border: 1px solid rgba(20, 28, 36, 0.25);
-      display: inline-block;
-    }
-
+    /* Legende: Sondermuster */
     .swatch-line {
       width: 20px;
       height: 0;
@@ -531,101 +66,14 @@
       );
     }
 
-    /* Rechts: Steuerung & Telemetrie */
-    .control-card {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .status-banner {
-      border-radius: 8px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--fluid-low);
-      background: var(--surface-alt);
-      transition: border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .status-banner.phase-warm {
-      border-left-color: var(--fluid-work);
-    }
-
-    .status-banner.phase-hot {
-      border-left-color: var(--fluid-high);
-    }
-
-    .status-banner.phase-err {
-      border-left-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.08);
-    }
-
-    [data-theme="dark"] .status-banner.phase-err {
-      background: rgba(185, 28, 28, 0.22);
-    }
-
-    .status-banner.phase-warn {
-      border-left-color: var(--status-warn);
-      background: rgba(217, 119, 6, 0.09);
-    }
-
-    [data-theme="dark"] .status-banner.phase-warn {
-      background: rgba(217, 119, 6, 0.2);
-    }
-
-    .status-title {
-      font-size: 0.96rem;
-      font-weight: 700;
-      margin: 0 0 2px;
-    }
-
-    .status-desc {
-      margin: 0;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .control-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .section-label {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-muted);
-    }
-
-    .temp-big {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text);
-      text-transform: none;
-      letter-spacing: 0;
-    }
-
+    /* Temperaturskala unter dem Regler */
     .slider-wrap {
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
-    input[type="range"] {
-      width: 100%;
-      height: 30px;
-      accent-color: var(--accent);
-      cursor: pointer;
+    .slider-wrap input[type="range"] {
       margin: 0;
     }
 
@@ -703,230 +151,30 @@
       border: 1px solid rgba(20, 28, 36, 0.14);
     }
 
-    .btn-stack {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
-
-    .phase-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .phase-btn {
-      min-height: 40px;
-      padding: 6px 8px;
-      font-size: 0.8rem;
-      line-height: 1.2;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .phase-btn span {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.74rem;
-      opacity: 0.85;
-      font-weight: 600;
-    }
-
-    .autoplay-btn {
-      width: 100%;
-      min-height: 40px;
-      font-weight: 700;
-    }
-
-    .fault-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
-
-    .fault-btn {
-      justify-content: flex-start;
-      text-align: left;
-      padding: 8px 10px;
-      min-height: 38px;
-      font-size: 0.82rem;
-    }
-
-    .fault-btn.fault-active {
+    /* Aktive Stoerung bleibt auch unter dem Mauszeiger lesbar */
+    .btn-fault.is-fault:hover:not(:disabled):not([aria-disabled="true"]) {
       background: var(--status-err);
       border-color: var(--status-err);
-      color: #ffffff;
     }
 
-    .fault-note {
-      margin: 2px 0 0;
-      padding: 8px 10px;
-      border-radius: 7px;
-      font-size: 0.8rem;
-      background: rgba(185, 28, 28, 0.1);
-      border: 1px solid rgba(185, 28, 28, 0.35);
-      color: var(--text);
+    /* Messwert-Zustandsfarben */
+    .val-ok {
+      color: var(--status-ok);
     }
 
-    .fault-note[hidden] {
-      display: none;
+    .val-warn {
+      color: var(--status-warn);
     }
 
-    /* Telemetrie 6 Kacheln */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+    .val-err {
+      color: var(--status-err);
     }
 
-    .metric-tile {
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .val-cold {
+      color: var(--fluid-low-text);
     }
 
-    .metric-label {
-      font-size: 0.73rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .metric-val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .metric-val.val-ok {
-      color: var(--status-ok-text);
-    }
-
-    .metric-val.val-warn {
-      color: var(--status-warn-text);
-    }
-
-    .metric-val.val-err {
-      color: var(--status-err-text);
-    }
-
-    .metric-val.val-cold {
-      color: var(--fluid-low);
-    }
-
-    .metric-sub {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    /* Unten: Aufklappfelder */
-    .details-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    details.detail-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    details.detail-panel summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 13px 16px;
-      font-weight: 700;
-      font-size: 0.96rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 46px;
-      background: var(--surface);
-      transition: background 0.15s ease;
-    }
-
-    details.detail-panel summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.detail-panel summary:hover {
-      background: var(--surface-alt);
-    }
-
-    details.detail-panel summary::after {
-      content: "+";
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    details.detail-panel[open] summary::after {
-      content: "-";
-    }
-
-    details.detail-panel[open] summary {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .detail-body {
-      padding: 14px 18px 18px;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-
-    .detail-body p {
-      margin: 0 0 10px;
-    }
-
-    .detail-body p:last-child {
-      margin-bottom: 0;
-    }
-
-    .detail-body ul {
-      margin: 6px 0 10px;
-      padding-left: 20px;
-    }
-
-    .detail-body li {
-      margin-bottom: 5px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      margin: 8px 0 12px;
-    }
-
-    table.spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-
-    table.spec-table th,
-    table.spec-table td {
-      border: 1px solid var(--border);
-      padding: 7px 10px;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    table.spec-table th {
-      background: var(--surface-alt);
-      font-weight: 700;
-      color: var(--text);
-    }
-
+    /* Fachtext-Ergaenzungen */
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
@@ -941,130 +189,8 @@
     }
 
     .callout-warn {
-      border-left-color: var(--status-warn);
-      background: rgba(217, 119, 6, 0.11);
-    }
-
-    [data-theme="dark"] .callout-warn {
-      background: rgba(217, 119, 6, 0.18);
-    }
-
-    .callout-danger {
-      border-left-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.1);
-    }
-
-    [data-theme="dark"] .callout-danger {
-      background: rgba(185, 28, 28, 0.24);
-    }
-
-    /* Quiz */
-    .quiz-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .quiz-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      background: var(--surface-alt);
-    }
-
-    .quiz-q {
-      font-weight: 700;
-      margin: 0 0 10px;
-      font-size: 0.92rem;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .quiz-opt {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      text-align: left;
-      width: 100%;
-      min-height: 38px;
-      font-size: 0.85rem;
-      line-height: 1.35;
-      font-weight: 500;
-      transition: border-color 0.14s ease, background 0.14s ease;
-    }
-
-    .quiz-opt:hover:not(:disabled):not([aria-disabled="true"]) {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .quiz-opt.correct {
-      border-color: var(--status-ok);
-      background: rgba(21, 128, 61, 0.14);
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .quiz-opt.wrong {
-      border-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.14);
-      color: var(--text);
-    }
-
-    .quiz-opt:disabled,
-    .quiz-opt[aria-disabled="true"] {
-      cursor: default;
-      opacity: 0.92;
-    }
-
-    .quiz-opt-letter {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 800;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .quiz-feedback {
-      margin: 8px 0 0;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 0.83rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-    }
-
-    .quiz-feedback.ok {
-      border-left: 4px solid var(--status-ok);
-    }
-
-    .quiz-feedback.err {
-      border-left: 4px solid var(--status-err);
-    }
-
-    .quiz-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .quiz-score {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 700;
-      font-size: 0.88rem;
+      border-left-color: var(--fluid-work);
+      background: var(--status-warn-soft);
     }
 
     /* SVG Texthelfer */
@@ -1072,11 +198,6 @@
       font-size: 14px;
       font-weight: 700;
       fill: var(--text);
-    }
-
-    .svg-sub {
-      font-size: 12px;
-      fill: var(--text-muted);
     }
 
     .svg-label {
@@ -1105,75 +226,50 @@
       fill: var(--accent);
     }
 
+    /* Phasen und Messwerte auch auf dem Handy zweispaltig */
     @media (max-width: 600px) {
-      .app-shell {
-        padding: 8px 10px 28px;
-      }
-      h1 {
-        font-size: 1.05rem;
-      }
-      .stage-toolbar {
-        padding: 8px;
-      }
-      .control-card {
-        padding: 12px;
-      }
+      .phase-grid,
       .telemetry-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .phase-grid {
-        grid-template-columns: 1fr 1fr;
       }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="container">
     <!-- Kopfzeile -->
     <header class="topbar">
       <div class="topbar-left">
-        <a class="back-link" href="../index.html" aria-label="Zurück zu allen Visualisierungen">
-          &lt;- Alle Visualisierungen
-        </a>
-        <div class="title-group">
-          <h1>Wachsdehnstoff-Thermostat &amp; Motorkühlkreislauf</h1>
-          <span class="lf-badge">Thermomanagement / LF 5 &amp; LF 6</span>
-        </div>
+        <a class="back-link" href="../index.html" aria-label="Zurück zu allen Visualisierungen">&lt;- Alle</a>
+        <h1>Thermostat &amp; Kühlkreislauf</h1>
       </div>
       <div class="topbar-actions">
-        <button id="btn-toggle-labels" class="btn" type="button" aria-pressed="false">
-          Beschriftung ausblenden
-        </button>
-        <button id="btn-theme" class="btn" type="button" aria-pressed="false">
-          Dunkelmodus
-        </button>
-        <button id="btn-reset" class="btn" type="button">
-          Zurücksetzen
-        </button>
+        <button id="btn-toggle-labels" class="btn" type="button" aria-pressed="false" title="Beschriftung im Schnittbild ausblenden">Abfrage</button>
+        <button id="btn-theme" class="btn" type="button">Dunkel</button>
+        <button id="btn-reset" class="btn" type="button">Reset</button>
       </div>
     </header>
 
     <!-- Hauptbereich -->
-    <main class="main-grid">
+    <main class="workspace" id="workspace">
       <!-- Links: Interaktive Schnittbild-Buehne -->
-      <section class="card stage-card" id="stage-card" aria-label="Interaktive Schnittbild- und Kreislaufbühne">
+      <section class="stage-card" aria-label="Interaktive Schnittbild- und Kreislaufbühne">
         <div class="stage-toolbar">
-          <div class="toolbar-group" role="group" aria-label="Fokus-Zoom">
-            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamtansicht</button>
-            <button class="btn btn-sm" type="button" data-focus="wax" aria-pressed="false">Fokus: Wachsdehnstoff-Element</button>
-            <button class="btn btn-sm" type="button" data-focus="valves" aria-pressed="false">Fokus: Haupt- &amp; Kurzschlussventil</button>
-            <button class="btn btn-sm" type="button" data-focus="radiator" aria-pressed="false">Fokus: Kühler &amp; Lüfter</button>
+          <div class="focus-group" role="group" aria-label="Fokus-Zoom">
+            <button class="btn btn-sm active" type="button" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button class="btn btn-sm" type="button" data-focus="wax" aria-pressed="false">Wachselement</button>
+            <button class="btn btn-sm" type="button" data-focus="valves" aria-pressed="false">Ventile</button>
+            <button class="btn btn-sm" type="button" data-focus="radiator" aria-pressed="false">Kühler &amp; Lüfter</button>
           </div>
-          <div class="toolbar-group" role="group" aria-label="Zoom-Steuerung">
-            <button class="btn btn-icon" id="btn-zoom-out" type="button" aria-label="Herauszoomen">-</button>
+          <div class="zoom-group" role="group" aria-label="Zoom-Steuerung">
+            <button class="btn btn-sm" id="btn-zoom-out" type="button" aria-label="Herauszoomen">-</button>
             <span class="zoom-readout" id="zoom-readout">100%</span>
-            <button class="btn btn-icon" id="btn-zoom-in" type="button" aria-label="Hineinzoomen">+</button>
-            <button class="btn btn-sm" id="btn-zoom-reset" type="button">100%</button>
+            <button class="btn btn-sm" id="btn-zoom-in" type="button" aria-label="Hineinzoomen">+</button>
             <button class="btn btn-sm" id="btn-fullscreen" type="button" aria-pressed="false">Vollbild</button>
           </div>
         </div>
 
-        <div class="svg-wrap" id="svg-wrap">
+        <div class="svg-stage" id="svg-stage">
           <svg
             id="main-svg"
             viewBox="0 0 980 640"
@@ -1358,8 +454,8 @@
                 <!-- Entlueftungsbohrung (Jiggle-Pin) im Hauptteller -->
                 <g class="hotspot" id="hs-jiggle" data-part="jiggle-pin" tabindex="0" role="button" aria-label="Entlüftungsbohrung mit Jiggle-Pin">
                   <rect x="200" y="209" width="6" height="11" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1"/>
-                  <line x1="203" y1="205" x2="203" y2="225" stroke="var(--brass-light)" stroke-width="2.2" stroke-linecap="round"/>
-                  <circle cx="203" cy="204" r="2.8" fill="var(--brass-light)" stroke="var(--metal-stroke)" stroke-width="1"/>
+                  <line x1="203" y1="205" x2="203" y2="225" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="203" cy="204" r="2.8" fill="#f59e0b" stroke="var(--metal-stroke)" stroke-width="1"/>
                   <rect class="hs-outline" x="195" y="198" width="16" height="32" rx="4"/>
                 </g>
               </g>
@@ -1399,7 +495,7 @@
               <!-- Klemmer-Anzeige im Schnittbild (nur sichtbar bei Fehlersimulation) -->
               <g id="tstat-jam-badge" visibility="hidden">
                 <rect x="308" y="372" width="142" height="44" rx="6" fill="var(--status-err)" fill-opacity="0.16" stroke="var(--status-err)" stroke-width="1.8"/>
-                <text id="tstat-jam-text1" x="379" y="390" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-err-text)">KLEMMT OFFEN</text>
+                <text id="tstat-jam-text1" x="379" y="390" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-err)">KLEMMT OFFEN</text>
                 <text id="tstat-jam-text2" x="379" y="407" text-anchor="middle" font-size="12" fill="var(--text)">mechanisch fest</text>
               </g>
 
@@ -1497,7 +593,7 @@
               <!-- ============================================================ -->
 
               <!-- Rohr-Grundkonturen (dicke Aussenhuellen) -->
-              <g fill="none" stroke="var(--pipe-bg)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+              <g fill="none" stroke="var(--fluid-vent-fill)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
                 <!-- Motor -> Thermostat -->
                 <path d="M606,268 L697,268"/>
                 <!-- Thermostat -> Kuehler oben -->
@@ -1513,7 +609,7 @@
                 <path d="M610,536 L654,536 L654,382"/>
               </g>
               <!-- Duenne Leitungen zum Ausgleichsbehaelter -->
-              <g fill="none" stroke="var(--pipe-bg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+              <g fill="none" stroke="var(--fluid-vent-fill)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
                 <!-- Entlueftungsleitung Kuehler -> Ausgleichsbehaelter (rechts um Beschriftung herum) -->
                 <path d="M914,196 L938,196 L938,92 L592,92"/>
                 <!-- Ausgleichsleitung Behaelter -> Wasserpumpe (mit Bruecke ueber y=268) -->
@@ -1615,7 +711,7 @@
                 <circle class="hs-outline" cx="718" cy="268" r="27"/>
               </g>
               <text class="svg-label" x="728" y="222" text-anchor="start">Thermostat</text>
-              <text id="svg-node-mode" class="svg-mono" x="728" y="238" text-anchor="start" font-size="12" fill="var(--fluid-low)">Klein</text>
+              <text id="svg-node-mode" class="svg-mono" x="728" y="238" text-anchor="start" font-size="12" fill="var(--fluid-low-text)">Klein</text>
 
               <!-- 4. Wasserpumpe mit drehendem Fluegelrad -->
               <g class="hotspot" id="hs-pump" data-part="water-pump" tabindex="0" role="button" aria-label="Wasserpumpe mit Flügelrad">
@@ -1705,7 +801,7 @@
               <!-- Live-Betriebszustand-Karte im rechten unteren Freiraum -->
               <rect id="svg-status-box" x="702" y="476" width="254" height="128" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.6"/>
               <text class="svg-label-muted" x="716" y="498" text-anchor="start">Aktiver Kreislauf</text>
-              <text id="svg-circuit-name" class="svg-mono" x="716" y="522" text-anchor="start" font-size="14" fill="var(--fluid-low)">Kleiner Kreislauf</text>
+              <text id="svg-circuit-name" class="svg-mono" x="716" y="522" text-anchor="start" font-size="14" fill="var(--fluid-low-text)">Kleiner Kreislauf</text>
               <line x1="716" y1="534" x2="942" y2="534" stroke="var(--border)" stroke-width="1"/>
               <text id="svg-rad-temps" class="svg-mono" x="716" y="554" text-anchor="start" font-size="12" fill="var(--text)">Kühler: 22 °C -&gt; 22 °C</text>
               <text id="svg-heater-state" class="svg-mono" x="716" y="574" text-anchor="start" font-size="12" fill="var(--text)">Heizung: kalt (25 °C)</text>
@@ -1714,62 +810,37 @@
           </svg>
         </div>
 
-        <!-- Kompakte Steuerung nur im Vollbildmodus sichtbar -->
-        <div class="fs-controls" id="fs-controls" aria-label="Vollbild-Steuerung">
-          <label for="fs-temp-slider">Temperatur</label>
-          <input id="fs-temp-slider" type="range" min="20" max="135" step="1" value="25">
-          <span class="fs-temp-val" id="fs-temp-display">25 °C</span>
-          <label for="fs-fault-select">Zustand</label>
-          <select id="fs-fault-select" class="btn btn-sm" aria-label="Betriebszustand oder Störung wählen">
-            <option value="normal">Normalbetrieb</option>
-            <option value="stuck-open">Klemmt offen</option>
-            <option value="stuck-closed">Klemmt geschlossen</option>
-          </select>
-          <button class="btn btn-sm" id="fs-btn-autoplay" type="button" aria-pressed="false">Auto-Warmlauf</button>
-          <button class="btn btn-sm" id="fs-btn-flow" type="button" aria-pressed="false">Strömung anhalten</button>
-        </div>
-
-        <!-- Klickbare Bauteil-Info-Leiste (ohne aria-live-Flut im Auto-Warmlauf!) -->
-        <div class="part-info-bar" id="part-info-bar">
-          <div class="part-info-head">
-            <span class="part-info-name" id="part-info-name">Tipp: Bauteil im Schnittbild anklicken</span>
-            <span class="part-info-din" id="part-info-din" hidden></span>
-          </div>
-          <p class="part-info-desc" id="part-info-desc">
-            Wählen Sie ein Bauteil im Thermostat oder im Kühlkreislauf (Klick oder Tab + Enter), um Aufbau, Funktion und Live-Zustand anzuzeigen.
-          </p>
-          <span class="part-info-state" id="part-info-state"></span>
+        <!-- Klickbare Bauteil-Info (Text wird von KfzViz.initHotspots gesetzt) -->
+        <div class="part-info">
+          <span class="part-info-title" id="part-info-title"></span>
+          <span class="part-info-body" id="part-info-body"></span>
         </div>
 
         <!-- Legende -->
-        <div class="legend-bar" aria-label="Farblegende">
-          <span class="legend-item"><span class="swatch" style="background:#0284c7"></span>Kalt (&lt; 65 °C)</span>
-          <span class="legend-item"><span class="swatch" style="background:#eab308"></span>Warm / Öffnung (65-95 °C)</span>
-          <span class="legend-item"><span class="swatch" style="background:#d94826"></span>Heiß (&gt; 95 °C)</span>
-          <span class="legend-item"><span class="swatch" style="background:#b91c1c"></span>Kritisch / Überhitzung</span>
-          <span class="legend-item"><span class="swatch swatch-hatch"></span>Gehäuse-Schnittfläche</span>
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch" style="background:#0284c7"></span>Kalt (&lt; 65 °C)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#eab308"></span>Warm / Öffnung (65-95 °C)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#d94826"></span>Heiß (&gt; 95 °C)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#b91c1c"></span>Kritisch / Überhitzung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-hatch"></span>Gehäuse-Schnittfläche</span>
           <span class="legend-item"><span class="swatch-line"></span>Stehende Linie = kein Durchfluss</span>
         </div>
       </section>
 
-      <!-- Rechts: Steuerung & Telemetrie -->
-      <aside class="card control-card" aria-label="Steuerung und Messwerte">
-        <!-- Eigene Live-Region (nur bei Phasen-/Stoerungs-/Bauteilwechsel aktualisiert, keine Frame-Flut!) -->
-        <div id="status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <!-- Rechts: Steuerung & Messwerte -->
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button class="btn btn-play" id="btn-autoplay" type="button">
+          <span class="play-icon" id="play-icon" aria-hidden="true">▶</span>
+          <span id="play-label">Warmlauf starten</span>
+        </button>
 
-        <!-- Zustands-Banner -->
-        <div class="status-banner" id="status-banner">
-          <p class="status-title" id="status-title">Kleiner Kreislauf aktiv (Kaltstart)</p>
-          <p class="status-desc" id="status-desc">
-            Das Wachs ist fest. Das Hauptventil ist komplett geschlossen, der Bypass bleibt offen - der Motor soll sich möglichst rasch erwärmen.
-          </p>
-        </div>
+        <div class="status-banner" id="status-banner">Kleiner Kreislauf: Hauptventil zu, Bypass offen</div>
 
         <!-- Temperatur-Hauptregler -->
-        <div class="control-section">
-          <div class="section-label">
+        <div class="control-group">
+          <div class="control-label-row">
             <label for="temp-slider">Kühlmitteltemperatur</label>
-            <span class="temp-big" id="temp-display">25 °C</span>
+            <span class="mono-value" id="temp-display">25 °C</span>
           </div>
           <div class="slider-wrap">
             <input id="temp-slider" type="range" min="20" max="135" step="1" value="25">
@@ -1783,108 +854,73 @@
               <span class="range-tick tick-end tick-boil" style="right:0">135 °C</span>
             </div>
           </div>
-          <div class="btn-stack">
-            <button class="btn autoplay-btn" id="btn-autoplay" type="button" aria-pressed="false">
-              Auto-Warmlauf starten (Kaltstart -&gt; Volllast)
-            </button>
-            <button class="btn" id="btn-flow-toggle" type="button" aria-pressed="false">
-              Strömung anhalten
-            </button>
+          <div class="btn-grid phase-grid" role="group" aria-label="Betriebsphasen">
+            <button class="btn btn-sm active" type="button" data-temp="25" aria-pressed="true">Kalt 25 °C</button>
+            <button class="btn btn-sm" type="button" data-temp="87" aria-pressed="false">Öffnung 87 °C</button>
+            <button class="btn btn-sm" type="button" data-temp="93" aria-pressed="false">Misch 93 °C</button>
+            <button class="btn btn-sm" type="button" data-temp="104" aria-pressed="false">Groß 104 °C</button>
           </div>
         </div>
 
-        <!-- Schnellwahl-Buttons -->
-        <div class="control-section">
-          <div class="section-label">
-            <span>Betriebspunkte (Schnellwahl)</span>
+        <!-- Kompakte Live-Messwerte -->
+        <div class="telemetry-grid" role="group" aria-label="Live-Messwerte">
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Ventilhub</div>
+            <div class="telemetry-value" id="m-stroke">0,0 mm</div>
           </div>
-          <div class="phase-grid" role="group" aria-label="Betriebspunkte Schnellwahl">
-            <button class="btn phase-btn active" type="button" data-temp="25" aria-pressed="true">
-              Kaltstart<span>25 °C</span>
-            </button>
-            <button class="btn phase-btn" type="button" data-temp="87" aria-pressed="false">
-              Öffnungsbeginn<span>87 °C</span>
-            </button>
-            <button class="btn phase-btn" type="button" data-temp="93" aria-pressed="false">
-              Mischbetrieb<span>93 °C</span>
-            </button>
-            <button class="btn phase-btn" type="button" data-temp="104" aria-pressed="false">
-              Großer Kreislauf<span>104 °C</span>
-            </button>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">E-Lüfter (ab 98 °C)</div>
+            <div class="telemetry-value" id="m-fan">AUS</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Hauptventil</div>
+            <div class="telemetry-value" id="m-main">0 %</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Kurzschlussventil</div>
+            <div class="telemetry-value val-cold" id="m-bypass">100 %</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Systemdruck</div>
+            <div class="telemetry-value" id="m-press">0,01 bar</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Siedepunkt (50/50)</div>
+            <div class="telemetry-value" id="m-boil">108 °C</div>
           </div>
         </div>
 
-        <!-- Fehlersimulation -->
-        <div class="control-section">
-          <div class="section-label">
-            <span>Werkstatt-Störung simulieren</span>
+        <!-- Sekundaere Steuerung -->
+        <details class="control-details" id="control-details">
+          <summary><span id="control-details-label">Strömung &amp; Störung</span></summary>
+          <div class="control-details-body">
+            <button class="btn btn-sm" id="btn-flow-toggle" type="button">Strömung anhalten</button>
+            <div class="control-label-row">Störung simulieren</div>
+            <button class="btn btn-sm" type="button" data-fault="normal" aria-pressed="true">Normalbetrieb</button>
+            <button class="btn btn-sm btn-fault" type="button" data-fault="stuck-open" aria-pressed="false">Thermostat klemmt offen</button>
+            <button class="btn btn-sm btn-fault" type="button" data-fault="stuck-closed" aria-pressed="false">Thermostat klemmt geschlossen</button>
           </div>
-          <div class="fault-grid" role="group" aria-label="Fehlersimulation">
-            <button class="btn fault-btn active" type="button" data-fault="normal" aria-pressed="true">
-              1. Normalbetrieb (intakter Thermostat)
-            </button>
-            <button class="btn fault-btn" type="button" data-fault="stuck-open" aria-pressed="false">
-              2. Thermostat klemmt offen (Dauerkühlung)
-            </button>
-            <button class="btn fault-btn" type="button" data-fault="stuck-closed" aria-pressed="false">
-              3. Thermostat klemmt geschlossen (Überhitzung)
-            </button>
-          </div>
-          <p class="fault-note" id="fault-note" hidden></p>
-        </div>
+        </details>
 
-        <!-- Live-Telemetrie (6 Monospace-Kacheln) -->
-        <div class="control-section">
-          <div class="section-label">
-            <span>Live-Telemetrie</span>
-          </div>
-          <div class="telemetry-grid">
-            <div class="metric-tile">
-              <span class="metric-label">Motortemperatur</span>
-              <span class="metric-val val-cold" id="m-temp">25 °C</span>
-              <span class="metric-sub" id="m-temp-sub">Warmlaufphase</span>
-            </div>
-            <div class="metric-tile">
-              <span class="metric-label">Ventilhub</span>
-              <span class="metric-val" id="m-stroke">0,0 mm</span>
-              <span class="metric-sub" id="m-stroke-sub">Nenn: max. 8,5 mm</span>
-            </div>
-            <div class="metric-tile">
-              <span class="metric-label">Hauptventil</span>
-              <span class="metric-val" id="m-main">0 %</span>
-              <span class="metric-sub" id="m-main-sub">ZU (Kühler)</span>
-            </div>
-            <div class="metric-tile">
-              <span class="metric-label">Kurzschlussventil</span>
-              <span class="metric-val val-cold" id="m-bypass">100 %</span>
-              <span class="metric-sub" id="m-bypass-sub">OFFEN (Bypass)</span>
-            </div>
-            <div class="metric-tile">
-              <span class="metric-label">Kühlerlüfter</span>
-              <span class="metric-val" id="m-fan">AUS</span>
-              <span class="metric-sub">Einschalt: 98 °C</span>
-            </div>
-            <div class="metric-tile">
-              <span class="metric-label">Systemdruck</span>
-              <span class="metric-val" id="m-press">0,01 bar</span>
-              <span class="metric-sub" id="m-boil-sub">Sdp. ca. 108 °C</span>
-            </div>
-          </div>
-        </div>
+        <!-- Ausserhalb des Aufklappfelds: Sicherheitshinweis muss immer sichtbar sein -->
+        <div class="fault-note" id="fault-note" hidden></div>
+
+        <!-- Live-Region (nur bei Phasen-/Stoerungs-/Bauteilwechsel aktualisiert, keine Frame-Flut!) -->
+        <div id="status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
       </aside>
     </main>
 
     <!-- Unterer Bereich: 5 eingeklappte Aufklappfelder -->
-    <section class="details-stack" aria-label="Vertiefendes Fachwissen und Selbstcheck">
+    <section class="details-section" aria-label="Vertiefendes Fachwissen und Selbstcheck">
       <!-- 1. Aufbau -->
       <details class="detail-panel">
         <summary>1. Aufbau Wachsdehnstoff-Thermostat (inkl. Kupferpulver, Gummisack &amp; Jiggle-Pin)</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <p>
             Der Wachsdehnstoff-Thermostat (Kühlmittelregler) ist ein rein mechanisch-thermisches Proportionalventil. Er arbeitet ohne elektrische Hilfsenergie, indem er die starke Volumenausdehnung eines speziellen Wachs-Gemischs beim Schmelzen nutzt.
           </p>
-          <div class="table-wrap">
-            <table class="spec-table">
+          <div class="table-scroll">
+            <table>
               <thead>
                 <tr>
                   <th>Bauteil</th>
@@ -1932,9 +968,9 @@
       <!-- 2. Kleiner vs. Grosser Kreislauf -->
       <details class="detail-panel">
         <summary>2. Kleiner vs. Großer Kreislauf &amp; Funktion des Kurzschlussventils</summary>
-        <div class="detail-body">
-          <div class="table-wrap">
-            <table class="spec-table">
+        <div class="detail-content">
+          <div class="table-scroll">
+            <table>
               <thead>
                 <tr>
                   <th>Betriebsphase</th>
@@ -1978,14 +1014,14 @@
       <!-- 3. Pruefwerte & Tabellenbuch -->
       <details class="detail-panel">
         <summary>3. Prüfwerte, Siedepunkt &amp; Tabellenbuch-Wissen</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <ul>
             <li><strong>Öffnungsbeginn:</strong> je nach Motorauslegung typischerweise <span class="mono">85 - 88 °C</span> (im Modell: <span class="mono">85 °C</span>; bei modernen Kennfeldthermostaten teils bis <span class="mono">105 °C</span> im Teillastbetrieb).</li>
             <li><strong>Vollöffnung &amp; Hub:</strong> ca. <span class="mono">102 °C</span> bei einem Nenn-Ventilhub von ca. <span class="mono">7 - 9 mm</span> (im Modell: <span class="mono">8,5 mm</span>; Kurzschlussventil schließt ab ca. <span class="mono">100 °C</span>, darüber Überhubfeder-Stauchung).</li>
             <li><strong>Überdruckventil im Deckel des Ausgleichsbehälters:</strong> öffnet meist bei <span class="mono">1,2 - 1,4 bar</span> Überdruck (im Modell: <span class="mono">1,3 bar</span>). Der erhöhte Druck verhindert frühes Sieden an heißen Stellen im Zylinderkopf (Kavitations- und Überhitzungsschutz).</li>
             <li><strong>Siedepunktserhöhung (Wasser vs. 50/50-Gemisch):</strong>
-              <div class="table-wrap">
-                <table class="spec-table">
+              <div class="table-scroll">
+                <table>
                   <thead>
                     <tr>
                       <th>Kühlmedium</th>
@@ -2024,8 +1060,8 @@
       <!-- 4. Typische Stoerungen & Werkstatt-Diagnose -->
       <details class="detail-panel">
         <summary>4. Typische Störungen, Sicherheit &amp; Werkstatt-Diagnose</summary>
-        <div class="detail-body">
-          <div class="callout-box callout-danger">
+        <div class="detail-content">
+          <div class="callout-danger">
             <strong>Sicherheitshinweis: Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!</strong><br>
             Durch das plötzliche Öffnen fällt der Systemüberdruck schlagartig auf 0 bar ab. Das über 100 °C heiße Kühlmittel siedet augenblicklich auf und spritzt als siedende Flüssigkeit und heißer Dampf heraus.<br>
             <strong>Handlungsfolge bei Überhitzung unterwegs:</strong>
@@ -2050,19 +1086,31 @@
       <!-- 5. Selbstcheck: 3 Pruefungsfragen -->
       <details class="detail-panel" id="quiz-panel">
         <summary>5. Selbstcheck: 3 Prüfungsfragen (mit sofortiger Auswertung)</summary>
-        <div class="detail-body">
-          <div class="quiz-grid" id="quiz-container"></div>
-          <div class="quiz-footer">
-            <span class="quiz-score" id="quiz-score">Beantwortet: 0 / 3 | Richtig: 0</span>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quiz-score">0 / 3 beantwortet</span>
             <button class="btn btn-sm" id="btn-quiz-reset" type="button">Fragen zurücksetzen</button>
           </div>
+          <div id="quiz-container"></div>
         </div>
       </details>
     </section>
+
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details">
+        <summary>Quellen &amp; Lizenz</summary>
+        <p>MIT-Lizenz, keine Fremdassets. Grundlagen: Berufsschul-Fachkunde Motorkühlung.</p>
+      </details>
+    </footer>
   </div>
 
+  <script src="../shared/theme.js" defer></script>
+  <script src="../shared/viewport.js" defer></script>
+  <script src="../shared/hotspots.js" defer></script>
+  <script src="../shared/quiz.js" defer></script>
   <script>
-    (function () {
+    document.addEventListener('DOMContentLoaded', () => {
       'use strict';
 
       /* ---------------- Konstanten & Fachdaten ---------------- */
@@ -2078,11 +1126,11 @@
       const NOMINAL_LIFT_PX = MAX_STROKE_MM * PX_PER_MM; // 27.2 px
       const MAX_OVERTRAVEL_PX = 6.8; // Gesamt max. 34.0 px Kapselhub bei Ueberhitzung
 
+      // Bildmittelpunkt (SVG-Koordinaten) und Zoomstufe je Fokus-Button
       const FOCUS_VIEWS = {
-        all: { scale: 1, tx: 0, ty: 0 },
-        wax: { scale: 2.35, tx: -50.5, ty: -349.8 },
-        valves: { scale: 1.95, tx: 41.5, ty: -294.3 },
-        radiator: { scale: 2.0, tx: -980, ty: -280 }
+        wax: { scale: 2.35, cx: 230, cy: 285 },
+        valves: { scale: 1.95, cx: 230, cy: 315 },
+        radiator: { scale: 2.0, cx: 735, cy: 300 }
       };
 
       const PARTS = {
@@ -2175,7 +1223,7 @@
 
       const QUIZ_QUESTIONS = [
         {
-          q: '1. Warum darf das Kurzschlussventil (Bypass) bei geöffnetem Hauptventil nicht offen bleiben?',
+          q: 'Warum darf das Kurzschlussventil (Bypass) bei geöffnetem Hauptventil nicht offen bleiben?',
           options: [
             'Sonst würde die Wasserpumpe rückwärts drehen.',
             'Sonst wählt das Kühlmittel den Weg des geringsten Widerstands durch den Bypass und strömt am Kühler vorbei (Überhitzungsgefahr).',
@@ -2186,7 +1234,7 @@
           explanation: 'Der kurze Bypass-Kanal hat einen viel geringeren Strömungswiderstand als die feinen Rohre des Hauptkühlers. Wäre der Bypass weiter offen, würde heißes Kühlmittel den Kühler umgehen und der Motor überhitzt trotz offenem Hauptventil.'
         },
         {
-          q: '2. Welche Aufgabe hat das feine Kupferpulver im Wachs des Dehnstoffelements?',
+          q: 'Welche Aufgabe hat das feine Kupferpulver im Wachs des Dehnstoffelements?',
           options: [
             'Es hebt den Siedepunkt des 50/50-Kühlmittels auf ca. 131 °C an.',
             'Es dichtet den Gummisack gegen den Arbeitsstift ab.',
@@ -2197,7 +1245,7 @@
           explanation: 'Reines Paraffinwachs ist ein schlechter Wärmeleiter. Durch die Beimischung von Kupferpulver gelangt die Kühlmittelwärme deutlich schneller ins Wachsvolumen, sodass die Regelverzögerung minimiert wird.'
         },
         {
-          q: '3. Auf der Landstraße steigt die Motortemperatur kaum über 60 °C, die Innenraumheizung bleibt lau, und der obere Kühlerschlauch ist schon kurz nach dem Kaltstart lauwarm. Was ist die wahrscheinlichste Ursache?',
+          q: 'Auf der Landstraße steigt die Motortemperatur kaum über 60 °C, die Innenraumheizung bleibt lau, und der obere Kühlerschlauch ist schon kurz nach dem Kaltstart lauwarm. Was ist die wahrscheinlichste Ursache?',
           options: [
             'Das Überdruckventil im Deckel hält 1,3 bar korrekt.',
             'Der Thermostat klemmt in geöffneter Stellung (ständiger großer Kreislauf).',
@@ -2216,75 +1264,41 @@
         fault: 'normal',
         autoPlay: false,
         flowPaused: prefersReducedMotion,
-        labelsHidden: false,
-        selectedPart: null,
-        zoom: 1,
-        tx: 0,
-        ty: 0,
         flowOffset: 0,
         impellerAngle: 0,
         fanAngle: 0,
         lastFrameTime: 0,
         rafId: null,
-        lastAnnouncedKey: '',
-        quizAnswers: {}
+        lastAnnouncedKey: ''
       };
 
       /* ---------------- DOM-Referenzen ---------------- */
-      const htmlEl = document.documentElement;
-      const stageCard = document.getElementById('stage-card');
-      const svgWrap = document.getElementById('svg-wrap');
       const mainSvg = document.getElementById('main-svg');
-      const viewport = document.getElementById('viewport');
-      const zoomReadout = document.getElementById('zoom-readout');
-
-      const btnToggleLabels = document.getElementById('btn-toggle-labels');
       const btnTheme = document.getElementById('btn-theme');
       const btnReset = document.getElementById('btn-reset');
-      const btnZoomIn = document.getElementById('btn-zoom-in');
-      const btnZoomOut = document.getElementById('btn-zoom-out');
-      const btnZoomReset = document.getElementById('btn-zoom-reset');
-      const btnFullscreen = document.getElementById('btn-fullscreen');
-      const focusBtns = Array.from(document.querySelectorAll('[data-focus]'));
 
       const tempSlider = document.getElementById('temp-slider');
       const tempDisplay = document.getElementById('temp-display');
       const btnAutoplay = document.getElementById('btn-autoplay');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
       const btnFlowToggle = document.getElementById('btn-flow-toggle');
       const phaseBtns = Array.from(document.querySelectorAll('[data-temp]'));
       const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
       const faultNote = document.getElementById('fault-note');
-
-      // Vollbild-Steuerung
-      const fsTempSlider = document.getElementById('fs-temp-slider');
-      const fsTempDisplay = document.getElementById('fs-temp-display');
-      const fsFaultSelect = document.getElementById('fs-fault-select');
-      const fsBtnAutoplay = document.getElementById('fs-btn-autoplay');
-      const fsBtnFlow = document.getElementById('fs-btn-flow');
+      const controlDetails = document.getElementById('control-details');
+      const controlDetailsLabel = document.getElementById('control-details-label');
 
       const statusAnnouncer = document.getElementById('status-announcer');
       const statusBanner = document.getElementById('status-banner');
-      const statusTitle = document.getElementById('status-title');
-      const statusDesc = document.getElementById('status-desc');
 
-      // Telemetrie
-      const mTemp = document.getElementById('m-temp');
-      const mTempSub = document.getElementById('m-temp-sub');
+      // Messwerte
       const mStroke = document.getElementById('m-stroke');
-      const mStrokeSub = document.getElementById('m-stroke-sub');
       const mMain = document.getElementById('m-main');
-      const mMainSub = document.getElementById('m-main-sub');
       const mBypass = document.getElementById('m-bypass');
-      const mBypassSub = document.getElementById('m-bypass-sub');
       const mFan = document.getElementById('m-fan');
       const mPress = document.getElementById('m-press');
-      const mBoilSub = document.getElementById('m-boil-sub');
-
-      // Info-Leiste
-      const partInfoName = document.getElementById('part-info-name');
-      const partInfoDin = document.getElementById('part-info-din');
-      const partInfoDesc = document.getElementById('part-info-desc');
-      const partInfoState = document.getElementById('part-info-state');
+      const mBoil = document.getElementById('m-boil');
 
       // SVG-Elemente
       const elMoving = document.getElementById('thermostat-moving');
@@ -2382,8 +1396,6 @@
       const elSvgHeaterState = document.getElementById('svg-heater-state');
       const elSvgFanHint = document.getElementById('svg-fan-hint');
       const elSvgStatusBox = document.getElementById('svg-status-box');
-
-      const hotspots = Array.from(document.querySelectorAll('.hotspot[data-part]'));
 
       /* ---------------- Helferfunktionen ---------------- */
       function clamp(v, min, max) {
@@ -2554,7 +1566,6 @@
         }
 
         const overheating = (fault === 'stuck-closed' && temp >= 106) || temp >= 116;
-        const coldFault = fault === 'stuck-open' && temp < 72;
 
         // Kreislaufname & Phasen-Schluessel (fuer ruhiges aria-live)
         let circuitLabel = 'Kleiner Kreislauf';
@@ -2617,7 +1628,6 @@
           heaterOutTemp,
           returnTemp,
           overheating,
-          coldFault,
           circuitLabel,
           shortMode,
           phaseKey,
@@ -2638,6 +1648,39 @@
         return d;
       }
 
+      /* ---------------- Knapper Status ---------------- */
+      function describeStatus(p) {
+        if (p.isBoiling) {
+          return { cls: 'is-error', text: 'Siedet! Deckel nie heiß öffnen - Verbrühungsgefahr!' };
+        }
+        if (p.fault === 'stuck-closed') {
+          if (p.overheating) {
+            return { cls: 'is-error', text: 'Überhitzung! Deckel nie heiß öffnen - Verbrühungsgefahr!' };
+          }
+          return p.temp < T_OPEN_START
+            ? { cls: 'is-warn', text: 'Störung: klemmt zu - im kalten Zustand kaum auffällig' }
+            : { cls: p.temp >= 100 ? 'is-error' : 'is-warn', text: 'Störung: klemmt zu - Hauptkühler bleibt kalt' };
+        }
+        if (p.fault === 'stuck-open') {
+          return {
+            cls: 'is-warn',
+            text: p.temp < 72
+              ? 'Störung: klemmt offen - Motor wird kaum warm'
+              : 'Störung: klemmt offen - nur hohe Last hält warm'
+          };
+        }
+        if (p.overheating) {
+          return { cls: 'is-error', text: 'Überhitzung trotz offenem Hauptventil - Last wegnehmen!' };
+        }
+        if (p.temp < T_OPEN_START) {
+          return { cls: '', text: 'Kleiner Kreislauf: Hauptventil zu, Bypass offen' };
+        }
+        if (p.temp <= T_OPEN_FULL) {
+          return { cls: 'is-ok', text: 'Mischbetrieb: Hauptventil öffnet, Bypass schließt' };
+        }
+        return { cls: 'is-ok', text: 'Großer Kreislauf: Hauptventil offen, Bypass zu' };
+      }
+
       /* ---------------- Render-Funktion ---------------- */
       function render() {
         const p = computePhysics();
@@ -2649,16 +1692,8 @@
         const waxCols = tempToWaxColors(p.temp);
         const tRounded = Math.round(p.temp);
 
-        // Hauptregler & Vollbild-Regler synchron halten
         tempSlider.value = String(tRounded);
         tempDisplay.textContent = `${tRounded} °C`;
-        if (fsTempSlider) {
-          fsTempSlider.value = String(tRounded);
-          fsTempDisplay.textContent = `${tRounded} °C`;
-        }
-        if (fsFaultSelect) {
-          fsFaultSelect.value = p.fault;
-        }
 
         // Phasen-Buttons highlighten + aria-pressed
         phaseBtns.forEach((btn) => {
@@ -2672,10 +1707,15 @@
         faultBtns.forEach((btn) => {
           const f = btn.dataset.fault;
           const isActive = f === p.fault;
-          btn.classList.toggle('active', isActive && f === 'normal');
-          btn.classList.toggle('fault-active', isActive && f !== 'normal');
+          btn.classList.toggle('is-fault', isActive && f !== 'normal');
           btn.setAttribute('aria-pressed', String(isActive));
         });
+        controlDetails.classList.toggle('has-fault', p.fault !== 'normal');
+        controlDetailsLabel.textContent = p.fault === 'stuck-open'
+          ? 'Störung aktiv: klemmt offen'
+          : p.fault === 'stuck-closed'
+            ? 'Störung aktiv: klemmt geschlossen'
+            : 'Strömung & Störung';
 
         // Warnhinweis bei aktivem Fehler (temperaturabhaengig & mit Sicherheitshinweis!)
         if (p.fault === 'stuck-open') {
@@ -2693,111 +1733,51 @@
             faultNote.textContent = `ACHTUNG SIEDEN (${tRounded} °C >= Sdp. ${p.boilPointC} °C): Dampfblasen im Zylinderkopf, Überdruckventil öffnet! Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
           } else if (p.overheating) {
             faultNote.textContent = `ACHTUNG ÜBERHITZUNG: Hauptventil klemmt geschlossen - Hauptkühler bleibt kalt! Last wegnehmen, Heizung voll aufdrehen, sicher anhalten und Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
+          } else if (p.temp >= 100) {
+            faultNote.textContent = `Störung aktiv: Der Hauptkühler bleibt kalt, weil das Hauptventil nicht öffnet (Siedepunkt aktuell ca. ${p.boilPointC} °C). Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
           } else {
             faultNote.textContent = 'Störung aktiv: Das Hauptventil klemmt dauerhaft geschlossen. Ab 85 °C kann die Motorwärme nicht über den Hauptkühler abgeführt werden.';
           }
         } else if (p.isBoiling) {
           faultNote.hidden = false;
           faultNote.textContent = `ACHTUNG SIEDEN (${tRounded} °C >= Sdp. ${p.boilPointC} °C): Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
+        } else if (p.overheating) {
+          faultNote.hidden = false;
+          faultNote.textContent = `ACHTUNG ÜBERHITZUNG: Trotz voll geöffnetem Hauptventil und laufendem E-Lüfter steigt die Temperatur auf ${tRounded} °C (Sdp. ${p.boilPointC} °C). Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
         } else {
           faultNote.hidden = true;
           faultNote.textContent = '';
         }
 
-        // Zustands-Banner (visuell live aktualisiert; aria-live nur bei Phasenwechsel!)
-        statusBanner.classList.remove('phase-warm', 'phase-hot', 'phase-err', 'phase-warn');
-        let bannerTitle = '';
-        let bannerDesc = '';
-
-        if (p.isBoiling) {
-          statusBanner.classList.add('phase-err');
-          bannerTitle = 'WARNUNG: Überhitzung - Gefahr der Dampfblasenbildung (Siedepunkt erreicht)!';
-          bannerDesc = `Bei ${tRounded} °C ist der Siedepunkt (${p.boilPointC} °C bei ${formatDe(p.pressureBar, 2)} bar) erreicht: Dampfblasen im Zylinderkopf, Deckelventil bläst ab. Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
-        } else if (p.fault === 'stuck-closed' && p.temp >= 100) {
-          statusBanner.classList.add('phase-err');
-          bannerTitle = p.overheating
-            ? 'WARNUNG: Überhitzung - Gefahr der Dampfblasenbildung!'
-            : 'Störung: Thermostat klemmt geschlossen';
-          bannerDesc = `Der Hauptkühler bleibt kalt, weil das Hauptventil nicht öffnet (Siedepunkt aktuell ca. ${p.boilPointC} °C). Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen. Ausgleichsbehälterdeckel nie bei heißem Motor öffnen - Verbrühungsgefahr!`;
-        } else if (p.fault === 'stuck-open') {
-          statusBanner.classList.add('phase-warn');
-          bannerTitle = 'Störung: Thermostat klemmt offen (Dauerkühlung)';
-          if (p.temp < 72) {
-            bannerDesc = `Ein Großteil des Kühlmittels strömt bereits bei ${tRounded} °C durch den Kühler. Der Motor erreicht kaum Betriebstemperatur, Verschleiß & Verbrauch steigen, die Heizung bleibt ${p.heaterDesc}.`;
-          } else if (p.temp < 90) {
-            bannerDesc = `Bei hoher Last steigt die Temperatur auf ${tRounded} °C, obwohl das Hauptventil dauerhaft offen steht. Ohne Last fällt sie bei kühler Witterung rasch unter 68 °C ab.`;
-          } else {
-            bannerDesc = `Sehr hohe Motorlast hält die Temperatur trotz offen klemmendem Thermostat bei ${tRounded} °C. Sobald die Last entfällt, kühlt der Motor stark aus.`;
-          }
-        } else if (p.fault === 'stuck-closed') {
-          statusBanner.classList.add('phase-warn');
-          bannerTitle = 'Störung: Thermostat klemmt geschlossen (noch unter 100 °C)';
-          bannerDesc = 'Solange der Motor kalt ist, fällt der Defekt kaum auf. Ab 85 °C öffnet das Hauptventil jedoch nicht - erhöhen Sie die Temperatur auf 120-132 °C, um Überhitzung und Sieden zu beobachten.';
-        } else if (p.temp < T_OPEN_START) {
-          bannerTitle = 'Kleiner Kreislauf aktiv (Warmlaufphase)';
-          bannerDesc = 'Das Wachs ist noch fest bzw. weicht erst auf. Hauptventil ZU (0 %), Kurzschlussventil OFFEN (100 %) - der Motor wärmt schnell auf, der Heizungswärmetauscher wird parallel durchströmt.';
-        } else if (p.temp <= T_OPEN_FULL) {
-          statusBanner.classList.add('phase-warm');
-          bannerTitle = 'Mischbetrieb (Regelbereich 85-102 °C)';
-          bannerDesc = `Wachs schmilzt und dehnt sich aus: Die Arbeitsdose wandert ${formatDe(p.strokeMm, 1)} mm nach unten. Hauptventil (${p.mainPct} %) öffnet, Kurzschlussventil (${p.bypassPct} %) schließt bis 100 °C vollständig.`;
-        } else if (p.overheating) {
-          statusBanner.classList.add('phase-err');
-          bannerTitle = 'WARNUNG: Überhitzung - Gefahr der Dampfblasenbildung!';
-          bannerDesc = `Trotz voll geöffnetem Hauptventil (${p.mainPct} %, ${formatDe(p.overtravelMm, 1)} mm Überhub) und laufendem E-Lüfter steigt die Temperatur auf ${tRounded} °C (Sdp. ${p.boilPointC} °C). Last wegnehmen, Heizung voll auf, sicher anhalten, Motor abstellen!`;
-        } else {
-          statusBanner.classList.add('phase-hot');
-          bannerTitle = 'Großer Kreislauf voll aktiv (Volllast / Heißlauf)';
-          bannerDesc = 'Hauptventil VOLL AUF (8,5 mm, 100 %), Kurzschlussventil KOMPLETT ZU (0 %). Der Hauptanteil des Kühlmittels strömt durch den Hauptkühler (Heizung weiterhin parallel); der saugende E-Lüfter unterstützt die Kühlung.';
-        }
-
-        statusTitle.textContent = bannerTitle;
-        statusDesc.textContent = bannerDesc;
+        // 1-Zeilen-Status (max. 12 Woerter; aria-live nur bei Phasenwechsel!)
+        const status = describeStatus(p);
+        statusBanner.className = `status-banner ${status.cls}`.trim();
+        statusBanner.textContent = status.text;
 
         // Live-Region nur bei echtem Phasen-/Stoerungswechsel fuettern
         const announceKey = `${p.fault}:${p.phaseKey}`;
         if (state.lastAnnouncedKey !== '' && state.lastAnnouncedKey !== announceKey) {
-          announce(bannerTitle);
+          announce(status.text);
         }
         state.lastAnnouncedKey = announceKey;
 
-        // Telemetrie-Kacheln
-        mTemp.textContent = `${tRounded} °C`;
-        mTemp.className = 'metric-val ' + (p.overheating || p.isBoiling ? 'val-err' : p.temp >= 85 ? 'val-warn' : 'val-cold');
-        mTempSub.textContent = p.isBoiling
-          ? 'SIEDET!'
-          : p.overheating
-            ? 'ÜBERHITZT!'
-            : p.coldFault
-              ? 'Zu kalt (Dauerkühlung)'
-              : p.temp < 70
-                ? 'Warmlauf / kalt'
-                : p.temp <= 102
-                  ? 'Betriebstemperatur'
-                  : 'Volllastbereich';
-
+        // Messwert-Kacheln
         mStroke.textContent = `${formatDe(p.strokeMm, 1)} mm`;
-        mStrokeSub.textContent = p.overtravelMm > 0.05
-          ? `+${formatDe(p.overtravelMm, 1)} mm Überhub`
-          : 'Nenn: max. 8,5 mm';
 
         mMain.textContent = `${p.mainPct} %`;
-        mMain.className = 'metric-val ' + (p.fault === 'stuck-closed' && p.temp >= 90 ? 'val-err' : p.mainOpen ? 'val-ok' : '');
-        mMainSub.textContent = p.mainPct === 0 ? 'ZU (Kühler)' : p.mainPct === 100 ? 'VOLL AUF (Kühler)' : 'TEILOFFEN (Misch)';
+        mMain.className = 'telemetry-value ' + (p.fault === 'stuck-closed' && p.temp >= 90 ? 'val-err' : p.mainOpen ? 'val-ok' : '');
 
         mBypass.textContent = `${p.bypassPct} %`;
-        mBypass.className = 'metric-val ' + (p.bypassPct === 0 ? '' : 'val-cold');
-        mBypassSub.textContent = p.bypassPct === 0
-          ? (p.overtravelMm > 0.05 ? 'ZU (Feder gestaucht)' : 'ZU (kein Bypass)')
-          : p.bypassPct === 100
-            ? 'OFFEN (Bypass)'
-            : 'TEILOFFEN (Misch)';
+        mBypass.className = 'telemetry-value ' + (p.bypassPct === 0 ? '' : 'val-cold');
 
         mFan.textContent = p.fanOn ? 'EIN' : 'AUS';
-        mFan.className = 'metric-val ' + (p.fanOn ? 'val-ok' : '');
+        mFan.className = 'telemetry-value ' + (p.fanOn ? 'val-ok' : '');
 
         mPress.textContent = `${formatDe(p.pressureBar, 2)} bar`;
-        mPress.className = 'metric-val ' + (p.isBoiling ? 'val-err' : p.pressureBar >= 1.1 ? 'val-warn' : '');
-        mBoilSub.textContent = p.isBoiling ? 'Deckel öffnet (1,3 bar)!' : `Sdp. ca. ${p.boilPointC} °C`;
+        mPress.className = 'telemetry-value ' + (p.isBoiling ? 'val-err' : p.pressureBar >= 1.1 ? 'val-warn' : '');
+
+        mBoil.textContent = `${p.boilPointC} °C`;
+        mBoil.className = 'telemetry-value ' + (p.isBoiling ? 'val-err' : '');
 
         // -------- SVG Thermostat Schnittbild aktualisieren --------
         elMoving.setAttribute('transform', `translate(0, ${p.capsuleLiftPx.toFixed(2)})`);
@@ -2912,7 +1892,7 @@
         elEngineJacket.setAttribute('fill', colHot);
         elEngineJacket.setAttribute('fill-opacity', p.overheating || p.isBoiling ? '0.78' : '0.48');
         elEngineTemp.textContent = `${tRounded} °C`;
-        elEngineTemp.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err-text)' : 'var(--text)');
+        elEngineTemp.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err)' : 'var(--text)');
         elEngineBubbles.setAttribute('visibility', p.isBoiling ? 'visible' : 'hidden');
 
         elHeaterFill.setAttribute('fill', colHot);
@@ -2926,7 +1906,7 @@
         elTankSteam.setAttribute('visibility', p.isBoiling ? 'visible' : 'hidden');
         // Einheitliche Rundung (2 Nachkommastellen wie in der Telemetrie-Kachel!)
         elSvgBoilInfo.textContent = `${formatDe(p.pressureBar, 2)} bar | Sdp. ${p.boilPointC} °C`;
-        elSvgBoilInfo.setAttribute('fill', p.isBoiling ? 'var(--status-err-text)' : 'var(--text-muted)');
+        elSvgBoilInfo.setAttribute('fill', p.isBoiling ? 'var(--status-err)' : 'var(--text-muted)');
 
         // Kuehler-Temperaturverlauf
         elRadStopTop.setAttribute('stop-color', colRadIn);
@@ -2964,18 +1944,18 @@
         elNodeBypGate.setAttribute('y1', p.bypassOpen ? '284' : '280');
         elNodeBypGate.setAttribute('y2', p.bypassOpen ? '275' : '280');
         elNodeMode.textContent = p.shortMode;
-        elNodeMode.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err-text)' : p.mainPct === 100 ? 'var(--fluid-high)' : p.mainPct > 0 ? 'var(--fluid-work-text)' : 'var(--fluid-low)');
+        elNodeMode.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err)' : p.mainPct === 100 ? 'var(--fluid-high-text)' : p.mainPct > 0 ? 'var(--fluid-work-text)' : 'var(--fluid-low-text)');
 
         // Luefter (saugend zwischen Kuehler und Motor)
         elFanState.textContent = p.fanOn ? 'EIN' : 'AUS';
-        elFanState.setAttribute('fill', p.fanOn ? 'var(--status-ok-text)' : 'var(--text-muted)');
+        elFanState.setAttribute('fill', p.fanOn ? 'var(--status-ok)' : 'var(--text-muted)');
         elFanAirflow.setAttribute('visibility', p.fanOn ? 'visible' : 'hidden');
         elFanRing.setAttribute('stroke', p.fanOn ? 'var(--status-ok)' : 'var(--border)');
 
         // Status-Box rechts unten im SVG
         elSvgStatusBox.setAttribute('stroke', p.overheating || p.isBoiling ? 'var(--status-err)' : 'var(--border)');
         elSvgCircuitName.textContent = p.circuitLabel;
-        elSvgCircuitName.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err-text)' : p.mainPct === 100 ? 'var(--fluid-high)' : p.mainPct > 0 ? 'var(--fluid-work-text)' : 'var(--fluid-low)');
+        elSvgCircuitName.setAttribute('fill', p.overheating || p.isBoiling ? 'var(--status-err)' : p.mainPct === 100 ? 'var(--fluid-high-text)' : p.mainPct > 0 ? 'var(--fluid-work-text)' : 'var(--fluid-low-text)');
         elSvgRadTemps.textContent = p.mainOpen
           ? `Kühler: ${Math.round(p.radInTemp)} °C -> ${Math.round(p.radOutTemp)} °C`
           : `Kühler: kalt (${Math.round(p.radInTemp)} °C)`;
@@ -2984,21 +1964,12 @@
           ? (p.fault === 'stuck-closed' ? 'Lüfter: EIN (Kühler kalt!)' : 'Lüfter: EIN (>= 98 °C)')
           : 'Lüfter: AUS (< 98 °C)';
 
-        // Bauteil-Info-Leiste live mit aktualisieren (ohne aria-live Spam!)
-        if (state.selectedPart) {
-          updatePartInfo(state.selectedPart, p);
-        }
+        // Bauteil-Info live mit aktualisieren (ohne aria-live Spam!)
+        hotspots.refresh();
       }
 
-      function updatePartInfo(partId, physicsOpt) {
-        const meta = PARTS[partId];
-        if (!meta) return;
-        const p = physicsOpt || computePhysics();
-        partInfoName.textContent = meta.name;
-        partInfoDin.textContent = meta.din;
-        partInfoDin.hidden = false;
-        partInfoDesc.textContent = meta.desc;
-
+      function getLiveDetail(partId) {
+        const p = computePhysics();
         let live = '';
         if (partId === 'main-valve') {
           live = `Live: ${p.mainPct} % geöffnet (${formatDe(p.strokeMm, 1)} mm Hub)` + (p.fault === 'stuck-open' ? ' - KLEMMT OFFEN' : p.fault === 'stuck-closed' ? ' - KLEMMT ZU' : '');
@@ -3032,24 +2003,7 @@
         } else {
           live = `Live: Motortemperatur ${Math.round(p.temp)} °C | Kreislauf: ${p.circuitLabel}`;
         }
-        partInfoState.textContent = live;
-      }
-
-      function selectPart(partId) {
-        state.selectedPart = partId;
-        hotspots.forEach((h) => h.classList.toggle('selected', h.dataset.part === partId));
-        if (!partId) {
-          partInfoName.textContent = 'Tipp: Bauteil im Schnittbild anklicken';
-          partInfoDin.hidden = true;
-          partInfoDesc.textContent = 'Wählen Sie ein Bauteil im Thermostat oder im Kühlkreislauf (Klick oder Tab + Enter), um Aufbau, Funktion und Live-Zustand anzuzeigen.';
-          partInfoState.textContent = '';
-          return;
-        }
-        updatePartInfo(partId);
-        const meta = PARTS[partId];
-        if (meta) {
-          announce(`${meta.name}. ${partInfoState.textContent}`);
-        }
+        return live;
       }
 
       /* ---------------- Animationsschleife (nur wenn aktiv!) ---------------- */
@@ -3151,239 +2105,60 @@
       }
 
       function syncAutoplayButton() {
-        const label = state.autoPlay
-          ? 'Auto-Warmlauf pausieren'
-          : 'Auto-Warmlauf starten (Kaltstart -> Volllast)';
-        btnAutoplay.setAttribute('aria-pressed', String(state.autoPlay));
-        btnAutoplay.classList.toggle('active', state.autoPlay);
-        btnAutoplay.textContent = label;
-        if (fsBtnAutoplay) {
-          fsBtnAutoplay.setAttribute('aria-pressed', String(state.autoPlay));
-          fsBtnAutoplay.classList.toggle('active', state.autoPlay);
-          fsBtnAutoplay.textContent = state.autoPlay ? 'Warmlauf stopp' : 'Auto-Warmlauf';
-        }
+        btnAutoplay.classList.toggle('is-playing', state.autoPlay);
+        playIcon.textContent = state.autoPlay ? '❚❚' : '▶';
+        playLabel.textContent = state.autoPlay ? 'Pause' : 'Warmlauf starten';
       }
 
       function syncFlowButton() {
-        const label = state.flowPaused ? 'Strömung starten' : 'Strömung anhalten';
-        btnFlowToggle.setAttribute('aria-pressed', String(state.flowPaused));
-        btnFlowToggle.classList.toggle('active', state.flowPaused);
-        btnFlowToggle.textContent = label;
-        if (fsBtnFlow) {
-          fsBtnFlow.setAttribute('aria-pressed', String(state.flowPaused));
-          fsBtnFlow.classList.toggle('active', state.flowPaused);
-          fsBtnFlow.textContent = label;
-        }
+        btnFlowToggle.textContent = state.flowPaused ? 'Strömung starten' : 'Strömung anhalten';
       }
 
-      /* ---------------- Zoom & Pan (inkl. 2-Finger-Pinch & getScreenCTM) ---------------- */
-      function clampPan(zoom, tx, ty) {
-        const minTx = 980 * (1 - zoom) - 180;
-        const maxTx = 180;
-        const minTy = 640 * (1 - zoom) - 140;
-        const maxTy = 140;
-        if (zoom <= 1) {
-          return { tx: clamp(tx, -140, 140), ty: clamp(ty, -100, 100) };
-        }
-        return { tx: clamp(tx, minTx, maxTx), ty: clamp(ty, minTy, maxTy) };
-      }
-
-      function applyTransform() {
-        const clamped = clampPan(state.zoom, state.tx, state.ty);
-        state.tx = clamped.tx;
-        state.ty = clamped.ty;
-        viewport.setAttribute('transform', `translate(${state.tx.toFixed(1)}, ${state.ty.toFixed(1)}) scale(${state.zoom.toFixed(3)})`);
-        zoomReadout.textContent = `${Math.round(state.zoom * 100)}%`;
-      }
-
-      function clearFocusButtons() {
-        focusBtns.forEach((b) => {
-          b.classList.remove('active');
-          b.setAttribute('aria-pressed', 'false');
-        });
-      }
-
-      function setZoom(nextZoom, pivotX, pivotY) {
-        const targetZoom = clamp(nextZoom, 0.75, 3.5);
-        const px = typeof pivotX === 'number' ? pivotX : 490;
-        const py = typeof pivotY === 'number' ? pivotY : 320;
-        const ratio = targetZoom / state.zoom;
-        state.tx = px - (px - state.tx) * ratio;
-        state.ty = py - (py - state.ty) * ratio;
-        state.zoom = targetZoom;
-        applyTransform();
-      }
-
-      function setFocusView(key) {
-        const v = FOCUS_VIEWS[key] || FOCUS_VIEWS.all;
-        state.zoom = v.scale;
-        state.tx = v.tx;
-        state.ty = v.ty;
-        applyTransform();
-        focusBtns.forEach((b) => {
-          const isActive = b.dataset.focus === key;
-          b.classList.toggle('active', isActive);
-          b.setAttribute('aria-pressed', String(isActive));
-        });
-      }
-
-      function clientToSvg(clientX, clientY) {
-        const ctm = mainSvg.getScreenCTM();
-        if (ctm) {
-          const pt = mainSvg.createSVGPoint();
-          pt.x = clientX;
-          pt.y = clientY;
-          const mapped = pt.matrixTransform(ctm.inverse());
-          return { x: mapped.x, y: mapped.y };
-        }
-        const rect = mainSvg.getBoundingClientRect();
-        return {
-          x: ((clientX - rect.left) / Math.max(1, rect.width)) * 980,
-          y: ((clientY - rect.top) / Math.max(1, rect.height)) * 640
-        };
-      }
-
-      const activePointers = new Map();
-      let dragState = null;
-      let pinchState = null;
-      let suppressNextClick = false;
-
-      function startPinchFromActive() {
-        const pts = Array.from(activePointers.values());
-        if (pts.length < 2) return;
-        const a = pts[0];
-        const b = pts[1];
-        const dist0 = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
-        const midClientX = (a.x + b.x) * 0.5;
-        const midClientY = (a.y + b.y) * 0.5;
-        const midSvg = clientToSvg(midClientX, midClientY);
-        pinchState = {
-          dist0,
-          zoom0: state.zoom,
-          worldX: (midSvg.x - state.tx) / state.zoom,
-          worldY: (midSvg.y - state.ty) / state.zoom
-        };
-        if (dragState) dragState.moved = true;
-        svgWrap.classList.add('dragging');
-      }
-
-      svgWrap.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (activePointers.size === 1) {
-          pinchState = null;
-          const startSvg = clientToSvg(e.clientX, e.clientY);
-          dragState = {
-            id: e.pointerId,
-            startX: e.clientX,
-            startY: e.clientY,
-            startSvgX: startSvg.x,
-            startSvgY: startSvg.y,
-            origTx: state.tx,
-            origTy: state.ty,
-            moved: false
-          };
-        } else if (activePointers.size === 2) {
-          try {
-            for (const pid of activePointers.keys()) {
-              svgWrap.setPointerCapture(pid);
-            }
-          } catch (_) {
-            // ignorieren
-          }
-          startPinchFromActive();
+      /* ---------------- Gemeinsame Module (shared/*.js) ---------------- */
+      KfzViz.initTheme({
+        button: btnTheme,
+        onChange: (theme) => {
+          btnTheme.textContent = theme === 'dark' ? 'Hell' : 'Dunkel';
         }
       });
 
-      svgWrap.addEventListener('pointermove', (e) => {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (activePointers.size >= 2 && pinchState) {
-          const pts = Array.from(activePointers.values());
-          const a = pts[0];
-          const b = pts[1];
-          const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
-          const midSvg = clientToSvg((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
-          const nextZoom = clamp(pinchState.zoom0 * (dist / pinchState.dist0), 0.75, 3.5);
-          state.zoom = nextZoom;
-          state.tx = midSvg.x - pinchState.worldX * nextZoom;
-          state.ty = midSvg.y - pinchState.worldY * nextZoom;
-          applyTransform();
-          clearFocusButtons();
-          return;
-        }
-
-        if (!dragState || e.pointerId !== dragState.id) return;
-        const dxScreen = e.clientX - dragState.startX;
-        const dyScreen = e.clientY - dragState.startY;
-        if (!dragState.moved && Math.hypot(dxScreen, dyScreen) > 5) {
-          dragState.moved = true;
-          svgWrap.classList.add('dragging');
-          try {
-            svgWrap.setPointerCapture(e.pointerId);
-          } catch (_) {
-            // ignorieren
-          }
-        }
-        if (dragState.moved) {
-          const curSvg = clientToSvg(e.clientX, e.clientY);
-          state.tx = dragState.origTx + (curSvg.x - dragState.startSvgX);
-          state.ty = dragState.origTy + (curSvg.y - dragState.startSvgY);
-          applyTransform();
-          clearFocusButtons();
-        }
+      const quizMode = KfzViz.initQuizMode({
+        button: document.getElementById('btn-toggle-labels'),
+        target: mainSvg,
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
       });
 
-      function endPointer(e) {
-        const wasPinch = pinchState !== null;
-        activePointers.delete(e.pointerId);
-        if (activePointers.size < 2) {
-          pinchState = null;
-        }
-        if (activePointers.size === 1) {
-          const [remId, remPt] = activePointers.entries().next().value;
-          const remSvg = clientToSvg(remPt.x, remPt.y);
-          dragState = {
-            id: remId,
-            startX: remPt.x,
-            startY: remPt.y,
-            startSvgX: remSvg.x,
-            startSvgY: remSvg.y,
-            origTx: state.tx,
-            origTy: state.ty,
-            moved: true // Fingerwechsel darf keinen Klick ausloesen
-          };
-          return;
-        }
-        if ((dragState && dragState.moved) || wasPinch) {
-          suppressNextClick = true;
-          setTimeout(() => { suppressNextClick = false; }, 0);
-        }
-        dragState = null;
-        svgWrap.classList.remove('dragging');
-      }
-      svgWrap.addEventListener('pointerup', endPointer);
-      svgWrap.addEventListener('pointercancel', endPointer);
+      const viewport = KfzViz.createViewport({
+        svg: mainSvg,
+        viewportGroup: document.getElementById('viewport'),
+        stage: document.getElementById('svg-stage'),
+        fullscreenTarget: document.getElementById('workspace'),
+        viewBox: { w: 980, h: 640 },
+        zoomReadout: document.getElementById('zoom-readout'),
+        zoomInBtn: document.getElementById('btn-zoom-in'),
+        zoomOutBtn: document.getElementById('btn-zoom-out'),
+        fullscreenBtn: document.getElementById('btn-fullscreen'),
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        focusMap: FOCUS_VIEWS
+      });
 
-      function isFullscreenActive() {
-        return document.fullscreenElement === stageCard || stageCard.classList.contains('pseudo-fullscreen');
-      }
+      const hotspots = KfzViz.initHotspots({
+        root: mainSvg,
+        parts: Object.fromEntries(
+          Object.entries(PARTS).map(([id, part]) => [id, { title: part.name, desc: `${part.din} - ${part.desc}` }])
+        ),
+        infoTitleEl: document.getElementById('part-info-title'),
+        infoBodyEl: document.getElementById('part-info-body'),
+        announcerEl: statusAnnouncer,
+        getLiveDetail
+      });
 
-      // Mausrad nur mit Strg/Meta oder im Vollbild zoomen (kein Scroll-Hijacking!)
-      svgWrap.addEventListener('wheel', (e) => {
-        if (!e.ctrlKey && !e.metaKey && !isFullscreenActive()) return;
-        e.preventDefault();
-        const pt = clientToSvg(e.clientX, e.clientY);
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        setZoom(state.zoom * factor, pt.x, pt.y);
-        clearFocusButtons();
-      }, { passive: false });
-
-      // Doppelklick nur auf leerem Hintergrund setzt Ansicht zurueck (nicht auf Bauteil!)
-      svgWrap.addEventListener('dblclick', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.hotspot')) return;
-        setFocusView('all');
+      KfzViz.initQuiz({
+        container: document.getElementById('quiz-container'),
+        questions: QUIZ_QUESTIONS,
+        summaryEl: document.getElementById('quiz-score'),
+        resetBtn: document.getElementById('btn-quiz-reset')
       });
 
       /* ---------------- Event-Handler ---------------- */
@@ -3397,9 +2172,6 @@
       }
 
       tempSlider.addEventListener('input', () => handleTempInput(tempSlider.value));
-      if (fsTempSlider) {
-        fsTempSlider.addEventListener('input', () => handleTempInput(fsTempSlider.value));
-      }
 
       phaseBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -3432,7 +2204,6 @@
       }
 
       btnAutoplay.addEventListener('click', toggleAutoplay);
-      if (fsBtnAutoplay) fsBtnAutoplay.addEventListener('click', toggleAutoplay);
 
       function toggleFlow() {
         state.flowPaused = !state.flowPaused;
@@ -3442,7 +2213,6 @@
       }
 
       btnFlowToggle.addEventListener('click', toggleFlow);
-      if (fsBtnFlow) fsBtnFlow.addEventListener('click', toggleFlow);
 
       function applyFault(nextFault) {
         state.fault = nextFault;
@@ -3459,98 +2229,6 @@
       faultBtns.forEach((btn) => {
         btn.addEventListener('click', () => applyFault(btn.dataset.fault));
       });
-      if (fsFaultSelect) {
-        fsFaultSelect.addEventListener('change', () => applyFault(fsFaultSelect.value));
-      }
-
-      focusBtns.forEach((btn) => {
-        btn.addEventListener('click', () => setFocusView(btn.dataset.focus));
-      });
-
-      btnZoomIn.addEventListener('click', () => {
-        setZoom(state.zoom * 1.2);
-        clearFocusButtons();
-      });
-      btnZoomOut.addEventListener('click', () => {
-        setZoom(state.zoom / 1.2);
-        clearFocusButtons();
-      });
-      btnZoomReset.addEventListener('click', () => setFocusView('all'));
-
-      // Vollbild mit sauberem CSS-Fallback & Escape-Handler
-      function syncFullscreenBtn() {
-        const fs = isFullscreenActive();
-        btnFullscreen.setAttribute('aria-pressed', String(fs));
-        btnFullscreen.textContent = fs ? 'Schließen' : 'Vollbild';
-      }
-
-      btnFullscreen.addEventListener('click', () => {
-        if (document.fullscreenElement === stageCard) {
-          document.exitFullscreen().catch(() => {});
-          return;
-        }
-        if (stageCard.classList.contains('pseudo-fullscreen')) {
-          stageCard.classList.remove('pseudo-fullscreen');
-          syncFullscreenBtn();
-          return;
-        }
-        if (stageCard.requestFullscreen) {
-          stageCard.requestFullscreen().catch(() => {
-            stageCard.classList.add('pseudo-fullscreen');
-            syncFullscreenBtn();
-          });
-        } else {
-          stageCard.classList.add('pseudo-fullscreen');
-          syncFullscreenBtn();
-        }
-      });
-      document.addEventListener('fullscreenchange', syncFullscreenBtn);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && stageCard.classList.contains('pseudo-fullscreen')) {
-          stageCard.classList.remove('pseudo-fullscreen');
-          syncFullscreenBtn();
-          btnFullscreen.focus();
-        }
-      });
-
-      // Abfrage-Modus (Labels und Label-Hintergruende ausblenden)
-      btnToggleLabels.addEventListener('click', () => {
-        state.labelsHidden = !state.labelsHidden;
-        mainSvg.classList.toggle('hide-labels', state.labelsHidden);
-        btnToggleLabels.setAttribute('aria-pressed', String(state.labelsHidden));
-        btnToggleLabels.textContent = state.labelsHidden ? 'Beschriftung einblenden' : 'Beschriftung ausblenden';
-      });
-
-      // Theme-Toggle (Light Mode Standard, gemeinsamer Schluessel kfz-viz-theme, localStorage in try/catch)
-      function applyTheme(theme) {
-        const dark = theme === 'dark';
-        if (dark) {
-          htmlEl.setAttribute('data-theme', 'dark');
-        } else {
-          htmlEl.removeAttribute('data-theme');
-        }
-        btnTheme.setAttribute('aria-pressed', String(dark));
-        btnTheme.textContent = dark ? 'Hellmodus' : 'Dunkelmodus';
-      }
-
-      function loadSavedTheme() {
-        try {
-          const saved = localStorage.getItem('kfz-viz-theme');
-          if (saved === 'dark') applyTheme('dark');
-        } catch (_) {
-          // file:// Fallback
-        }
-      }
-
-      btnTheme.addEventListener('click', () => {
-        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        try {
-          localStorage.setItem('kfz-viz-theme', next);
-        } catch (_) {
-          // ignorieren
-        }
-      });
 
       // Zuruecksetzen
       btnReset.addEventListener('click', () => {
@@ -3558,32 +2236,14 @@
         state.fault = 'normal';
         state.autoPlay = false;
         state.flowPaused = prefersReducedMotion;
-        state.labelsHidden = false;
-        mainSvg.classList.remove('hide-labels');
-        btnToggleLabels.setAttribute('aria-pressed', 'false');
-        btnToggleLabels.textContent = 'Beschriftung ausblenden';
+        quizMode.reset();
+        viewport.reset();
+        hotspots.clear();
         syncAutoplayButton();
         syncFlowButton();
-        setFocusView('all');
-        selectPart(null);
         render();
         if (shouldAnimate()) startLoop();
         else stopLoop();
-      });
-
-      // Hotspots Klick + Tastatur
-      hotspots.forEach((hs) => {
-        hs.addEventListener('click', (e) => {
-          if (suppressNextClick) return;
-          e.stopPropagation();
-          selectPart(hs.dataset.part);
-        });
-        hs.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectPart(hs.dataset.part);
-          }
-        });
       });
 
       document.addEventListener('visibilitychange', () => {
@@ -3594,129 +2254,12 @@
         }
       });
 
-      /* ---------------- Selbstcheck-Quiz (Fokus-erhaltend, ohne Neuaufbau aller Karten!) ---------------- */
-      const quizContainer = document.getElementById('quiz-container');
-      const quizScore = document.getElementById('quiz-score');
-      const btnQuizReset = document.getElementById('btn-quiz-reset');
-      const quizCardRefs = [];
-
-      function updateQuizScore() {
-        let answered = 0;
-        let correctCount = 0;
-        QUIZ_QUESTIONS.forEach((item, idx) => {
-          const chosen = state.quizAnswers[idx];
-          if (typeof chosen === 'number') {
-            answered++;
-            if (chosen === item.correct) correctCount++;
-          }
-        });
-        quizScore.textContent = `Beantwortet: ${answered} / ${QUIZ_QUESTIONS.length} | Richtig: ${correctCount}`;
-      }
-
-      function updateQuizCard(qIdx) {
-        const item = QUIZ_QUESTIONS[qIdx];
-        const ref = quizCardRefs[qIdx];
-        if (!item || !ref) return;
-        const chosen = state.quizAnswers[qIdx];
-        const isAnswered = typeof chosen === 'number';
-
-        ref.buttons.forEach((btn, oIdx) => {
-          btn.classList.remove('correct', 'wrong');
-          if (isAnswered) {
-            btn.setAttribute('aria-disabled', 'true');
-            if (oIdx === item.correct) btn.classList.add('correct');
-            else if (oIdx === chosen) btn.classList.add('wrong');
-          } else {
-            btn.removeAttribute('aria-disabled');
-          }
-        });
-
-        if (isAnswered) {
-          const ok = chosen === item.correct;
-          ref.feedback.hidden = false;
-          ref.feedback.className = `quiz-feedback ${ok ? 'ok' : 'err'}`;
-          ref.feedback.textContent = (ok ? 'Richtig! ' : 'Leider nicht richtig. ') + item.explanation;
-        } else {
-          ref.feedback.hidden = true;
-          ref.feedback.className = 'quiz-feedback';
-          ref.feedback.textContent = '';
-        }
-        updateQuizScore();
-      }
-
-      function initQuiz() {
-        while (quizContainer.firstChild) {
-          quizContainer.removeChild(quizContainer.firstChild);
-        }
-        quizCardRefs.length = 0;
-        const letters = ['A', 'B', 'C', 'D'];
-
-        QUIZ_QUESTIONS.forEach((item, qIdx) => {
-          const card = document.createElement('div');
-          card.className = 'quiz-card';
-
-          const qEl = document.createElement('p');
-          qEl.className = 'quiz-q';
-          qEl.textContent = item.q;
-          card.appendChild(qEl);
-
-          const optWrap = document.createElement('div');
-          optWrap.className = 'quiz-options';
-
-          const buttons = item.options.map((optText, oIdx) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'quiz-opt';
-
-            const ltr = document.createElement('span');
-            ltr.className = 'quiz-opt-letter';
-            ltr.textContent = `${letters[oIdx]})`;
-            const txt = document.createElement('span');
-            txt.textContent = optText;
-            btn.appendChild(ltr);
-            btn.appendChild(txt);
-
-            btn.addEventListener('click', () => {
-              if (typeof state.quizAnswers[qIdx] === 'number') return;
-              state.quizAnswers[qIdx] = oIdx;
-              updateQuizCard(qIdx);
-            });
-            optWrap.appendChild(btn);
-            return btn;
-          });
-
-          card.appendChild(optWrap);
-
-          const fb = document.createElement('p');
-          fb.className = 'quiz-feedback';
-          fb.setAttribute('role', 'status');
-          fb.hidden = true;
-          card.appendChild(fb);
-
-          quizContainer.appendChild(card);
-          quizCardRefs.push({ card, buttons, feedback: fb });
-        });
-
-        updateQuizScore();
-      }
-
-      btnQuizReset.addEventListener('click', () => {
-        state.quizAnswers = {};
-        QUIZ_QUESTIONS.forEach((_, qIdx) => updateQuizCard(qIdx));
-        if (quizCardRefs[0] && quizCardRefs[0].buttons[0]) {
-          quizCardRefs[0].buttons[0].focus();
-        }
-      });
-
       /* ---------------- Init ---------------- */
-      loadSavedTheme();
       syncAutoplayButton();
       syncFlowButton();
-      applyTransform();
-      initQuiz();
       render();
       if (shouldAnimate()) startLoop();
-    })();
+    });
   </script>
 </body>
 </html>

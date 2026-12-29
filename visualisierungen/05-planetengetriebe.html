@@ -3,426 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Einfaches Planetengetriebe (Automatik &amp; Hybrid)</title>
+  <title>Planetengetriebe</title>
+  <link rel="stylesheet" href="../shared/base.css">
   <style>
-    :root {
-      --bg: #f5f7fa;
-      --surface: #ffffff;
-      --surface-alt: #eef2f6;
-      --grid: #e3e9f0;
-      --text: #141c24;
-      --text-muted: #4b5c6e;
-      --border: #d5dde6;
-      --accent: #0f4c81;
-      --accent-soft: #e0ecf7;
-
-      /* Einheitliche DIN-nahe Fachfarben */
-      --fluid-high: #d94826;      /* Warnung / Bremse fest / Heiß */
-      --fluid-work: #d97706;      /* Sonnenrad (Bernstein/Orange) */
-      --fluid-work-text: #b45309; /* Textvariante mit >= 4,5:1 Kontrast */
-      --fluid-low: #0284c7;       /* Planetenräder (Blau) */
-      --fluid-low-text: #0369a1;  /* Textvariante mit >= 4,5:1 Kontrast */
-      --fluid-vent: #64748b;      /* Neutral / Frei */
-      --status-ok: #166534;       /* Steg / OK (Textkontrast >= 4,5:1) */
-      --status-err: #b91c1c;      /* Blockade / Defekt (Text >= 4,5:1) */
-      --accent-contrast: #ffffff; /* Text auf --accent Hintergrund */
-
-      /* Werkstoff- und Bauteilfarben Planetengetriebe */
+    /* Bauteilfarben: eigene Namen, die gemeinsamen Tokens aus base.css bleiben unverändert */
+    .container {
       --sun-fill: #f59e0b;
-      --sun-fill-soft: rgba(217, 119, 6, 0.16);
-      --sun-stroke: #b45309;
+      --sun-fill-soft: var(--fluid-work-fill);
+      --sun-stroke: var(--fluid-work-text);
       --planet-fill: #38bdf8;
-      --planet-fill-soft: rgba(2, 132, 199, 0.16);
-      --planet-stroke: #0369a1;
+      --planet-stroke: var(--fluid-low-text);
       --carrier-fill: #22c55e;
       --carrier-fill-soft: rgba(21, 128, 61, 0.14);
       --carrier-stroke: #166534;
-      --ring-fill: #94a3b8;
+      --ring-fill: var(--metal-body);
       --ring-fill-soft: rgba(71, 85, 105, 0.14);
       --ring-stroke: #334155;
-
-      --metal-body: #94a3b8;
-      --metal-hatch: #64748b;
-      --metal-moving: #cbd5e1;
-      --metal-stroke: #334155;
-      --cavity: #f8fafc;
       --brake-idle: #94a3b8;
-      --brake-idle-bg: #e2e8f0;
       --brake-active: #b91c1c;
       --brake-slip: #c2410c;
-      --brake-slip-text: #9a3412;
-
-      --shadow-sm: 0 1px 2px rgba(20, 28, 36, 0.06);
-      --shadow-md: 0 4px 12px rgba(20, 28, 36, 0.08);
-      --radius: 10px;
     }
 
-    [data-theme="dark"] {
-      --bg: #0f1720;
-      --surface: #172230;
-      --surface-alt: #1f2e40;
-      --grid: #223244;
-      --text: #eef3f8;
-      --text-muted: #9db0c4;
-      --border: #2a394a;
-      --accent: #60a5fa;
-      --accent-soft: #1b314a;
-      --accent-contrast: #0b121a;
-
-      --fluid-work-text: #fcd34d;
-      --fluid-low-text: #7dd3fc;
-      --status-ok: #4ade80;
-      --status-err: #fca5a5;
-
+    [data-theme="dark"] .container {
       --sun-fill: #d97706;
-      --sun-fill-soft: rgba(245, 158, 11, 0.22);
-      --sun-stroke: #fcd34d;
       --planet-fill: #0284c7;
-      --planet-fill-soft: rgba(56, 189, 248, 0.22);
-      --planet-stroke: #7dd3fc;
       --carrier-fill: #16a34a;
       --carrier-fill-soft: rgba(34, 197, 94, 0.20);
       --carrier-stroke: #86efac;
-      --ring-fill: #475569;
       --ring-fill-soft: rgba(148, 163, 184, 0.20);
       --ring-stroke: #cbd5e1;
-
-      --metal-body: #475569;
-      --metal-hatch: #94a3b8;
-      --metal-moving: #cbd5e1;
-      --metal-stroke: #e2e8f0;
-      --cavity: #0b121a;
       --brake-idle: #64748b;
-      --brake-idle-bg: #1f2e40;
-      --brake-active: #b91c1c;
-      --brake-slip: #c2410c;
-      --brake-slip-text: #fdba74;
-
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.38);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    button, input, select {
-      font: inherit;
-      color: inherit;
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
     }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     }
 
-    .app-shell {
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: 12px 16px 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Kopfzeile */
-    .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .topbar-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-      min-width: 0;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 600;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .back-link:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .title-block {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-    }
-
-    .title-block h1 {
-      margin: 0;
-      font-size: clamp(1.12rem, 1.9vw, 1.4rem);
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      line-height: 1.25;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      background: var(--accent-soft);
-      color: var(--accent);
-      white-space: nowrap;
-    }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .btn.active, .btn[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-contrast);
-    }
-
-    .btn-sm {
-      min-height: 34px;
-      padding: 0 9px;
-      font-size: 0.8rem;
-    }
-
-    .btn-icon {
-      min-width: 36px;
-      padding: 0 8px;
-    }
-
-    /* 2-Spalten-Hauptbereich */
-    .workspace {
+    /* Bedienpanel */
+    .gear-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
-    @media (min-width: 1024px) {
-      .workspace {
-        grid-template-columns: minmax(0, 65fr) minmax(320px, 35fr);
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    /* Bühne links */
-    .stage-card {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    /* Vollbild auf .workspace inkl. Bedienpanel + sauberer Pseudo-Vollbild-Fallback */
-    .workspace:fullscreen,
-    .workspace.is-pseudo-fullscreen {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      width: 100vw;
-      height: 100vh;
-      max-width: none;
-      margin: 0;
-      padding: 12px;
-      background: var(--bg);
-      overflow: auto;
-      align-items: stretch;
-    }
-
-    .workspace.is-pseudo-fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-    }
-
-    @media (min-width: 900px) {
-      .workspace:fullscreen,
-      .workspace.is-pseudo-fullscreen {
-        flex-direction: row;
-        overflow: hidden;
-      }
-
-      .workspace:fullscreen .stage-card,
-      .workspace.is-pseudo-fullscreen .stage-card {
-        flex: 1 1 65%;
-        height: 100%;
-        min-height: 0;
-      }
-
-      .workspace:fullscreen .control-card,
-      .workspace.is-pseudo-fullscreen .control-card {
-        flex: 0 0 clamp(300px, 31vw, 400px);
-        max-height: 100%;
-        overflow-y: auto;
-      }
-    }
-
-    .workspace:fullscreen .svg-frame,
-    .workspace.is-pseudo-fullscreen .svg-frame {
-      flex: 1 1 auto;
-      aspect-ratio: auto;
-      min-height: 260px;
-    }
-
-    .stage-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .zoom-group, .focus-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .zoom-readout {
-      min-width: 54px;
-      text-align: center;
-      font-size: 0.82rem;
-      font-weight: 700;
+    .telemetry-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .telemetry-value.is-ok { color: var(--status-ok); }
+    .telemetry-value.is-warn { color: var(--status-warn); }
+    .telemetry-value.is-err { color: var(--status-err); }
+    .telemetry-value.is-rev { color: var(--fluid-low-text); }
+
+    .status-banner.is-rev { border-left-color: var(--fluid-low); }
+
+    .status-banner.is-neutral {
+      border-left-color: var(--fluid-vent);
+      background: var(--surface-alt);
+    }
+
+    .btn-fault.is-fault:hover:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--status-err);
+      border-color: var(--status-err);
+    }
+
+    .sim-hint {
+      margin: 0;
+      font-size: 0.76rem;
       color: var(--text-muted);
     }
 
-    .svg-frame {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 980 / 640;
-      background-color: var(--cavity);
-      background-image:
-        linear-gradient(to right, var(--grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-      background-size: 28px 28px;
-      overflow: hidden;
-      touch-action: none;
-      cursor: grab;
-      user-select: none;
-    }
-
-    .svg-frame.dragging {
-      cursor: grabbing;
-    }
-
-    #mainSvg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Abfrage-Modus (auf .stage-card gesetzt) */
-    .hide-labels .svg-label,
+    /* Abfrage-Modus: zusätzlich Rollen-Chips, Badges und Messwerte ausblenden */
     .hide-labels #roleChips,
     .hide-labels .state-badge,
     .hide-labels #nomoReadouts,
     .hide-labels #nomoGearLabel {
       opacity: 0;
-      visibility: hidden;
       pointer-events: none;
     }
 
-    .svg-label,
-    #roleChips,
-    .state-badge,
-    #nomoReadouts,
-    #nomoGearLabel {
-      transition: opacity 0.22s ease, visibility 0.22s ease;
-    }
-
+    /* Hotspots: Ring statt drop-shadow, da die Bauteile laufend rotieren */
     .hs-ring {
       pointer-events: none;
     }
 
-    /* Hotspots im SVG */
-    .hotspot {
-      cursor: pointer;
+    .hotspot:hover {
+      filter: brightness(1.06);
+    }
+
+    .hotspot:focus-visible {
       outline: none;
     }
 
-    .hotspot .hs-outline {
-      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    .hotspot.is-selected {
+      filter: none;
     }
 
-    .hotspot:hover {
-      filter: brightness(1.06);
+    .hotspot.is-selected .hs-ring {
+      stroke: var(--accent);
+      stroke-width: 3;
+      opacity: 0.95;
     }
 
     .hotspot:focus-visible .hs-ring {
@@ -432,474 +112,15 @@
       opacity: 1;
     }
 
-    .hotspot.selected .hs-ring {
-      stroke: var(--accent);
-      stroke-width: 3;
-      opacity: 0.95;
-    }
-
-    /* Bauteil-Info-Leiste */
-    .part-info {
-      padding: 10px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 6px 14px;
-      min-height: 62px;
-    }
-
-    .part-info-main {
-      flex: 1 1 280px;
-      min-width: 0;
-    }
-
-    .part-info-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .part-din {
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .part-info-desc {
-      margin: 2px 0 0;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .part-info-live {
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      white-space: nowrap;
-    }
-
-    /* Legende */
-    .legend {
-      padding: 9px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 16px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 500;
-    }
-
-    .swatch {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      border: 1.5px solid rgba(0, 0, 0, 0.25);
-      flex-shrink: 0;
-    }
-
+    /* Bauteilfarben in Legende und Infokarten */
     .swatch-sun { background: var(--sun-fill); border-color: var(--sun-stroke); }
     .swatch-planet { background: var(--planet-fill); border-color: var(--planet-stroke); }
     .swatch-carrier { background: var(--carrier-fill); border-color: var(--carrier-stroke); }
     .swatch-ring { background: var(--ring-fill); border-color: var(--ring-stroke); }
-    .swatch-brake { background: var(--brake-active); border-color: #7f1d1d; }
-    .swatch-slip { background: var(--brake-slip); border-color: #9a3412; }
+    .swatch-brake { background: var(--brake-active); }
+    .swatch-slip { background: var(--brake-slip); }
 
-    /* Rechtes Panel */
-    .control-card {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .status-banner {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border-left: 4px solid var(--accent);
-      background: var(--accent-soft);
-      font-size: 0.88rem;
-      line-height: 1.42;
-      color: var(--text);
-    }
-
-    .status-banner strong {
-      display: block;
-      font-size: 0.92rem;
-      margin-bottom: 2px;
-    }
-
-    .status-banner.is-ok {
-      border-left-color: var(--status-ok);
-      background: rgba(21, 128, 61, 0.11);
-    }
-
-    .status-banner.is-rev {
-      border-left-color: var(--fluid-low);
-      background: rgba(2, 132, 199, 0.12);
-    }
-
-    .status-banner.is-neutral {
-      border-left-color: var(--fluid-vent);
-      background: var(--surface-alt);
-    }
-
-    .status-banner.is-warn {
-      border-left-color: var(--brake-slip);
-      background: rgba(234, 88, 12, 0.14);
-    }
-
-    .status-banner.is-err {
-      border-left-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.15);
-    }
-
-    .panel-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .section-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* Gang-Presets */
-    .gear-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-    }
-
-    .gear-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      min-height: 48px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
-    }
-
-    .gear-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .gear-btn:active {
-      transform: scale(0.99);
-    }
-
-    .gear-btn.active {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: var(--accent-contrast);
-    }
-
-    .gear-btn .g-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .gear-btn .g-sub {
-      font-size: 0.74rem;
-      opacity: 0.85;
-      line-height: 1.25;
-      margin-top: 2px;
-    }
-
-    /* Hauptregler */
-    .slider-box {
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .slider-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.84rem;
-      font-weight: 600;
-    }
-
-    .slider-val {
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    input[type="range"] {
-      width: 100%;
-      height: 28px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .slider-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .transport-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    /* Fehlersimulation */
-    .fault-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .fault-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 38px;
-      padding: 6px 10px;
-      border-radius: 7px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      font-size: 0.83rem;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .fault-btn:hover {
-      border-color: var(--accent);
-    }
-
-    .fault-btn.active-normal {
-      border-color: var(--status-ok);
-      background: rgba(21, 128, 61, 0.14);
-      color: var(--status-ok);
-    }
-
-    .fault-btn.active-slip {
-      border-color: var(--brake-slip-text);
-      background: rgba(194, 65, 12, 0.14);
-      color: var(--brake-slip-text);
-    }
-
-    .fault-btn.active-lock {
-      border-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.15);
-      color: var(--status-err);
-    }
-
-    .fault-tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--surface);
-      border: 1px solid currentColor;
-      flex-shrink: 0;
-    }
-
-    .fault-note {
-      padding: 8px 10px;
-      border-radius: 7px;
-      font-size: 0.81rem;
-      line-height: 1.4;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-    }
-
-    .fault-note.hidden {
-      display: none;
-    }
-
-    .fault-note.is-slip {
-      border-color: var(--brake-slip);
-      background: rgba(234, 88, 12, 0.12);
-    }
-
-    .fault-note.is-lock {
-      border-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.14);
-    }
-
-    /* Telemetrie 6 Kacheln */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-    }
-
-    .tile {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .tile-label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tile-value {
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-      word-break: break-word;
-    }
-
-    .tile-value.is-warn { color: var(--brake-slip-text); }
-    .tile-value.is-err { color: var(--status-err); }
-    .tile-value.is-ok { color: var(--status-ok); }
-    .tile-value.is-rev { color: var(--fluid-low-text); }
-
-    .sim-hint {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      margin: 0;
-      text-align: center;
-    }
-
-    /* Untere Aufklappfelder */
-    .details-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .detail-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    .detail-panel summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 13px 16px;
-      font-size: 0.96rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-      transition: background 0.15s ease;
-    }
-
-    .detail-panel summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .detail-panel summary:hover {
-      background: var(--surface-alt);
-    }
-
-    .detail-panel[open] summary {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .summary-meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .chevron {
-      display: inline-block;
-      transition: transform 0.18s ease;
-      font-size: 0.88rem;
-    }
-
-    .detail-panel[open] .chevron {
-      transform: rotate(90deg);
-    }
-
-    .detail-body {
-      padding: 14px 16px 16px;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-
-    .detail-body p {
-      margin: 0 0 10px;
-    }
-
-    .detail-body p:last-child {
-      margin-bottom: 0;
-    }
-
-    .detail-body ul {
-      margin: 6px 0 10px;
-      padding-left: 20px;
-    }
-
-    .detail-body li {
-      margin-bottom: 5px;
-    }
-
+    /* Vertiefungsfelder */
     .info-cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -909,7 +130,7 @@
 
     .info-mini {
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface-alt);
     }
@@ -928,163 +149,8 @@
       color: var(--text-muted);
     }
 
-    .formula-box {
-      padding: 11px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      background: var(--surface-alt);
-      margin: 10px 0;
-      font-size: 0.92rem;
-    }
-
-    .formula-box strong {
-      color: var(--accent);
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
+    .detail-content table {
       min-width: 680px;
-    }
-
-    th, td {
-      padding: 8px 10px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-
-    th {
-      background: var(--surface-alt);
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-    }
-
-    .row-highlight {
-      background: var(--accent-soft);
-    }
-
-    /* Selbstcheck */
-    .quiz-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-    }
-
-    .quiz-card {
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .quiz-q {
-      margin: 0;
-      font-size: 0.88rem;
-      font-weight: 700;
-      line-height: 1.38;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .quiz-opt {
-      min-height: 36px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      text-align: left;
-      font-size: 0.83rem;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .quiz-opt:hover:not([aria-disabled="true"]) {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .quiz-opt[aria-disabled="true"] {
-      cursor: default;
-    }
-
-    .quiz-opt.is-correct {
-      border-color: var(--status-ok);
-      background: rgba(21, 128, 61, 0.15);
-      color: var(--status-ok);
-      font-weight: 700;
-    }
-
-    .quiz-opt.is-wrong {
-      border-color: var(--status-err);
-      background: rgba(185, 28, 28, 0.14);
-      color: var(--status-err);
-      font-weight: 700;
-    }
-
-    .quiz-feedback {
-      font-size: 0.8rem;
-      line-height: 1.4;
-      padding: 7px 9px;
-      border-radius: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .quiz-feedback.hidden {
-      display: none;
-    }
-
-    .quiz-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-
-    footer {
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      padding-top: 6px;
-    }
-
-    /* Responsive Feinschliff */
-    @media (max-width: 600px) {
-      .app-shell { padding: 8px 10px 28px; }
-      .topbar { padding: 10px 12px; }
-      .control-card { padding: 12px; }
-      .gear-grid { grid-template-columns: 1fr; }
-      .transport-row { grid-template-columns: 1fr; }
-      .telemetry-grid { grid-template-columns: 1fr; }
-      .stage-toolbar { padding: 8px; }
     }
 
     /* SVG-Spezialklassen */
@@ -1168,13 +234,6 @@
       to { opacity: 1; }
     }
 
-    .zoom-hint {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      padding: 4px 12px 0;
-      margin: 0;
-    }
-
     .badge-halo {
       stroke: var(--surface);
       stroke-width: 4;
@@ -1182,57 +241,43 @@
       fill: none;
       opacity: 0.85;
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      .slip-pulse { animation: none; opacity: 1; }
-      .svg-label, #roleChips, .state-badge, #nomoReadouts, #nomoGearLabel, .brake-pad { transition: none; }
-    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="container">
     <!-- Kopfzeile -->
     <header class="topbar">
       <div class="topbar-left">
-        <a class="back-link" href="../index.html" aria-label="Zurück zur Übersicht">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Alle Visualisierungen
-        </a>
-        <div class="title-block">
-          <h1>Einfaches Planetengetriebe (Automatik &amp; Hybrid)</h1>
-          <span class="badge">Kraftübertragung / Automatik &amp; Hybrid</span>
-        </div>
+        <a class="back-link" href="../index.html" aria-label="Alle Visualisierungen">← Alle</a>
+        <h1>Planetengetriebe</h1>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn" id="toggleLabelsBtn" aria-pressed="false" aria-label="Abfrage-Modus umschalten: Beschriftungen und Messwerte ausblenden">Abfrage-Modus</button>
-        <button type="button" class="btn" id="themeToggleBtn" aria-pressed="false">Dunkelmodus</button>
-        <button type="button" class="btn" id="resetBtn">Zurücksetzen</button>
+        <button type="button" class="btn" id="toggleLabelsBtn" aria-pressed="false">Abfrage</button>
+        <button type="button" class="btn" id="themeToggleBtn">Dunkel</button>
+        <button type="button" class="btn" id="resetBtn">Reset</button>
       </div>
     </header>
 
     <!-- 2-Spalten-Arbeitsbereich -->
     <main class="workspace" id="workspace">
       <!-- Linke Spalte: Interaktive Ansicht-Bühne -->
-      <section class="card stage-card" id="stageCard" aria-label="Interaktive Getriebe-Bühne">
+      <section class="stage-card" id="stageCard" aria-label="Interaktive Getriebe-Bühne">
         <div class="stage-toolbar">
-          <div class="zoom-group" role="group" aria-label="Zoom-Steuerung">
-            <button type="button" class="btn btn-sm btn-icon" id="zoomOutBtn" aria-label="Herauszoomen">-</button>
-            <span class="zoom-readout mono" id="zoomReadout">100%</span>
-            <button type="button" class="btn btn-sm btn-icon" id="zoomInBtn" aria-label="Hineinzoomen">+</button>
-            <button type="button" class="btn btn-sm" id="zoomResetBtn">100%</button>
-            <button type="button" class="btn btn-sm" id="fullscreenBtn" aria-pressed="false">Vollbild</button>
+          <div class="focus-group" role="group" aria-label="Fokus-Ansichten">
+            <button type="button" class="btn btn-sm" data-focus="all" aria-pressed="true">Gesamt</button>
+            <button type="button" class="btn btn-sm" data-focus="sun-planet" aria-pressed="false">Sonne-Planet</button>
+            <button type="button" class="btn btn-sm" data-focus="planet-ring" aria-pressed="false">Planet-Hohlrad</button>
+            <button type="button" class="btn btn-sm" data-focus="nomogram" aria-pressed="false">Drehzahlleiter</button>
           </div>
-          <div class="focus-group" role="group" aria-label="Fokus-Zoom-Ansichten">
-            <button type="button" class="btn btn-sm active" data-focus="all" aria-pressed="true">Gesamtansicht</button>
-            <button type="button" class="btn btn-sm" data-focus="sun-planet" aria-pressed="false">Fokus: Sonne-Planet</button>
-            <button type="button" class="btn btn-sm" data-focus="planet-ring" aria-pressed="false">Fokus: Planet-Hohlrad</button>
-            <button type="button" class="btn btn-sm" data-focus="nomogram" aria-pressed="false">Fokus: Drehzahlleiter</button>
+          <div class="zoom-group" role="group" aria-label="Zoom-Steuerung">
+            <button type="button" class="btn btn-sm" id="zoomOutBtn" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button type="button" class="btn btn-sm" id="zoomInBtn" aria-label="Hineinzoomen">+</button>
+            <button type="button" class="btn btn-sm" id="fullscreenBtn" aria-pressed="false">Vollbild</button>
           </div>
         </div>
 
-        <div class="svg-frame" id="svgFrame" title="Ziehen zum Verschieben, Strg+Mausrad oder 2-Finger-Pinch zum Zoomen">
+        <div class="svg-stage" id="svgStage" title="Ziehen zum Verschieben, Strg+Mausrad oder 2-Finger-Pinch zum Zoomen">
           <svg id="mainSvg" viewBox="0 0 980 640" role="group" aria-label="Interaktive Vorderansicht eines einfachen Planetengetriebes mit geschnittenem Hohlrad und Live-Drehzahlleiter nach Willis" aria-describedby="svgDesc">
             <desc id="svgDesc">Sonnenrad (24 Zähne), drei Planetenräder (je 18 Zähne), Planetenträger/Steg, innenverzahntes Hohlrad (60 Zähne), Schaltelemente B1, B2, B3 und K1 sowie die Live-Drehzahlleiter nach der Willis-Gleichung. Bauteile sind per Maus, Touch oder Tastatur auswählbar.</desc>
             <defs>
@@ -1635,173 +680,120 @@
           </svg>
         </div>
 
-        <!-- Bauteil-Info-Leiste (aria-live nur am Namen/Beschreibung, damit Regler-Zahlen nicht spammen) -->
-        <div class="part-info" id="partInfo">
-          <div class="part-info-main" id="partInfoMain" aria-live="polite">
-            <div class="part-info-title">
-              <span id="partInfoName">Bauteil anklicken für Details</span>
-              <span class="part-din mono" id="partInfoDin">DIN 3990 / Willis</span>
-            </div>
-            <p class="part-info-desc" id="partInfoDesc">Tippe oder klicke auf Sonnenrad, Planetenräder, Steg, Hohlrad, Bremsen B1/B2/B3, Kupplung K1 oder Drehzahlleiter in der Ansicht.</p>
-          </div>
-          <div class="part-info-live mono" id="partInfoLive">i0 = -2,50</div>
+        <!-- Bauteil-Info-Leiste (Ansage nur bei Auswahl über den Announcer, damit Live-Zahlen nicht spammen) -->
+        <div class="part-info">
+          <div class="part-info-title" id="partInfoTitle">Bauteil auswählen</div>
+          <div class="part-info-body" id="partInfoBody">Klicke oder tippe auf ein Bauteil in der Ansicht.</div>
+          <div class="sr-only" id="partAnnouncer" aria-live="polite"></div>
         </div>
 
         <!-- Legende -->
         <div class="legend" aria-label="Farblegende">
-          <span class="legend-item"><span class="swatch swatch-sun"></span>Sonnenrad (z=24)</span>
-          <span class="legend-item"><span class="swatch swatch-planet"></span>Planetenräder (3x z=18)</span>
-          <span class="legend-item"><span class="swatch swatch-carrier"></span>Steg / Träger (C)</span>
-          <span class="legend-item"><span class="swatch swatch-ring"></span>Hohlrad (z=60)</span>
-          <span class="legend-item"><span class="swatch swatch-brake"></span>Bremse fest / Blockade</span>
-          <span class="legend-item"><span class="swatch swatch-slip"></span>Schlupf / Warnung</span>
-          <span class="legend-item">Zoom: Strg+Mausrad / Pinch</span>
+          <span class="legend-item"><span class="legend-swatch swatch-sun"></span>Sonnenrad (z=24)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-planet"></span>Planetenräder (3x z=18)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-carrier"></span>Steg / Träger (C)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-ring"></span>Hohlrad (z=60)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-brake"></span>Bremse fest / Blockade</span>
+          <span class="legend-item"><span class="legend-swatch swatch-slip"></span>Schlupf / Warnung</span>
         </div>
       </section>
 
       <!-- Rechte Spalte: Steuerung & Telemetrie -->
-      <aside class="card control-card" aria-label="Steuerung und Telemetrie">
-        <div class="status-banner is-ok" id="statusBanner" aria-live="polite">
-          <strong id="statusTitle">1. Gang: Hohes Anfahrmoment (i = +3,50)</strong>
-          <span id="statusText">Das Hohlrad ist festgebremst. Die schnelle Sonne treibt den Steg langsam und kraftvoll in gleicher Drehrichtung an.</span>
+      <aside class="control-card" aria-label="Steuerung und Messwerte">
+        <button type="button" class="btn btn-play" id="playPauseBtn">
+          <span class="play-icon" id="playIcon" aria-hidden="true">▶</span>
+          <span id="playLabel">Getriebe starten</span>
+        </button>
+
+        <div class="status-banner is-ok" id="statusBanner" aria-live="polite">Hohlrad fest (B1): Sonne treibt Steg</div>
+
+        <div class="gear-grid" role="group" aria-label="Schaltzustände des Planetengetriebes">
+          <button type="button" class="btn" data-gear="gear1" aria-pressed="true">1. Gang</button>
+          <button type="button" class="btn" data-gear="gear2" aria-pressed="false">2. Gang</button>
+          <button type="button" class="btn" data-gear="gear3" aria-pressed="false">Direkt</button>
+          <button type="button" class="btn" data-gear="gear4" aria-pressed="false">Overdrive</button>
+          <button type="button" class="btn" data-gear="reverse" aria-pressed="false" aria-label="R (Rückwärtsgang)">R</button>
+          <button type="button" class="btn" data-gear="neutral" aria-pressed="false">Leerlauf</button>
         </div>
 
-        <!-- 6 Schaltzustände -->
-        <div class="panel-section">
-          <div class="section-label">
-            <span>Schaltzustand (1-Klick-Preset)</span>
-            <span class="mono" id="activeGearTag">1. GANG</span>
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="rpmSlider">Eingangsdrehzahl</label>
+            <span class="mono-value" id="rpmReadout">1200 U/min</span>
           </div>
-          <div class="gear-grid" role="group" aria-label="Schaltzustände des Planetengetriebes">
-            <button type="button" class="gear-btn active" data-gear="gear1" aria-pressed="true">
-              <span class="g-title">1. Gang (Langsam)</span>
-              <span class="g-sub mono">i = +3,50 | H fest</span>
-            </button>
-            <button type="button" class="gear-btn" data-gear="gear2" aria-pressed="false">
-              <span class="g-title">2. Gang (Mittel)</span>
-              <span class="g-sub mono">i = +1,40 | S fest</span>
-            </button>
-            <button type="button" class="gear-btn" data-gear="gear3" aria-pressed="false">
-              <span class="g-title">Direktgang (1:1)</span>
-              <span class="g-sub mono">i = +1,00 | S+C verblockt</span>
-            </button>
-            <button type="button" class="gear-btn" data-gear="gear4" aria-pressed="false">
-              <span class="g-title">Overdrive (Schnell)</span>
-              <span class="g-sub mono">i = +0,71 | S fest</span>
-            </button>
-            <button type="button" class="gear-btn" data-gear="reverse" aria-pressed="false">
-              <span class="g-title">Rückwärtsgang</span>
-              <span class="g-sub mono">i = -2,50 | C fest</span>
-            </button>
-            <button type="button" class="gear-btn" data-gear="neutral" aria-pressed="false">
-              <span class="g-title">Leerlauf (Neutral)</span>
-              <span class="g-sub mono">Kein Schaltelement zu</span>
-            </button>
+          <input type="range" id="rpmSlider" min="0" max="3000" step="50" value="1200">
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Übersetzung i</div>
+            <div class="telemetry-value" id="telRatio">+3,50</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Drehmoment</div>
+            <div class="telemetry-value" id="telTorque">3,50 x M_in</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Eingang</div>
+            <div class="telemetry-value" id="telIn">1200 U/min</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Ausgang</div>
+            <div class="telemetry-value" id="telOut">+343 U/min</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Drehrichtung</div>
+            <div class="telemetry-value is-ok" id="telDir">gleichsinnig</div>
+          </div>
+          <div class="telemetry-tile">
+            <div class="telemetry-label">Geschlossen</div>
+            <div class="telemetry-value" id="telHeld">Hohlrad (B1)</div>
           </div>
         </div>
 
-        <!-- Hauptregler & Transport -->
-        <div class="panel-section">
-          <div class="section-label">Antrieb &amp; Animation</div>
-          <div class="slider-box">
-            <div class="slider-header">
-              <label for="rpmSlider">Eingangsdrehzahl</label>
-              <span class="slider-val mono" id="rpmReadout">1200 U/min</span>
+        <details class="control-details" id="extraControls">
+          <summary><span id="extraControlsLabel">Zeitlupe, Richtung, Störung</span></summary>
+          <div class="control-details-body">
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="slowMoBtn" aria-pressed="false">Zeitlupe</button>
+              <button type="button" class="btn btn-sm" id="reverseDirBtn" aria-pressed="false">Drehrichtung umkehren</button>
             </div>
-            <input type="range" id="rpmSlider" min="0" max="3000" step="50" value="1200">
-            <div class="slider-scale mono">
-              <span>0</span>
-              <span>750</span>
-              <span>1500</span>
-              <span>2250</span>
-              <span>3000 U/min</span>
+            <div class="control-label-row">Störung simulieren</div>
+            <div class="btn-row" role="group" aria-label="Störung simulieren">
+              <button type="button" class="btn btn-sm" data-fault="normal" aria-pressed="true">Normalbetrieb</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="slip" aria-pressed="false">Reibelement rutscht</button>
+              <button type="button" class="btn btn-sm btn-fault" data-fault="lock" aria-pressed="false">Doppelbelegung</button>
             </div>
+            <div class="fault-note" id="faultNote" hidden></div>
+            <p class="sim-hint">Darstellung stark verlangsamt und optisch begrenzt, damit der Zahneingriff ohne Stroboskopeffekt erkennbar bleibt.</p>
           </div>
-          <div class="transport-row">
-            <button type="button" class="btn active" id="playPauseBtn" aria-pressed="true">Pause</button>
-            <button type="button" class="btn" id="slowMoBtn" aria-pressed="false">Zeitlupe</button>
-            <button type="button" class="btn" id="reverseDirBtn" aria-pressed="false">Richtung umkehren</button>
-          </div>
-          <p class="sim-hint">Hinweis: Darstellung stark verlangsamt und optisch begrenzt, damit der Zahneingriff ohne Stroboskopeffekt erkennbar bleibt.</p>
-        </div>
-
-        <!-- Fehlersimulation -->
-        <div class="panel-section">
-          <div class="section-label">Werkstatt-Störung simulieren</div>
-          <div class="fault-group" role="group" aria-label="Fehlersimulation">
-            <button type="button" class="fault-btn active-normal" data-fault="normal" aria-pressed="true">
-              <span>Normalbetrieb</span>
-              <span class="fault-tag">OK</span>
-            </button>
-            <button type="button" class="fault-btn" data-fault="slip" aria-pressed="false">
-              <span>Bremsband rutscht / verschlissen</span>
-              <span class="fault-tag">SCHLUPF</span>
-            </button>
-            <button type="button" class="fault-btn" data-fault="lock" aria-pressed="false">
-              <span>Doppelbelegung (Getriebeblockade!)</span>
-              <span class="fault-tag">BLOCKADE</span>
-            </button>
-          </div>
-          <div class="fault-note hidden" id="faultNote" role="alert"></div>
-        </div>
-
-        <!-- 6 Live-Telemetrie-Kacheln -->
-        <div class="panel-section">
-          <div class="section-label">Live-Telemetrie</div>
-          <div class="telemetry-grid">
-            <div class="tile">
-              <span class="tile-label">Übersetzung i</span>
-              <span class="tile-value mono" id="telRatio">+3,50</span>
-            </div>
-            <div class="tile">
-              <span class="tile-label">Eingangsdrehzahl</span>
-              <span class="tile-value mono" id="telIn">1200 U/min</span>
-            </div>
-            <div class="tile">
-              <span class="tile-label">Ausgangsdrehzahl</span>
-              <span class="tile-value mono" id="telOut">+343 U/min</span>
-            </div>
-            <div class="tile">
-              <span class="tile-label">Drehmoment-Faktor</span>
-              <span class="tile-value mono" id="telTorque">3,50 x M_in</span>
-            </div>
-            <div class="tile">
-              <span class="tile-label">Drehrichtung</span>
-              <span class="tile-value mono is-ok" id="telDir">gleichsinnig</span>
-            </div>
-            <div class="tile">
-              <span class="tile-label">Geschlossenes Schaltelement</span>
-              <span class="tile-value mono" id="telHeld">Hohlrad (B1)</span>
-            </div>
-          </div>
-        </div>
+        </details>
       </aside>
     </main>
 
     <!-- Unterer Bereich: 6 eingeklappte Aufklappfelder -->
-    <section class="details-stack" aria-label="Vertiefendes Fachwissen und Selbstcheck">
+    <section class="details-section" aria-label="Vertiefendes Fachwissen und Selbstcheck">
       <!-- Panel 1 -->
       <details class="detail-panel">
         <summary>
           <span>1. Die 4 Hauptbauteile &amp; Zähnezahl-Bedingung</span>
-          <span class="summary-meta">Geometrie &amp; Einbau <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <div class="info-cards">
             <div class="info-mini">
-              <h3><span class="swatch swatch-sun"></span>Sonnenrad (S)</h3>
+              <h3><span class="legend-swatch swatch-sun"></span>Sonnenrad (S)</h3>
               <p>Außenverzahntes Zentralrad in der Mitte (hier <strong>zS = 24</strong> Zähne). Dient durch seinen kleinen Teilkreis oft als schneller Antrieb oder festgebremstes Stützglied.</p>
             </div>
             <div class="info-mini">
-              <h3><span class="swatch swatch-planet"></span>Planetenräder (P)</h3>
+              <h3><span class="legend-swatch swatch-planet"></span>Planetenräder (P)</h3>
               <p>Drei symmetrisch angeordnete Umlaufräder (hier je <strong>zP = 18</strong>). Sie drehen sich gleichzeitig um ihre eigene Achse und laufen mit dem Steg um die Sonnenachse.</p>
             </div>
             <div class="info-mini">
-              <h3><span class="swatch swatch-carrier"></span>Steg / Planetenträger (C)</h3>
+              <h3><span class="legend-swatch swatch-carrier"></span>Steg / Planetenträger (C)</h3>
               <p>Verbindet alle drei Planetenachsen starr (hier im 120-Grad-Winkel). Die Achskräfte heben sich radial gegenseitig auf - Lager werden nicht einseitig belastet.</p>
             </div>
             <div class="info-mini">
-              <h3><span class="swatch swatch-ring"></span>Hohlrad (H)</h3>
+              <h3><span class="legend-swatch swatch-ring"></span>Hohlrad (H)</h3>
               <p>Außen liegender Zahnkranz mit <strong>Innenverzahnung</strong> (hier <strong>zH = 60</strong>). Besitzt den größten Hebelarm und erzeugt im 1. Gang ein hohes Reaktionsmoment am Bremsband.</p>
             </div>
           </div>
@@ -1822,11 +814,11 @@
       <details class="detail-panel">
         <summary>
           <span>2. Alle 6 Schaltzustände (Übersichtstabelle)</span>
-          <span class="summary-meta">i0 = -2,50 <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
+        <div class="detail-content">
+          <p><strong>Aktuell gewählt - <span id="gearExplainTitle">1. Gang</span></strong><br><span id="gearExplainText"></span></p>
           <p>Bei einem einzelnen einfachen Planetenradsatz ergeben sich durch gezieltes Antreiben, Festhalten oder Verblocken der drei Zentralglieder bereits <strong>4 theoretisch mögliche Vorwärts-Betriebsarten</strong> (inklusive Direktgang und Overdrive), ein <strong>Rückwärtsgang</strong> und der <strong>Leerlauf</strong>. Ein reales Stufenautomatikgetriebe benötigt dafür zusätzliche Kupplungen/Bremsen zum Wechseln von An- und Abtriebsglied sowie meist gekoppelte Radsätze:</p>
-          <div class="table-wrap">
+          <div class="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -1912,9 +904,8 @@
       <details class="detail-panel">
         <summary>
           <span>3. Willis-Gleichung &amp; Drehmomentverstärkung</span>
-          <span class="summary-meta">Mit Rechenbeispielen <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <p>Die <strong>Willis-Gleichung</strong> beschreibt den exakten Drehzahlzusammenhang zwischen Sonne, Hohlrad und Steg für jeden Betriebszustand (auch wenn sich alle drei Glieder gleichzeitig drehen, z. B. im Hybrid-Getriebe):</p>
           <div class="formula-box mono">
             <strong>nS - i0 * nH = (1 - i0) * nSteg</strong><br>
@@ -1943,9 +934,8 @@
       <details class="detail-panel">
         <summary>
           <span>4. Schaltelemente &amp; Praxisbezug (Automatik &amp; Hybrid)</span>
-          <span class="summary-meta">Kupplung, Bremse &amp; eCVT <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <p>Moderne Automatikgetriebe schalten unter Last (<strong>Zugkraftunterbrechung vermeiden!</strong>). Dazu werden hydraulisch betätigte Schaltelemente exakt aufeinander abgestimmt:</p>
           <ul>
             <li><strong>Lamellenkupplungen (K):</strong> Verbinden zwei rotierende Getriebeglieder kraftschlüssig miteinander (wie K1 im Direktgang zwischen Sonne und Steg).</li>
@@ -1962,9 +952,8 @@
       <details class="detail-panel">
         <summary>
           <span>5. Typische Störungen &amp; Werkstatt-Diagnose</span>
-          <span class="summary-meta">Fehlersuche ATF &amp; Druck <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <div class="info-cards">
             <div class="info-mini">
               <h3>Rutschendes Bremsband / Lamellenpaket</h3>
@@ -1987,59 +976,29 @@
       <details class="detail-panel" id="quizPanel">
         <summary>
           <span>6. Selbstcheck: 3 Prüfungsfragen</span>
-          <span class="summary-meta"><span id="quizScoreBadge">0 / 3 beantwortet</span> <span class="chevron">&gt;</span></span>
         </summary>
-        <div class="detail-body">
-          <p>Prüfe dein Wissen zu Zähnezahlen, Willis-Gleichung und Störungsdiagnose. Jede Antwort wird sofort mit fachlicher Begründung ausgewertet.</p>
-          <div class="quiz-grid" id="quizGrid">
-            <!-- Frage 1 -->
-            <div class="quiz-card" data-question="0">
-              <p class="quiz-q">1. Ein einfaches Planetengetriebe hat ein Sonnenrad mit zS = 20 Zähnen und 3 Planetenräder mit je zP = 16 Zähnen. Wie viele Zähne besitzt das Hohlrad zH und ist der symmetrische Einbau von 3 Planeten möglich?</p>
-              <div class="quiz-options">
-                <button type="button" class="quiz-opt" data-choice="0">zH = 36 Zähne; Einbau nicht möglich</button>
-                <button type="button" class="quiz-opt" data-choice="1">zH = 52 Zähne; ja, (20 + 52) / 3 = 24 ist ganzzahlig</button>
-                <button type="button" class="quiz-opt" data-choice="2">zH = 56 Zähne; ja, 56 / 2 = 28</button>
-              </div>
-              <div class="quiz-feedback hidden" role="status" aria-live="polite"></div>
-            </div>
-
-            <!-- Frage 2 -->
-            <div class="quiz-card" data-question="1">
-              <p class="quiz-q">2. In unserem Getriebe (zS = 24, zH = 60, i0 = -2,50) ist der Steg festgebremst. Die Sonne wird mit nS = +2500 U/min angetrieben. Welche Drehzahl und Richtung hat das Hohlrad?</p>
-              <div class="quiz-options">
-                <button type="button" class="quiz-opt" data-choice="0">nH = +1000 U/min (gleichsinnig)</button>
-                <button type="button" class="quiz-opt" data-choice="1">nH = -714 U/min (gegenläufig)</button>
-                <button type="button" class="quiz-opt" data-choice="2">nH = -1000 U/min (gegenläufig, Rückwärtsgang)</button>
-              </div>
-              <div class="quiz-feedback hidden" role="status" aria-live="polite"></div>
-            </div>
-
-            <!-- Frage 3 -->
-            <div class="quiz-card" data-question="2">
-              <p class="quiz-q">3. Im 1. Gang (Hohlrad festgebremst) steigt im realen Fahrzeug die Motordrehzahl beim Beschleunigen deutlich an, während die Fahrzeuggeschwindigkeit kaum zunimmt und das ATF-Öl verbrannt riecht. Welche Diagnose ist am wahrscheinlichsten?</p>
-              <div class="quiz-options">
-                <button type="button" class="quiz-opt" data-choice="0">Bremsband B1 / Lamellenbremse rutscht unter Last durch (Schlupf)</button>
-                <button type="button" class="quiz-opt" data-choice="1">Doppelbelegung durch zwei gleichzeitig geschlossene Schaltelemente</button>
-                <button type="button" class="quiz-opt" data-choice="2">Der Direktgang (1:1) ist dauerhaft eingelegt</button>
-              </div>
-              <div class="quiz-feedback hidden" role="status" aria-live="polite"></div>
-            </div>
-          </div>
-          <div class="quiz-footer">
-            <span id="quizSummary">Noch keine Frage beantwortet.</span>
+        <div class="detail-content">
+          <div class="quiz-header">
+            <span class="quiz-score" id="quizSummary">0 / 3 beantwortet</span>
             <button type="button" class="btn btn-sm" id="quizResetBtn">Selbstcheck zurücksetzen</button>
           </div>
+          <div id="quizContainer"></div>
         </div>
       </details>
     </section>
 
-    <footer>
-      Interaktive Berufsschul-Visualisierung (Kfz-Mechatronik, Kraftübertragung - je nach Rahmenplan z. B. LF 9) - 100 % offline-autark, Single-File-HTML.
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details"><summary>Quellen &amp; Lizenz</summary><p>MIT-Lizenz, keine Fremdassets. Grundlagen: DIN 867, Berufsschul-Fachkunde Planetengetriebe.</p></details>
     </footer>
   </div>
 
+  <script src="../shared/theme.js" defer></script>
+  <script src="../shared/viewport.js" defer></script>
+  <script src="../shared/hotspots.js" defer></script>
+  <script src="../shared/quiz.js" defer></script>
   <script>
-    (function () {
+    document.addEventListener('DOMContentLoaded', function () {
       'use strict';
 
       /* =====================================================================
@@ -2220,7 +1179,7 @@
         gear1: {
           id: 'gear1',
           name: '1. Gang (Langsam)',
-          shortTag: '1. GANG',
+          statusShort: 'Hohlrad fest (B1): Sonne treibt Steg',
           nomoLabel: '1. Gang',
           inputEl: 'S',
           outputEl: 'C',
@@ -2243,7 +1202,7 @@
         gear2: {
           id: 'gear2',
           name: '2. Gang (Mittel)',
-          shortTag: '2. GANG',
+          statusShort: 'Sonne fest (B2): Hohlrad treibt Steg',
           nomoLabel: '2. Gang',
           inputEl: 'H',
           outputEl: 'C',
@@ -2266,7 +1225,7 @@
         gear3: {
           id: 'gear3',
           name: 'Direktgang (1:1)',
-          shortTag: 'DIREKTGANG',
+          statusShort: 'K1 verblockt: Radsatz läuft als Block',
           nomoLabel: '1:1',
           inputEl: 'SC',
           outputEl: 'H',
@@ -2289,7 +1248,7 @@
         gear4: {
           id: 'gear4',
           name: 'Overdrive (Schnellgang)',
-          shortTag: 'OVERDRIVE',
+          statusShort: 'Sonne fest (B2): Steg treibt Hohlrad',
           nomoLabel: 'Overdr.',
           inputEl: 'C',
           outputEl: 'H',
@@ -2312,7 +1271,7 @@
         reverse: {
           id: 'reverse',
           name: 'Rückwärtsgang',
-          shortTag: 'RÜCKWÄRTS',
+          statusShort: 'Steg fest (B3): Hohlrad läuft gegenläufig',
           nomoLabel: 'R',
           inputEl: 'S',
           outputEl: 'H',
@@ -2335,7 +1294,7 @@
         neutral: {
           id: 'neutral',
           name: 'Leerlauf (Neutral)',
-          shortTag: 'LEERLAUF',
+          statusShort: 'Alles offen: keine Kraftübertragung',
           nomoLabel: 'N',
           inputEl: 'S',
           outputEl: 'NONE',
@@ -2417,21 +1376,9 @@
        * 3. DOM-REFERENZEN & INITIALER ZUSTAND
        * ===================================================================== */
       var dom = {
-        html: document.documentElement,
-        workspace: document.getElementById('workspace'),
-        stageCard: document.getElementById('stageCard'),
-        svgFrame: document.getElementById('svgFrame'),
         mainSvg: document.getElementById('mainSvg'),
-        viewport: document.getElementById('viewport'),
-        toggleLabelsBtn: document.getElementById('toggleLabelsBtn'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         resetBtn: document.getElementById('resetBtn'),
-        zoomOutBtn: document.getElementById('zoomOutBtn'),
-        zoomInBtn: document.getElementById('zoomInBtn'),
-        zoomResetBtn: document.getElementById('zoomResetBtn'),
-        zoomReadout: document.getElementById('zoomReadout'),
-        fullscreenBtn: document.getElementById('fullscreenBtn'),
-        focusBtns: Array.prototype.slice.call(document.querySelectorAll('[data-focus]')),
 
         sunGearPath: document.getElementById('sunGearPath'),
         ringGearPath: document.getElementById('ringGearPath'),
@@ -2515,21 +1462,17 @@
         nomoRoleC: document.getElementById('nomoRoleC'),
         nomoRoleH: document.getElementById('nomoRoleH'),
 
-        partInfoMain: document.getElementById('partInfoMain'),
-        partInfoName: document.getElementById('partInfoName'),
-        partInfoDin: document.getElementById('partInfoDin'),
-        partInfoDesc: document.getElementById('partInfoDesc'),
-        partInfoLive: document.getElementById('partInfoLive'),
-        hotspots: Array.prototype.slice.call(document.querySelectorAll('.hotspot')),
-
         statusBanner: document.getElementById('statusBanner'),
-        statusTitle: document.getElementById('statusTitle'),
-        statusText: document.getElementById('statusText'),
-        activeGearTag: document.getElementById('activeGearTag'),
+        gearExplainTitle: document.getElementById('gearExplainTitle'),
+        gearExplainText: document.getElementById('gearExplainText'),
         gearBtns: Array.prototype.slice.call(document.querySelectorAll('[data-gear]')),
         rpmSlider: document.getElementById('rpmSlider'),
         rpmReadout: document.getElementById('rpmReadout'),
         playPauseBtn: document.getElementById('playPauseBtn'),
+        playIcon: document.getElementById('playIcon'),
+        playLabel: document.getElementById('playLabel'),
+        extraControls: document.getElementById('extraControls'),
+        extraControlsLabel: document.getElementById('extraControlsLabel'),
         slowMoBtn: document.getElementById('slowMoBtn'),
         reverseDirBtn: document.getElementById('reverseDirBtn'),
         faultBtns: Array.prototype.slice.call(document.querySelectorAll('[data-fault]')),
@@ -2540,12 +1483,7 @@
         telOut: document.getElementById('telOut'),
         telTorque: document.getElementById('telTorque'),
         telDir: document.getElementById('telDir'),
-        telHeld: document.getElementById('telHeld'),
-
-        quizCards: Array.prototype.slice.call(document.querySelectorAll('.quiz-card')),
-        quizScoreBadge: document.getElementById('quizScoreBadge'),
-        quizSummary: document.getElementById('quizSummary'),
-        quizResetBtn: document.getElementById('quizResetBtn')
+        telHeld: document.getElementById('telHeld')
       };
 
       var prefersReduced = false;
@@ -2562,28 +1500,20 @@
         playing: !prefersReduced,
         slowMo: false,
         fault: 'normal',  // 'normal' | 'slip' | 'lock'
-        labelsHidden: false,
-        selectedPart: 'sun',
 
         // Exakte Winkel in Radiant (ausgehend von perfekter Eingriffslage bei 0!)
         thetaS: 0,
         thetaC: 0,
         thetaH: 0,
 
-        // Zoom & Pan (ViewBox 980 x 640)
-        zoom: 1,
-        panX: 0,
-        panY: 0,
-        targetZoom: 1,
-        targetPanX: 0,
-        targetPanY: 0,
-        focusMode: 'all',
-
         rafId: null,
-        lastTs: 0,
-        zoomAnimId: null,
-        pseudoFullscreen: false
+        lastTs: 0
       };
+
+      // Gemeinsame KfzViz-Komponenten (werden im Abschnitt START erzeugt)
+      var view = null;
+      var hotspots = null;
+      var quizMode = null;
 
       /* =====================================================================
        * 4. EINMALIGE ZAHNRAD-PFADGENERIERUNG
@@ -2993,67 +1923,60 @@
           b.classList.toggle('active', isAct);
           b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
         }
-        dom.activeGearTag.textContent = g.shortTag;
         dom.nomoGearLabel.textContent = g.nomoLabel;
 
-        // Fehler-Buttons
+        // Störungs-Buttons, Hinweisbox und Markierung am eingeklappten Bereich
+        var faultActive = state.fault !== 'normal';
         for (var f = 0; f < dom.faultBtns.length; f++) {
           var fb = dom.faultBtns[f];
-          var ft = fb.getAttribute('data-fault');
-          fb.classList.remove('active-normal', 'active-slip', 'active-lock');
-          if (ft === state.fault) {
-            if (ft === 'normal') fb.classList.add('active-normal');
-            else if (ft === 'slip') fb.classList.add('active-slip');
-            else fb.classList.add('active-lock');
-          }
-          fb.setAttribute('aria-pressed', ft === state.fault ? 'true' : 'false');
+          var isSel = fb.getAttribute('data-fault') === state.fault;
+          fb.classList.toggle('is-fault', isSel && faultActive);
+          fb.setAttribute('aria-pressed', isSel ? 'true' : 'false');
         }
+        dom.faultNote.hidden = !faultActive;
+        setTextIfChanged(dom.faultNote, faultActive ? k.slipNote : '');
+        dom.extraControls.classList.toggle('has-fault', faultActive);
+        setTextIfChanged(
+          dom.extraControlsLabel,
+          faultActive
+            ? 'Störung aktiv: ' + (k.locked ? 'Doppelbelegung' : 'Schlupf')
+            : 'Zeitlupe, Richtung, Störung'
+        );
 
-        // Fehler-Hinweisbox
-        if (state.fault === 'normal') {
-          dom.faultNote.classList.add('hidden');
-          dom.faultNote.classList.remove('is-slip', 'is-lock');
-          dom.faultNote.textContent = '';
-        } else if (state.fault === 'slip') {
-          dom.faultNote.classList.remove('hidden', 'is-lock');
-          dom.faultNote.classList.add('is-slip');
-          dom.faultNote.textContent = k.slipNote;
-        } else {
-          dom.faultNote.classList.remove('hidden', 'is-slip');
-          dom.faultNote.classList.add('is-lock');
-          dom.faultNote.textContent = k.slipNote;
-        }
-
-        // Zustands-Banner (gedrosselt: nur aktualisieren, wenn sich der Text wirklich ändert!)
-        dom.statusBanner.classList.remove('is-ok', 'is-rev', 'is-neutral', 'is-warn', 'is-err');
+        // Einzeiliger Status im Panel, ausführliche Erklärung im Aufklappfeld 2
+        dom.statusBanner.classList.remove('is-ok', 'is-rev', 'is-neutral', 'is-warn', 'is-error');
         if (k.locked) {
-          dom.statusBanner.classList.add('is-err');
-          setTextIfChanged(dom.statusTitle, 'ALARM: Doppelbelegung - Getriebe blockiert!');
-          setTextIfChanged(dom.statusText, 'Zwei Schaltelemente sind gleichzeitig geschlossen (' + k.heldText + '). Nach Willis erzwingt das 0 U/min an allen Rädern!');
+          dom.statusBanner.classList.add('is-error');
+          setTextIfChanged(dom.statusBanner, 'Blockade: zwei Schaltelemente geschlossen');
+          setTextIfChanged(dom.gearExplainTitle, 'ALARM: Doppelbelegung - Getriebe blockiert!');
+          setTextIfChanged(dom.gearExplainText, 'Zwei Schaltelemente sind gleichzeitig geschlossen (' + k.heldText + '). Nach Willis erzwingt das 0 U/min an allen Rädern!');
         } else if (k.slip && state.gear !== 'neutral') {
           dom.statusBanner.classList.add('is-warn');
-          setTextIfChanged(dom.statusTitle, 'STÖRUNG: ' + (state.gear === 'gear3' ? 'Kupplung K1 rutscht!' : 'Bremsband rutscht / Schlupf!'));
           setTextIfChanged(
-            dom.statusText,
+            dom.statusBanner,
+            k.slipActive ? 'Schlupf: ' + g.limiter + ' rutscht, ATF überhitzt' : 'Schlupf erst bei Drehzahl über 0'
+          );
+          setTextIfChanged(dom.gearExplainTitle, 'STÖRUNG: ' + (state.gear === 'gear3' ? 'Kupplung K1 rutscht!' : 'Bremsband rutscht / Schlupf!'));
+          setTextIfChanged(
+            dom.gearExplainText,
             k.slipActive
               ? 'Vergleich bei konstanter Eingangsdrehzahl: Das eigentlich feste Element dreht unter Last mit - erheblicher Drehzahlverlust am Abtrieb und ATF-Überhitzung.'
               : 'Bei 0 U/min wirkt kein Schlupf. Erhöhe die Eingangsdrehzahl, um das Durchrutschen des Reibelements in der Ansicht zu beobachten.'
           );
         } else {
           dom.statusBanner.classList.add(g.bannerClass);
-          setTextIfChanged(dom.statusTitle, g.bannerTitle);
-          setTextIfChanged(dom.statusText, g.bannerText);
+          setTextIfChanged(dom.statusBanner, g.statusShort);
+          setTextIfChanged(dom.gearExplainTitle, g.bannerTitle);
+          setTextIfChanged(dom.gearExplainText, g.bannerText);
         }
 
-        // Drehzahl-Readout & Reverse
+        // Drehzahl-Readout, Richtung, Zeitlupe, Play
         dom.rpmReadout.textContent = (k.locked ? 'Soll: ' : '') + formatRpm(k.nIn, state.dirSign < 0) + ' U/min';
-        dom.reverseDirBtn.classList.toggle('active', state.dirSign < 0);
         dom.reverseDirBtn.setAttribute('aria-pressed', state.dirSign < 0 ? 'true' : 'false');
-        dom.slowMoBtn.classList.toggle('active', state.slowMo);
         dom.slowMoBtn.setAttribute('aria-pressed', state.slowMo ? 'true' : 'false');
-        dom.playPauseBtn.classList.toggle('active', state.playing);
-        dom.playPauseBtn.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
-        dom.playPauseBtn.textContent = state.playing ? 'Pause' : 'Play';
+        dom.playPauseBtn.classList.toggle('is-playing', state.playing);
+        setTextIfChanged(dom.playIcon, state.playing ? '❚❚' : '▶');
+        setTextIfChanged(dom.playLabel, state.playing ? 'Pause' : 'Getriebe starten');
 
         // Telemetrie (6 Kacheln)
         dom.telRatio.textContent = k.effRatioLabel;
@@ -3065,10 +1988,10 @@
         dom.telDir.textContent = k.dirLabel;
         dom.telHeld.textContent = k.heldText;
 
-        dom.telDir.className = 'tile-value mono ' + (k.dirClass || '');
-        dom.telRatio.className = 'tile-value mono ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
-        dom.telTorque.className = 'tile-value mono ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
-        dom.telHeld.className = 'tile-value mono ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
+        dom.telDir.className = 'telemetry-value ' + (k.dirClass || '');
+        dom.telRatio.className = 'telemetry-value ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
+        dom.telTorque.className = 'telemetry-value ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
+        dom.telHeld.className = 'telemetry-value ' + (k.locked ? 'is-err' : (k.slipActive ? 'is-warn' : ''));
 
         // Bremsbacken / Kupplungen / Overlays im SVG aktualisieren
         var bRingActive = g.heldEl === 'H';
@@ -3215,7 +2138,7 @@
         dom.nomoRoleC.textContent = k.roleC;
         dom.nomoRoleH.textContent = k.roleH;
 
-        updatePartInfoPanel(k);
+        hotspots.refresh();
         ensureAnimationLoop(k);
       }
 
@@ -3226,42 +2149,40 @@
         rectEl.setAttribute('height', h.toFixed(1));
       }
 
-      function updatePartInfoPanel(k) {
-        var info = PART_DETAILS[state.selectedPart];
-        if (!info) return;
-        setTextIfChanged(dom.partInfoName, info.name);
-        setTextIfChanged(dom.partInfoDin, info.din);
-        setTextIfChanged(dom.partInfoDesc, info.desc);
-
-        var live = 'i0 = -2,50';
-        if (state.selectedPart === 'sun') {
-          live = 'nS = ' + formatRpm(k.nS, true) + ' U/min | ' + k.roleS;
-        } else if (state.selectedPart === 'carrier') {
-          live = 'nSteg = ' + formatRpm(k.nC, true) + ' U/min | ' + k.roleC;
-        } else if (state.selectedPart === 'ring') {
-          live = 'nH = ' + formatRpm(k.nH, true) + ' U/min | ' + k.roleH;
-        } else if (state.selectedPart === 'planets') {
+      // Live-Messwert zum gewählten Bauteil (wird von KfzViz.initHotspots abgefragt)
+      function getLiveDetail(partId) {
+        var k = computeKinematics();
+        if (partId === 'sun') {
+          return 'nS = ' + formatRpm(k.nS, true) + ' U/min | ' + k.roleS;
+        }
+        if (partId === 'carrier') {
+          return 'nSteg = ' + formatRpm(k.nC, true) + ' U/min | ' + k.roleC;
+        }
+        if (partId === 'ring') {
+          return 'nH = ' + formatRpm(k.nH, true) + ' U/min | ' + k.roleH;
+        }
+        if (partId === 'planets') {
           var nPRel = -(Z_S / Z_P) * (k.nS - k.nC);
-          live = 'nP_rel = ' + formatRpm(nPRel, true) + ' U/min';
-        } else if (state.selectedPart === 'brake-ring') {
-          live = k.locked ? 'BLOCKIERT (B1)' : (state.gear === 'gear1' ? (k.slip ? 'SCHLUPF (B1)' : 'GESCHLOSSEN (FEST)') : 'GELÖST');
-        } else if (state.selectedPart === 'brake-sun') {
+          return 'nP_rel = ' + formatRpm(nPRel, true) + ' U/min';
+        }
+        if (partId === 'brake-ring') {
+          return k.locked ? 'BLOCKIERT (B1)' : (state.gear === 'gear1' ? (k.slip ? 'SCHLUPF (B1)' : 'GESCHLOSSEN (FEST)') : 'GELÖST');
+        }
+        if (partId === 'brake-sun') {
           var b2Closed = state.gear === 'gear2' || state.gear === 'gear4' || (k.locked && state.gear !== 'gear3' && state.gear !== 'reverse');
-          live = b2Closed ? (k.slip && !k.locked ? 'SCHLUPF (B2)' : 'GESCHLOSSEN (FEST)') : 'GELÖST';
-        } else if (state.selectedPart === 'brake-carrier') {
+          return b2Closed ? (k.slip && !k.locked ? 'SCHLUPF (B2)' : 'GESCHLOSSEN (FEST)') : 'GELÖST';
+        }
+        if (partId === 'brake-carrier') {
           var b3Closed = state.gear === 'reverse';
-          live = b3Closed ? (k.locked ? 'BLOCKIERT (B3)' : (k.slip ? 'SCHLUPF (B3)' : 'GESCHLOSSEN (FEST)')) : 'GELÖST';
-        } else if (state.selectedPart === 'clutch-k1') {
-          live = state.gear === 'gear3' ? (k.slip && !k.locked ? 'SCHLUPF (K1)' : 'GESCHLOSSEN (1:1)') : 'OFFEN';
-        } else if (state.selectedPart === 'nomogram') {
-          live = 'S=' + formatRpm(k.nS, true) + ' | C=' + formatRpm(k.nC, true) + ' | H=' + formatRpm(k.nH, true);
+          return b3Closed ? (k.locked ? 'BLOCKIERT (B3)' : (k.slip ? 'SCHLUPF (B3)' : 'GESCHLOSSEN (FEST)')) : 'GELÖST';
         }
-        setTextIfChanged(dom.partInfoLive, live);
-
-        for (var i = 0; i < dom.hotspots.length; i++) {
-          var hs = dom.hotspots[i];
-          hs.classList.toggle('selected', hs.getAttribute('data-part') === state.selectedPart);
+        if (partId === 'clutch-k1') {
+          return state.gear === 'gear3' ? (k.slip && !k.locked ? 'SCHLUPF (K1)' : 'GESCHLOSSEN (1:1)') : 'OFFEN';
         }
+        if (partId === 'nomogram') {
+          return 'S=' + formatRpm(k.nS, true) + ' | C=' + formatRpm(k.nC, true) + ' | H=' + formatRpm(k.nH, true);
+        }
+        return '';
       }
 
       /* =====================================================================
@@ -3283,17 +2204,61 @@
           window.cancelAnimationFrame(state.rafId);
           state.rafId = null;
           state.lastTs = 0;
+          settleMeshFocus();
         }
       }
 
-      function getFocusTrackTarget(mode) {
-        if (mode === 'sun-planet') {
-          return { x: CX + R_S * Math.cos(state.thetaC), y: CY + R_S * Math.sin(state.thetaC), z: 2.75 };
+      /* Zahneingriff-Fokus: Ziel wandert mit dem rotierenden Planeten 0 mit */
+      var FOCUS_BLEND_SEC = 0.4;
+      var meshTrack = { id: '', progress: 0, scale: 1, tx: 0, ty: 0 };
+
+      function getMeshFocus(id) {
+        if (id === 'sun-planet') {
+          return { cx: CX + R_S * Math.cos(state.thetaC), cy: CY + R_S * Math.sin(state.thetaC), scale: 2.75 };
         }
-        if (mode === 'planet-ring') {
-          return { x: CX + R_H * Math.cos(state.thetaC), y: CY + R_H * Math.sin(state.thetaC), z: 2.65 };
+        if (id === 'planet-ring') {
+          return { cx: CX + R_H * Math.cos(state.thetaC), cy: CY + R_H * Math.sin(state.thetaC), scale: 2.65 };
         }
         return null;
+      }
+
+      function resolveFocus(id) {
+        if (id === 'nomogram') return { cx: 798, cy: 320, scale: 1.56 };
+        return getMeshFocus(id);
+      }
+
+      // Blendet von der aktuellen Ansicht auf das bewegte Ziel über und folgt ihm danach exakt.
+      // Verschiebt oder zoomt der Nutzer selbst, leert viewport.js activeFocus und das Tracking endet.
+      function trackMeshFocus(dt) {
+        var current = view.getState();
+        var target = getMeshFocus(current.activeFocus);
+        if (!target) {
+          meshTrack.id = '';
+          return;
+        }
+        if (meshTrack.id !== current.activeFocus) {
+          meshTrack.id = current.activeFocus;
+          meshTrack.progress = prefersReduced ? 1 : 0;
+          meshTrack.scale = current.scale;
+          meshTrack.tx = current.tx;
+          meshTrack.ty = current.ty;
+        }
+        meshTrack.progress = Math.min(1, meshTrack.progress + dt / FOCUS_BLEND_SEC);
+        var p = meshTrack.progress;
+        var e = p * p * (3 - 2 * p);
+        view.setImmediate(
+          meshTrack.scale + (target.scale - meshTrack.scale) * e,
+          meshTrack.tx + (490 - target.cx * target.scale - meshTrack.tx) * e,
+          meshTrack.ty + (320 - target.cy * target.scale - meshTrack.ty) * e
+        );
+      }
+
+      // Stoppt die Animation mitten im Überblenden, fährt der Viewport die Ansicht selbst fertig an
+      function settleMeshFocus() {
+        var id = meshTrack.id;
+        var unfinished = id !== '' && meshTrack.progress < 1 && view.getState().activeFocus === id;
+        meshTrack.id = '';
+        if (unfinished) view.zoomToBox(getMeshFocus(id), id);
       }
 
       function tick(ts) {
@@ -3323,375 +2288,13 @@
 
         renderRotors();
 
-        // Zahneingriff-Fokus mit dem rotierenden Planeten mitführen, bis der Nutzer selbst verschiebt
-        var track = getFocusTrackTarget(state.focusMode);
-        if (track) {
-          var tPan = clampPan(490 - track.x * track.z, 320 - track.y * track.z, track.z);
-          if (state.zoomAnimId !== null) {
-            state.targetPanX = tPan.x;
-            state.targetPanY = tPan.y;
-          } else {
-            state.panX = tPan.x;
-            state.panY = tPan.y;
-            state.targetPanX = tPan.x;
-            state.targetPanY = tPan.y;
-            applyViewportTransform();
-          }
-        }
+        trackMeshFocus(dt);
 
         state.rafId = window.requestAnimationFrame(tick);
       }
 
       /* =====================================================================
-       * 9. ZOOM, PAN, PINCH, FOKUS-ZOOM & VOLLBILD (Drag-Schwelle > 5px)
-       * ===================================================================== */
-      function clampZoom(z) {
-        return Math.max(0.75, Math.min(3.5, z));
-      }
-
-      function clampPan(panX, panY, z) {
-        if (z <= 1) {
-          var cx = (980 - 980 * z) / 2;
-          var cy = (640 - 640 * z) / 2;
-          return {
-            x: Math.max(cx - 120, Math.min(cx + 120, panX)),
-            y: Math.max(cy - 90, Math.min(cy + 90, panY))
-          };
-        }
-        var marginX = 220;
-        var marginY = 160;
-        return {
-          x: Math.max(marginX - 980 * z, Math.min(980 - marginX, panX)),
-          y: Math.max(marginY - 640 * z, Math.min(640 - marginY, panY))
-        };
-      }
-
-      function setFocusModeUI(mode) {
-        state.focusMode = mode || '';
-        for (var i = 0; i < dom.focusBtns.length; i++) {
-          var btn = dom.focusBtns[i];
-          var active = state.focusMode !== '' && btn.getAttribute('data-focus') === state.focusMode;
-          btn.classList.toggle('active', active);
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        }
-      }
-
-      function applyViewportTransform() {
-        dom.viewport.setAttribute(
-          'transform',
-          'translate(' + state.panX.toFixed(2) + ',' + state.panY.toFixed(2) + ') scale(' + state.zoom.toFixed(4) + ')'
-        );
-        dom.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
-      }
-
-      function animateViewportTo(targetZoom, targetPanX, targetPanY, focusMode) {
-        if (focusMode !== undefined) {
-          setFocusModeUI(focusMode);
-        }
-        var clampedZ = clampZoom(targetZoom);
-        var clampedP = clampPan(targetPanX, targetPanY, clampedZ);
-        state.targetZoom = clampedZ;
-        state.targetPanX = clampedP.x;
-        state.targetPanY = clampedP.y;
-
-        if (prefersReduced) {
-          state.zoom = state.targetZoom;
-          state.panX = state.targetPanX;
-          state.panY = state.targetPanY;
-          applyViewportTransform();
-          return;
-        }
-        if (state.zoomAnimId !== null) {
-          window.cancelAnimationFrame(state.zoomAnimId);
-        }
-        function step() {
-          var dz = state.targetZoom - state.zoom;
-          var dx = state.targetPanX - state.panX;
-          var dy = state.targetPanY - state.panY;
-          if (Math.abs(dz) < 0.005 && Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4) {
-            state.zoom = state.targetZoom;
-            state.panX = state.targetPanX;
-            state.panY = state.targetPanY;
-            applyViewportTransform();
-            state.zoomAnimId = null;
-            return;
-          }
-          state.zoom += dz * 0.24;
-          state.panX += dx * 0.24;
-          state.panY += dy * 0.24;
-          applyViewportTransform();
-          state.zoomAnimId = window.requestAnimationFrame(step);
-        }
-        state.zoomAnimId = window.requestAnimationFrame(step);
-      }
-
-      function focusOnSvgPoint(fx, fy, z, mode) {
-        var tx = 490 - fx * z;
-        var ty = 320 - fy * z;
-        animateViewportTo(z, tx, ty, mode);
-      }
-
-      function setFocusPreset(mode) {
-        if (mode === 'all') {
-          animateViewportTo(1, 0, 0, 'all');
-        } else if (mode === 'sun-planet' || mode === 'planet-ring') {
-          var track = getFocusTrackTarget(mode);
-          focusOnSvgPoint(track.x, track.y, track.z, mode);
-        } else if (mode === 'nomogram') {
-          focusOnSvgPoint(798, 320, 1.56, 'nomogram');
-        }
-      }
-
-      function zoomAroundCenter(factor) {
-        var baseZoom = state.targetZoom;
-        var nextZoom = clampZoom(baseZoom * factor);
-        var ratio = nextZoom / baseZoom;
-        var nx = 490 - (490 - state.targetPanX) * ratio;
-        var ny = 320 - (320 - state.targetPanY) * ratio;
-        animateViewportTo(nextZoom, nx, ny, '');
-      }
-
-      function clientToSvgPoint(clientX, clientY) {
-        var ctm = dom.mainSvg.getScreenCTM();
-        if (ctm) {
-          var pt = dom.mainSvg.createSVGPoint();
-          pt.x = clientX;
-          pt.y = clientY;
-          var invPt = pt.matrixTransform(ctm.inverse());
-          return { x: invPt.x, y: invPt.y };
-        }
-        var rect = dom.mainSvg.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return { x: 490, y: 320 };
-        return {
-          x: ((clientX - rect.left) / rect.width) * 980,
-          y: ((clientY - rect.top) / rect.height) * 640
-        };
-      }
-
-      // Pointer-Map (1 Finger = Drag-Pan mit >5px Schwelle; 2 Finger = Pinch-Zoom)
-      var activePointers = new Map();
-      var dragState = { moved: false, startClientX: 0, startClientY: 0, startSvgX: 0, startSvgY: 0, startPanX: 0, startPanY: 0 };
-      var pinchState = { active: false, startDist: 1, startZoom: 1, anchorSvgX: 490, anchorSvgY: 320 };
-
-      function getTwoPointers() {
-        var arr = [];
-        activePointers.forEach(function (val) { arr.push(val); });
-        return arr;
-      }
-
-      function cancelZoomAnim() {
-        if (state.zoomAnimId !== null) {
-          window.cancelAnimationFrame(state.zoomAnimId);
-          state.zoomAnimId = null;
-        }
-      }
-
-      function startPinchFromPointers() {
-        var pts = getTwoPointers();
-        if (pts.length < 2) return;
-        var dx = pts[1].x - pts[0].x;
-        var dy = pts[1].y - pts[0].y;
-        var midX = (pts[0].x + pts[1].x) / 2;
-        var midY = (pts[0].y + pts[1].y) / 2;
-        var midSvg = clientToSvgPoint(midX, midY);
-        pinchState.active = true;
-        pinchState.startDist = Math.max(10, Math.hypot(dx, dy));
-        pinchState.startZoom = state.zoom;
-        pinchState.anchorSvgX = (midSvg.x - state.panX) / state.zoom;
-        pinchState.anchorSvgY = (midSvg.y - state.panY) / state.zoom;
-        dragState.moved = true;
-        dom.svgFrame.classList.add('dragging');
-        setFocusModeUI('');
-        cancelZoomAnim();
-      }
-
-      dom.svgFrame.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        cancelZoomAnim();
-
-        if (activePointers.size === 1) {
-          var svgPt = clientToSvgPoint(e.clientX, e.clientY);
-          pinchState.active = false;
-          dragState.moved = false;
-          dragState.startClientX = e.clientX;
-          dragState.startClientY = e.clientY;
-          dragState.startSvgX = svgPt.x;
-          dragState.startSvgY = svgPt.y;
-          dragState.startPanX = state.panX;
-          dragState.startPanY = state.panY;
-        } else if (activePointers.size === 2) {
-          startPinchFromPointers();
-          try {
-            dom.svgFrame.setPointerCapture(e.pointerId);
-          } catch (err) {
-            // ignore
-          }
-        }
-      });
-
-      dom.svgFrame.addEventListener('pointermove', function (e) {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (activePointers.size >= 2) {
-          if (!pinchState.active) startPinchFromPointers();
-          var pts = getTwoPointers();
-          var dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-          var midX = (pts[0].x + pts[1].x) / 2;
-          var midY = (pts[0].y + pts[1].y) / 2;
-          var midSvg = clientToSvgPoint(midX, midY);
-          var nextZoom = clampZoom(pinchState.startZoom * (dist / pinchState.startDist));
-          var rawPanX = midSvg.x - pinchState.anchorSvgX * nextZoom;
-          var rawPanY = midSvg.y - pinchState.anchorSvgY * nextZoom;
-          var clamped = clampPan(rawPanX, rawPanY, nextZoom);
-          state.zoom = nextZoom;
-          state.panX = clamped.x;
-          state.panY = clamped.y;
-          state.targetZoom = nextZoom;
-          state.targetPanX = clamped.x;
-          state.targetPanY = clamped.y;
-          applyViewportTransform();
-          return;
-        }
-
-        var dxClient = e.clientX - dragState.startClientX;
-        var dyClient = e.clientY - dragState.startClientY;
-        if (!dragState.moved && Math.hypot(dxClient, dyClient) > 5) {
-          dragState.moved = true;
-          dom.svgFrame.classList.add('dragging');
-          setFocusModeUI('');
-          try {
-            dom.svgFrame.setPointerCapture(e.pointerId);
-          } catch (err) {
-            // ignore
-          }
-        }
-        if (dragState.moved) {
-          var nowSvg = clientToSvgPoint(e.clientX, e.clientY);
-          var clampedPan = clampPan(
-            dragState.startPanX + (nowSvg.x - dragState.startSvgX),
-            dragState.startPanY + (nowSvg.y - dragState.startSvgY),
-            state.zoom
-          );
-          state.panX = clampedPan.x;
-          state.panY = clampedPan.y;
-          state.targetPanX = state.panX;
-          state.targetPanY = state.panY;
-          state.targetZoom = state.zoom;
-          applyViewportTransform();
-        }
-      });
-
-      function endPointer(e) {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.delete(e.pointerId);
-        try {
-          dom.svgFrame.releasePointerCapture(e.pointerId);
-        } catch (err) {
-          // ignore
-        }
-        if (activePointers.size === 1) {
-          pinchState.active = false;
-          var rem = activePointers.values().next().value;
-          var remSvg = clientToSvgPoint(rem.x, rem.y);
-          dragState.startClientX = rem.x;
-          dragState.startClientY = rem.y;
-          dragState.startSvgX = remSvg.x;
-          dragState.startSvgY = remSvg.y;
-          dragState.startPanX = state.panX;
-          dragState.startPanY = state.panY;
-        } else if (activePointers.size === 0) {
-          pinchState.active = false;
-          dom.svgFrame.classList.remove('dragging');
-        }
-      }
-
-      dom.svgFrame.addEventListener('pointerup', endPointer);
-      dom.svgFrame.addEventListener('pointercancel', endPointer);
-      dom.svgFrame.addEventListener('lostpointercapture', function (e) {
-        activePointers.delete(e.pointerId);
-        if (activePointers.size < 2) pinchState.active = false;
-        if (activePointers.size === 0) dom.svgFrame.classList.remove('dragging');
-      });
-
-      function isFullscreenActive() {
-        return document.fullscreenElement === dom.workspace || state.pseudoFullscreen;
-      }
-
-      // Mausrad-Zoom nur mit Strg/Meta oder im Vollbild, damit normales Seitenscrollen funktioniert
-      dom.svgFrame.addEventListener('wheel', function (e) {
-        if (!e.ctrlKey && !e.metaKey && !isFullscreenActive()) {
-          return;
-        }
-        e.preventDefault();
-        cancelZoomAnim();
-        setFocusModeUI('');
-        var svgPt = clientToSvgPoint(e.clientX, e.clientY);
-        var factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
-        var nextZoom = clampZoom(state.zoom * factor);
-        var ratio = nextZoom / state.zoom;
-        var rawPanX = svgPt.x - (svgPt.x - state.panX) * ratio;
-        var rawPanY = svgPt.y - (svgPt.y - state.panY) * ratio;
-        var clamped = clampPan(rawPanX, rawPanY, nextZoom);
-        state.zoom = nextZoom;
-        state.panX = clamped.x;
-        state.panY = clamped.y;
-        state.targetZoom = nextZoom;
-        state.targetPanX = clamped.x;
-        state.targetPanY = clamped.y;
-        applyViewportTransform();
-      }, { passive: false });
-
-      // Vollbild auf .workspace (Bühne + Bedienelemente) mit Pseudo-Vollbild-Fallback & Escape
-      function syncFullscreenUI() {
-        var isFull = isFullscreenActive();
-        dom.fullscreenBtn.setAttribute('aria-pressed', isFull ? 'true' : 'false');
-        dom.fullscreenBtn.textContent = isFull ? 'Schließen' : 'Vollbild';
-      }
-
-      function exitPseudoFullscreen() {
-        if (!state.pseudoFullscreen) return;
-        state.pseudoFullscreen = false;
-        dom.workspace.classList.remove('is-pseudo-fullscreen');
-        document.body.style.overflow = '';
-        syncFullscreenUI();
-      }
-
-      function enterPseudoFullscreen() {
-        state.pseudoFullscreen = true;
-        dom.workspace.classList.add('is-pseudo-fullscreen');
-        document.body.style.overflow = 'hidden';
-        syncFullscreenUI();
-      }
-
-      function toggleFullscreen() {
-        if (state.pseudoFullscreen) {
-          exitPseudoFullscreen();
-          return;
-        }
-        if (document.fullscreenElement === dom.workspace && document.exitFullscreen) {
-          document.exitFullscreen().catch(function () {});
-          return;
-        }
-        if (dom.workspace.requestFullscreen) {
-          dom.workspace.requestFullscreen().catch(function () {
-            enterPseudoFullscreen();
-          });
-        } else {
-          enterPseudoFullscreen();
-        }
-      }
-
-      document.addEventListener('fullscreenchange', syncFullscreenUI);
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && state.pseudoFullscreen) {
-          exitPseudoFullscreen();
-        }
-      });
-
-      /* =====================================================================
-       * 10. EVENT-HANDLER: CONTROLS, HOTSPOTS, THEME, ABFRAGE-MODUS, QUIZ
+       * 9. EVENT-HANDLER DER BEDIENELEMENTE
        * ===================================================================== */
       function bindEvents() {
         // Gang-Presets
@@ -3732,57 +2335,6 @@
           renderUI();
         });
 
-        // Zoom & Fokus
-        dom.zoomInBtn.addEventListener('click', function () { zoomAroundCenter(1.22); });
-        dom.zoomOutBtn.addEventListener('click', function () { zoomAroundCenter(1 / 1.22); });
-        dom.zoomResetBtn.addEventListener('click', function () { setFocusPreset('all'); });
-        dom.fullscreenBtn.addEventListener('click', toggleFullscreen);
-
-        for (var b = 0; b < dom.focusBtns.length; b++) {
-          dom.focusBtns[b].addEventListener('click', function () {
-            setFocusPreset(this.getAttribute('data-focus'));
-          });
-        }
-
-        // Klickbare SVG-Hotspots
-        for (var h = 0; h < dom.hotspots.length; h++) {
-          (function (el) {
-            el.addEventListener('click', function (e) {
-              if (dragState.moved) return;
-              e.stopPropagation();
-              state.selectedPart = el.getAttribute('data-part');
-              updatePartInfoPanel(computeKinematics());
-            });
-            el.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                state.selectedPart = el.getAttribute('data-part');
-                updatePartInfoPanel(computeKinematics());
-              }
-            });
-          })(dom.hotspots[h]);
-        }
-
-        // Abfrage-Modus (auf stageCard gesetzt: blendet Labels, Rollen-Chips, Badges und nS/nSteg/nH-Boxen aus!)
-        dom.toggleLabelsBtn.addEventListener('click', function () {
-          state.labelsHidden = !state.labelsHidden;
-          dom.stageCard.classList.toggle('hide-labels', state.labelsHidden);
-          dom.toggleLabelsBtn.setAttribute('aria-pressed', state.labelsHidden ? 'true' : 'false');
-          dom.toggleLabelsBtn.textContent = state.labelsHidden ? 'Abfrage beenden' : 'Abfrage-Modus';
-          dom.toggleLabelsBtn.setAttribute(
-            'aria-label',
-            state.labelsHidden
-              ? 'Abfrage-Modus beenden: Beschriftungen und Messwerte wieder einblenden'
-              : 'Abfrage-Modus umschalten: Beschriftungen und Messwerte ausblenden'
-          );
-        });
-
-        // Theme-Toggle (Light Standard, Dark per data-theme)
-        dom.themeToggleBtn.addEventListener('click', function () {
-          var isDark = dom.html.getAttribute('data-theme') === 'dark';
-          setTheme(isDark ? 'light' : 'dark');
-        });
-
         // Alles zurücksetzen
         dom.resetBtn.addEventListener('click', function () {
           state.gear = 'gear1';
@@ -3791,140 +2343,113 @@
           state.playing = !prefersReduced;
           state.slowMo = false;
           state.fault = 'normal';
-          state.labelsHidden = false;
-          state.selectedPart = 'sun';
           state.thetaS = 0;
           state.thetaC = 0;
           state.thetaH = 0;
           dom.rpmSlider.value = '1200';
-          dom.stageCard.classList.remove('hide-labels');
-          dom.toggleLabelsBtn.setAttribute('aria-pressed', 'false');
-          dom.toggleLabelsBtn.textContent = 'Abfrage-Modus';
-          dom.toggleLabelsBtn.setAttribute('aria-label', 'Abfrage-Modus umschalten: Beschriftungen und Messwerte ausblenden');
-          setFocusPreset('all');
+          dom.extraControls.open = false;
+          quizMode.reset();
+          view.reset();
+          hotspots.selectPart('sun', false);
           renderRotors();
           renderUI();
         });
       }
 
-      function setTheme(theme) {
-        if (theme === 'dark') {
-          dom.html.setAttribute('data-theme', 'dark');
-          dom.themeToggleBtn.setAttribute('aria-pressed', 'true');
-          dom.themeToggleBtn.textContent = 'Hellmodus';
-        } else {
-          dom.html.removeAttribute('data-theme');
-          dom.themeToggleBtn.setAttribute('aria-pressed', 'false');
-          dom.themeToggleBtn.textContent = 'Dunkelmodus';
-        }
-        try {
-          window.localStorage.setItem('kfz-viz-theme', theme);
-        } catch (e) {
-          // file:// oder private Browser-Sitzung ignorieren
-        }
-      }
-
-      function restoreTheme() {
-        try {
-          var saved = window.localStorage.getItem('kfz-viz-theme');
-          if (saved === 'dark') setTheme('dark');
-        } catch (e) {
-          // ignore
-        }
-      }
-
       /* =====================================================================
-       * 11. SELBSTCHECK (3 Prüfungsfragen mit direkter Auswertung)
+       * 10. SELBSTCHECK (3 Prüfungsfragen mit direkter Auswertung)
        * ===================================================================== */
       var QUIZ_DATA = [
         {
+          q: 'Ein einfaches Planetengetriebe hat ein Sonnenrad mit zS = 20 Zähnen und 3 Planetenräder mit je zP = 16 Zähnen. Wie viele Zähne besitzt das Hohlrad zH und ist der symmetrische Einbau von 3 Planeten möglich?',
+          options: [
+            'zH = 36 Zähne; Einbau nicht möglich',
+            'zH = 52 Zähne; ja, (20 + 52) / 3 = 24 ist ganzzahlig',
+            'zH = 56 Zähne; ja, 56 / 2 = 28'
+          ],
           correct: 1,
           explanation: 'Koaxialbedingung: zH = zS + 2 * zP = 20 + 2 * 16 = 52 Zähne. Einbaubedingung für p = 3 Planeten: (zS + zH) / p = (20 + 52) / 3 = 72 / 3 = 24 (ganzzahlig, daher ist der symmetrische Einbau bei 0°, 120° und 240° möglich).'
         },
         {
+          q: 'In unserem Getriebe (zS = 24, zH = 60, i0 = -2,50) ist der Steg festgebremst. Die Sonne wird mit nS = +2500 U/min angetrieben. Welche Drehzahl und Richtung hat das Hohlrad?',
+          options: [
+            'nH = +1000 U/min (gleichsinnig)',
+            'nH = -714 U/min (gegenläufig)',
+            'nH = -1000 U/min (gegenläufig, Rückwärtsgang)'
+          ],
           correct: 2,
           explanation: 'Bei festgebremstem Steg (nSteg = 0) gilt die Standübersetzung i0 = -zH / zS = -60 / 24 = -2,50. Daraus folgt nH = nS / i0 = 2500 / (-2,50) = -1000 U/min. Das Minus zeigt die Drehrichtungsumkehr im Rückwärtsgang.'
         },
         {
+          q: 'Im 1. Gang (Hohlrad festgebremst) steigt im realen Fahrzeug die Motordrehzahl beim Beschleunigen deutlich an, während die Fahrzeuggeschwindigkeit kaum zunimmt und das ATF-Öl verbrannt riecht. Welche Diagnose ist am wahrscheinlichsten?',
+          options: [
+            'Bremsband B1 / Lamellenbremse rutscht unter Last durch (Schlupf)',
+            'Doppelbelegung durch zwei gleichzeitig geschlossene Schaltelemente',
+            'Der Direktgang (1:1) ist dauerhaft eingelegt'
+          ],
           correct: 0,
           explanation: 'Ein verschlissenes oder mit zu geringem Systemdruck beaufschlagtes Bremsband B1 kann das Reaktionsmoment nicht mehr halten. Das Hohlrad rutscht entgegen der Antriebsrichtung mit (Schlupf), der Abtrieb verliert Leistung und die Reibwärme verbrennt das ATF-Öl. Hinweis: Im realen Fahrzeug dreht der Motor dabei hoch; die Simulation oben zeigt den Vergleich bei konstanter Eingangsdrehzahl.'
         }
       ];
 
-      var quizState = { answered: [null, null, null] };
-
-      function initQuiz() {
-        for (var i = 0; i < dom.quizCards.length; i++) {
-          (function (card, qIdx) {
-            var opts = card.querySelectorAll('.quiz-opt');
-            var fb = card.querySelector('.quiz-feedback');
-            for (var o = 0; o < opts.length; o++) {
-              opts[o].addEventListener('click', function () {
-                if (quizState.answered[qIdx] !== null) return;
-                var chosen = Number(this.getAttribute('data-choice'));
-                var q = QUIZ_DATA[qIdx];
-                quizState.answered[qIdx] = chosen;
-
-                for (var k = 0; k < opts.length; k++) {
-                  opts[k].setAttribute('aria-disabled', 'true');
-                  var ci = Number(opts[k].getAttribute('data-choice'));
-                  if (ci === q.correct) opts[k].classList.add('is-correct');
-                  else if (ci === chosen) opts[k].classList.add('is-wrong');
-                }
-                fb.classList.remove('hidden');
-                fb.textContent = (chosen === q.correct ? 'Korrekt! ' : 'Nicht ganz. ') + q.explanation;
-                updateQuizScore();
-              });
-            }
-          })(dom.quizCards[i], i);
-        }
-
-        dom.quizResetBtn.addEventListener('click', function () {
-          quizState.answered = [null, null, null];
-          for (var i = 0; i < dom.quizCards.length; i++) {
-            var opts = dom.quizCards[i].querySelectorAll('.quiz-opt');
-            for (var o = 0; o < opts.length; o++) {
-              opts[o].removeAttribute('aria-disabled');
-              opts[o].classList.remove('is-correct', 'is-wrong');
-            }
-            var fb = dom.quizCards[i].querySelector('.quiz-feedback');
-            fb.classList.add('hidden');
-            fb.textContent = '';
-          }
-          updateQuizScore();
-        });
-      }
-
-      function updateQuizScore() {
-        var done = 0;
-        var ok = 0;
-        for (var i = 0; i < QUIZ_DATA.length; i++) {
-          if (quizState.answered[i] !== null) {
-            done++;
-            if (quizState.answered[i] === QUIZ_DATA[i].correct) ok++;
-          }
-        }
-        dom.quizScoreBadge.textContent = done + ' / 3 beantwortet';
-        if (done === 0) {
-          dom.quizSummary.textContent = 'Noch keine Frage beantwortet.';
-        } else if (done < 3) {
-          dom.quizSummary.textContent = 'Zwischenstand: ' + ok + ' von ' + done + ' richtig.';
-        } else {
-          dom.quizSummary.textContent = 'Ergebnis: ' + ok + ' / 3 Prüfungsfragen richtig gelöst' + (ok === 3 ? ' - Top fit für die Klassenarbeit!' : ' - schaue dir die Begründungen oben noch einmal an.');
-        }
-      }
-
       /* =====================================================================
-       * 12. START
+       * 11. START (gemeinsame KfzViz-Komponenten verbinden)
        * ===================================================================== */
-      restoreTheme();
+      KfzViz.initTheme({
+        button: dom.themeToggleBtn,
+        onChange: function (theme) {
+          dom.themeToggleBtn.textContent = theme === 'dark' ? 'Hell' : 'Dunkel';
+        }
+      });
+
+      quizMode = KfzViz.initQuizMode({
+        button: document.getElementById('toggleLabelsBtn'),
+        target: document.getElementById('stageCard'),
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage beenden'
+      });
+
+      view = KfzViz.createViewport({
+        svg: dom.mainSvg,
+        viewportGroup: document.getElementById('viewport'),
+        stage: document.getElementById('svgStage'),
+        fullscreenTarget: document.getElementById('workspace'),
+        viewBox: { w: 980, h: 640 },
+        zoomReadout: document.getElementById('zoomReadout'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        zoomOutBtn: document.getElementById('zoomOutBtn'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+        focusButtons: document.querySelectorAll('[data-focus]'),
+        resolveFocus: resolveFocus
+      });
+
+      var hotspotParts = {};
+      Object.keys(PART_DETAILS).forEach(function (id) {
+        var part = PART_DETAILS[id];
+        hotspotParts[id] = { title: part.name + ' | ' + part.din, desc: part.desc };
+      });
+      hotspots = KfzViz.initHotspots({
+        root: dom.mainSvg,
+        infoTitleEl: document.getElementById('partInfoTitle'),
+        infoBodyEl: document.getElementById('partInfoBody'),
+        announcerEl: document.getElementById('partAnnouncer'),
+        parts: hotspotParts,
+        getLiveDetail: getLiveDetail
+      });
+
+      KfzViz.initQuiz({
+        container: document.getElementById('quizContainer'),
+        questions: QUIZ_DATA,
+        summaryEl: document.getElementById('quizSummary'),
+        resetBtn: document.getElementById('quizResetBtn')
+      });
+
       initGearGeometry();
       bindEvents();
-      initQuiz();
+      hotspots.selectPart('sun', false);
       renderRotors();
-      applyViewportTransform();
       renderUI();
-    })();
+    });
   </script>
 </body>
 </html>

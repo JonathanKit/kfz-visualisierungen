@@ -1,54 +1,43 @@
-# Kfz-Visualisierungen (Berufsschule Kfz-Mechatronik)
+# Kfz-Visualisierungen (Berufsschule)
 
-- **Live-Vorschau (GitHub Pages):** https://jonathankit.github.io/kfz-visualisierungen/
-- **Automatisches Deployment:** Bei jedem Push auf `main` prueft `.github/workflows/pages.yml` zuerst alle Dateien mit `node scripts/verify.mjs` und veroeffentlicht danach automatisch das Portal samt aller 5 Module.
+**Live-Seite:** https://jonathankit.github.io/kfz-visualisierungen/
 
-Eine Sammlung von **5 interaktiven, 100 % offline-faehigen Single-File-HTML-Visualisierungen** fuer den Kfz-Berufsschulunterricht. Jedes Modul laeuft ohne Installation, ohne Internetverbindung und ohne externe Abhaengigkeiten direkt per Doppelklick im Browser (PC, Beamer/Smartboard, Tablet, iPad, Moodle, USB-Stick).
+Interaktive Schnittbilder und Simulationen für den Kfz-Mechatronik-Unterricht - optimiert für Beamer, Tablet und Smartphone.
 
-## Enthaltene Module
+## Module
 
-| Nr. | Modul | Schwerpunkt / Lernfeld | Kernfunktionen |
-| --- | --- | --- | --- |
-| 01 | [01-lkw-betriebsbremsventil.html](visualisierungen/01-lkw-betriebsbremsventil.html) | Nfz / LF 10 / DIN ISO 6786 | Schnittbild mit Gummifeder, Wiegekolben, Doppelsitzventilen, Abschlussstellung (Zeitlupe), Ausfall Kreis 1 (Notbetaetigung) |
-| 02 | [02-abs-hydraulikblock.html](visualisierungen/02-abs-hydraulikblock.html) | Pkw & Nfz / LF 7 & LF 10 | EV (stromlos offen), AV (stromlos geschlossen), Speicher, Rueckfoerderpumpe, Live-Schlupfdiagramm, Fail-Safe |
-| 03 | [03-viertakt-ottomotor.html](visualisierungen/03-viertakt-ottomotor.html) | Motormechanik / LF 5 & LF 8 | Exakte Pleuelkinematik, 2:1-Nockenwellen, 720-Grad-Spirale, Ventilueberschneidung, Zahnriemen-Versatz |
-| 04 | [04-kuehlkreislauf-thermostat.html](visualisierungen/04-kuehlkreislauf-thermostat.html) | Thermomanagement / LF 5 & LF 6 | Wachsdehnstoff-Schnittbild, kleiner/grosser Kreislauf, Kurzschlussventil, Kuehlerluefter, Klemm-Stoerungen |
-| 05 | [05-planetengetriebe.html](visualisierungen/05-planetengetriebe.html) | Kraftuebertragung / LF 9 | Mathematisch generierte Zahnraeder (24/18/60), Willis-Gleichung, 6 Schaltzustaende, Drehzahlleiter, Blockade-Fehler |
+| Nr. | Modul | Thema |
+| --- | --- | --- |
+| 01 | [01-lkw-betriebsbremsventil.html](visualisierungen/01-lkw-betriebsbremsventil.html) | LKW Zweikreis-Betriebsbremsventil (DIN ISO 6786) |
+| 02 | [02-abs-hydraulikblock.html](visualisierungen/02-abs-hydraulikblock.html) | ABS-Hydraulikmodulator (3 Regelphasen & Schlupf) |
+| 03 | [03-viertakt-ottomotor.html](visualisierungen/03-viertakt-ottomotor.html) | 4-Takt-Ottomotor & 720°-Steuerzeitendiagramm |
+| 04 | [04-kuehlkreislauf-thermostat.html](visualisierungen/04-kuehlkreislauf-thermostat.html) | Wachsdehnstoff-Thermostat & Kühlkreislauf |
+| 05 | [05-planetengetriebe.html](visualisierungen/05-planetengetriebe.html) | Einfaches Planetengetriebe (Automatik & Hybrid) |
 
-## Didaktisches Konzept (in jedem Modul)
+## Hinweise für Lehrkräfte & Offline-Nutzung
 
-- **Light Mode als Standard** (hoher Kontrast fuer helle Klassenraeume und Beamer) + **Dark Mode Toggle**.
-- **Zoom & Pan + Fokus-Hotspots**: Per Mausrad, Touch-Drag oder Buttons tief in Ventilsitze, Zaehne und Diagramme hineinzoomen.
-- **Klickbare Bauteil-Hotspots**: Direkt im Schnittbild auf ein Bauteil klicken/tippen, um DIN-Bezeichnung, Funktion und Live-Zustand zu sehen.
-- **Abfrage-Modus fuer Lehrkraefte**: Ein Klick auf `Beschriftung ausblenden` versteckt alle Callout-Texte im SVG.
-- **Werkstatt-Fehlersimulation**: Typische Pruefungsfehler zuschalten und sofort die physikalische Auswirkung beobachten.
-- **Aufklappfelder (Progressive Disclosure)**: Mindestens 5 standardmaessig eingeklappte `<details>`-Bereiche fuer Aufbau, Phasen, Pruefwerte/Formeln, Diagnose und einen interaktiven **Selbstcheck (3 Pruefungsfragen)**.
+- **Sofort im Unterricht starten:** Oben rechts `Abfrage-Modus` schaltet alle SVG-Beschriftungen aus. `Vollbild` hält Bühne und Steuerung gemeinsam bedienbar.
+- **Direkt zeigen & prüfen:** Der große Start-/Play-Button führt typische Vorgänge animiert vor; per Fokus-Zoom, Mausrad (`Strg` + Rad) oder 2-Finger-Pinch lassen sich Details (Ventilsitze, Zahneingriff) vergrößern.
+- **Fehler & Selbstcheck:** Jedes Modul bietet realistische Störungen (z. B. Kreisausfall, hängendes AV, Zahnriemenversatz, klemmendes Thermostat, Getriebeblockade) sowie eingeklappte Aufklappfelder inkl. 3-Fragen-Selbstcheck.
+- **Offline nutzen:** Repository als ZIP herunterladen, entpacken und `index.html` öffnen. Die Ordner `shared/` und `visualisierungen/` gehören zusammen - es wird kein Internet, kein CDN und kein Build-Step benötigt.
 
-## Einsatz im Unterricht
+## Struktur & Prüfung
 
-1. **Komplettes Portal**: `index.html` oeffnen (mit Themenfilter fuer Bremsanlage, Motor, Kraftuebertragung).
-2. **Einzelweitergabe**: Beliebige Datei aus `visualisierungen/` einzeln kopieren und an Schueler verteilen - alle Zurueck-Links und Funktionen bleiben erhalten, die Grafik arbeitet vollstaendig autark.
-
-## Projektstruktur
-
-- `index.html` - Uebersichtsportal
-- `visualisierungen/` - 5 autarke Single-File-HTML-Visualisierungen
-- `docs/VISUAL-SKILL.md` - Verbindlicher Design-, Didaktik- und SVG-Leitfaden fuer weitere Module
-- `docs/REFERENZEN.md` - Gesammelte Open-Source- und OER-Vorbilder aus der Online-Recherche
-- `scripts/verify.mjs` - Automatischer Qualitaets- und Offline-Pruefer (Node.js ohne Dependencies)
-
-## Qualitaetspruefung ausfuehren
+```text
+index.html                  Portal (ohne Lehrer-/Meta-Texte)
+shared/                     Gemeinsames CSS und JS (KfzViz.*)
+visualisierungen/           5 interaktive Module
+docs/VISION.md              Vision, Architektur & Quellen
+scripts/verify.mjs          Qualitäts-, Link- und Offline-Prüfung
+.github/workflows/pages.yml Prüft und veröffentlicht auf GitHub Pages
+```
 
 ```bash
 node scripts/verify.mjs
 ```
 
-Prueft unter anderem: 100 % Offline-Autarkie, JS-Syntax, SVG-Bounds und Textueberlappungen, Pflicht-Komponenten, Links sowie Bindestrich-Konsistenz.
+Vision, Architektur-Details und konzeptionelle Quellen stehen in [docs/VISION.md](docs/VISION.md).
 
-## Optional: Weiteres Review mit Claude Opus 5.6
+## Lizenz
 
-Mit installiertem und angemeldetem `claude` CLI kann jederzeit ein zusaetzliches Fach-Review angefordert werden:
-
-```bash
-claude -p --model claude-opus-5-6 --no-session-persistence --permission-mode dontAsk --tools Read --allowedTools Read --add-dir . "Pruefe die HTML-Visualisierungen unter visualisierungen/ auf Kfz-fachliche Fehler, SVG-Ueberlappungen und Verbesserungen fuer den Berufsschulunterricht."
-```
+MIT-Lizenz (siehe [LICENSE](LICENSE)). Eigenständige Erstellung ohne Fremdassets; technische Bezeichnungen orientieren sich an DIN ISO 6786, DIN ISO 1219 und DIN 867.

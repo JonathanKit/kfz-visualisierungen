@@ -1,457 +1,18 @@
 <!DOCTYPE html>
-<html lang="de" data-theme="light">
+<html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ABS-Hydraulikmodulator (3 Regelphasen) - Kfz-Visualisierung</title>
+  <link rel="stylesheet" href="../shared/base.css">
   <style>
-    :root {
-      --bg: #f5f7fa;
-      --surface: #ffffff;
-      --surface-alt: #eef2f6;
-      --grid: #e3e9f0;
-      --text: #141c24;
-      --text-muted: #4b5c6e;
-      --border: #d5dde6;
-      --accent: #0f4c81;
-      --accent-soft: #e0ecf7;
-
-      /* Einheitliche DIN-nahe Fachfarben */
-      --fluid-high: #d94826;   /* Bremsdruck (Deckkraft = Druckhoehe) */
-      --fluid-work: #d97706;   /* Steuerdruck / Bestromt 12 V */
-      --fluid-work-text: #b45309; /* Textvariante >= 4,5:1 Kontrast */
-      --signal-on: #eab308;    /* Elektrisch bestromt (Spule 12 V / gelbe ABS-Leuchte) */
-      --fluid-low: #0284c7;    /* Niederdruck / Ruecklauf / Signal */
-      --fluid-vent: #64748b;   /* Drucklos / Entlueftung / Grundstellung */
-      --status-ok: #15803d;    /* OK / Optimalbereich 10-20 % */
-      --status-err: #b91c1c;   /* Stoerung / Blockieren / Defekt */
-
-      /* Werkstofffarben */
-      --metal-body: #94a3b8;
-      --metal-hatch: #64748b;
-      --metal-moving: #cbd5e1;
-      --metal-stroke: #334155;
-      --cavity: #f8fafc;
-
-      --shadow-sm: 0 1px 3px rgba(15, 23, 32, 0.06), 0 1px 2px rgba(15, 23, 32, 0.04);
-      --shadow-md: 0 4px 14px rgba(15, 23, 32, 0.08);
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --radius: 10px;
+    /* Modulspezifische SVG-, Kontrast- und Sonderregeln (Basis-Tokens aus ../shared/base.css) */
+    .svg-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    [data-theme="dark"] {
-      --bg: #0f1720;
-      --surface: #172230;
-      --surface-alt: #1f2e40;
-      --grid: #223244;
-      --text: #eef3f8;
-      --text-muted: #9db0c4;
-      --border: #2a394a;
-      --accent: #60a5fa;
-      --accent-soft: #1b314a;
-      --fluid-work-text: #fbbf24;
-
-      --metal-body: #475569;
-      --metal-hatch: #94a3b8;
-      --metal-moving: #cbd5e1;
-      --metal-stroke: #e2e8f0;
-      --cavity: #0b121a;
-
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.36);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-sans);
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .app-shell {
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 12px 16px 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Kopfzeile */
-    .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 16px;
-    }
-
-    .topbar-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-      min-width: 0;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 36px;
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      background: var(--surface-alt);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.875rem;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .back-link:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .title-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 6px 12px;
-      min-width: 0;
-    }
-
-    .title-wrap h1 {
-      margin: 0;
-      font-size: clamp(1.08rem, 2vw, 1.35rem);
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-    }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Buttons & Inputs */
-    button, .btn {
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text);
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 11px;
-      min-height: 36px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
-    }
-
-    button:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    button:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    button:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    button:disabled:hover {
-      border-color: var(--border);
-      background: var(--surface-alt);
-    }
-
-    button.is-active, button[aria-pressed="true"]:not(.btn-play-toggle) {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-
-    [data-theme="dark"] button.is-active,
-    [data-theme="dark"] button[aria-pressed="true"]:not(.btn-play-toggle) {
-      color: #0b121a;
-    }
-
-    button.btn-play-toggle {
-      background: var(--surface-alt);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    button.btn-play-toggle.is-paused {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-
-    [data-theme="dark"] button.btn-play-toggle.is-paused {
-      color: #0b121a;
-    }
-
-    .phase-disabled-hint {
-      display: none;
-      margin: 0;
-      padding: 6px 9px;
-      border-radius: 6px;
-      background: color-mix(in srgb, var(--signal-on) 18%, var(--surface));
-      border: 1px solid color-mix(in srgb, var(--fluid-work) 45%, transparent);
-      color: var(--text);
-      font-size: 0.78rem;
-      line-height: 1.3;
-    }
-
-    .phase-disabled-hint.is-visible {
-      display: block;
-    }
-
-    button.btn-danger-active {
-      background: var(--status-err);
-      color: #ffffff;
-      border-color: var(--status-err);
-    }
-
-    button:focus-visible,
-    .back-link:focus-visible,
-    input[type="range"]:focus-visible,
-    summary:focus-visible,
-    [data-part]:focus-visible {
-      outline: 2.5px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    /* Hauptbereich 2 Spalten ab 1024px */
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
-    @media (min-width: 1024px) {
-      .workspace {
-        grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    /* Linke Buehne */
-    .stage-card {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .stage-card.is-fullscreen,
-    .stage-card:fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      border-radius: 0;
-      border: none;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-    }
-
-    .stage-card.is-fullscreen .svg-wrap,
-    .stage-card:fullscreen .svg-wrap {
-      flex: 1 1 auto;
-      height: 0;
-      min-height: 0;
-      aspect-ratio: auto;
-    }
-
-    .stage-card.is-fullscreen .legend-bar,
-    .stage-card:fullscreen .legend-bar {
-      padding: 5px 12px;
-      font-size: 0.74rem;
-    }
-
-    .stage-card.is-fullscreen .part-info-bar,
-    .stage-card:fullscreen .part-info-bar {
-      min-height: 44px;
-      padding: 6px 12px;
-    }
-
-    .fs-quick-controls {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 12px;
-      padding: 6px 10px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .stage-card.is-fullscreen .fs-quick-controls,
-    .stage-card:fullscreen .fs-quick-controls {
-      display: flex;
-    }
-
-    .fs-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .fs-group button {
-      min-height: 36px;
-      padding: 4px 8px;
-      font-size: 0.78rem;
-      background: var(--surface);
-    }
-
-    .fs-slider-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .fs-slider-wrap input[type="range"] {
-      width: 130px;
-      height: 28px;
-    }
-
-    .fs-select {
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 600;
-      min-height: 36px;
-      padding: 4px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-    }
-
-    @media (max-height: 540px) {
-      .stage-card.is-fullscreen .legend-bar,
-      .stage-card:fullscreen .legend-bar {
-        display: none;
-      }
-    }
-
-    .stage-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .toolbar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .toolbar-group button {
-      min-height: 36px;
-      padding: 4px 9px;
-      font-size: 0.8rem;
-      background: var(--surface);
-    }
-
-    .toolbar-group button.is-active {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    [data-theme="dark"] .toolbar-group button.is-active {
-      color: #0b121a;
-    }
-
-    .zoom-readout {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      min-width: 44px;
-      text-align: center;
-    }
-
-    .svg-wrap {
-      position: relative;
-      background: var(--cavity);
-      width: 100%;
-      aspect-ratio: 980 / 640;
-      overflow: hidden;
-      touch-action: none;
-      user-select: none;
-      cursor: grab;
-    }
-
-    .svg-wrap.is-dragging {
-      cursor: grabbing;
-    }
-
-    .svg-wrap svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Abfrage-Modus */
-    .hide-labels .svg-label {
-      opacity: 0;
-      transition: opacity 0.2s ease;
+    .svg-sans {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     .svg-label {
@@ -459,9 +20,26 @@
       pointer-events: none;
     }
 
-    /* SVG-Interaktion */
-    [data-part] {
-      cursor: pointer;
+    /* Hoher Kontrast fuer SVG-Statusbadges in Hell- und Dunkelmodus */
+    .svg-on-status {
+      fill: #ffffff;
+    }
+
+    [data-theme="dark"] .svg-on-status {
+      fill: #0b121a;
+    }
+
+    .svg-on-signal {
+      fill: #111827;
+    }
+
+    /* Bauteil-Hotspot Trefferflaechen */
+    .part-hit {
+      fill: var(--accent);
+      fill-opacity: 0;
+      stroke: transparent;
+      stroke-width: 2px;
+      transition: fill-opacity 0.15s ease, stroke 0.15s ease;
     }
 
     [data-part]:hover .part-hit,
@@ -483,147 +61,116 @@
       fill-opacity: 0.12;
     }
 
-    .part-hit {
-      fill: var(--accent);
-      fill-opacity: 0;
-      stroke: transparent;
-      stroke-width: 2px;
-      transition: fill-opacity 0.15s, stroke 0.15s;
-    }
-
-    /* Bauteil-Info-Leiste */
-    .part-info-bar {
-      padding: 10px 14px;
-      border-top: 1px solid var(--border);
+    /* Vollbild-Schnellsteuerungsleiste (nur im Vollbild der Buehne sichtbar) */
+    .stage-card.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: 0;
+      display: flex;
+      flex-direction: column;
       background: var(--surface);
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 4px 12px;
-      align-items: start;
-      min-height: 62px;
     }
 
-    .part-info-tag {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      text-transform: uppercase;
-      white-space: nowrap;
-      margin-top: 2px;
+    .stage-card.is-pseudo-fullscreen .svg-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      aspect-ratio: auto;
+      touch-action: none;
     }
 
-    .part-info-body {
-      min-width: 0;
-      font-size: 0.85rem;
+    .stage-card:fullscreen .legend,
+    .stage-card.is-pseudo-fullscreen .legend {
+      padding: 5px 12px;
+      font-size: 0.74rem;
     }
 
-    .part-info-head {
-      display: flex;
+    .stage-card:fullscreen .part-info,
+    .stage-card.is-pseudo-fullscreen .part-info {
+      min-height: 44px;
+      padding: 6px 12px;
+    }
+
+    .fs-quick-controls {
+      display: none;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: 4px 10px;
-    }
-
-    .part-info-name {
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .part-info-din {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .part-info-state {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--surface-alt);
-      color: var(--accent);
-    }
-
-    .part-info-desc {
-      margin: 2px 0 0;
-      color: var(--text-muted);
-      font-size: 0.82rem;
-    }
-
-    /* Legende */
-    .legend-bar {
-      padding: 8px 14px 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding: 6px 10px;
       border-top: 1px solid var(--border);
       background: var(--surface-alt);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      font-size: 0.77rem;
-      color: var(--text-muted);
     }
 
-    .legend-item {
+    .stage-card:fullscreen .fs-quick-controls,
+    .stage-card.is-pseudo-fullscreen .fs-quick-controls {
+      display: flex;
+    }
+
+    .fs-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fs-slider-wrap {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      white-space: nowrap;
+      font-size: 0.78rem;
+      font-weight: 600;
     }
 
-    .swatch {
-      width: 14px;
-      height: 8px;
-      border-radius: 2px;
-      flex-shrink: 0;
-      border: 1px solid rgba(0, 0, 0, 0.15);
+    .fs-slider-wrap input[type="range"] {
+      width: 130px;
+      min-height: 28px;
     }
 
-    .swatch-line {
+    .fs-select {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      min-height: 34px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    @media (max-height: 540px) {
+      .stage-card:fullscreen .legend,
+      .stage-card.is-pseudo-fullscreen .legend {
+        display: none;
+      }
+    }
+
+    /* Legenden-Sondersymbole */
+    .legend-swatch-pressure {
+      width: 22px;
+      background: linear-gradient(90deg, var(--fluid-high-fill), var(--fluid-high));
+    }
+
+    .legend-swatch-line {
       width: 18px;
       height: 0;
       border-top: 2.5px dashed var(--fluid-work);
       flex-shrink: 0;
     }
 
-    /* Rechtes Steuerungs-Panel */
-    .control-card {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .status-banner {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border-left: 4px solid var(--accent);
-      background: var(--accent-soft);
-      font-size: 0.86rem;
-    }
-
-    .status-banner.is-ok {
-      border-left-color: var(--status-ok);
-      background: color-mix(in srgb, var(--status-ok) 11%, var(--surface));
-    }
-
-    .status-banner.is-work {
-      border-left-color: var(--fluid-work);
-      background: color-mix(in srgb, var(--fluid-work) 12%, var(--surface));
-    }
-
-    .status-banner.is-err {
-      border-left-color: var(--status-err);
-      background: color-mix(in srgb, var(--status-err) 12%, var(--surface));
+    /* Rechtes Steuerpanel: modulspezifische Raster & Status-Layout */
+    /* Aktive Buttons bleiben auch bei Hover lesbar */
+    .btn.is-active:hover:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-contrast);
     }
 
     .status-title {
-      font-weight: 700;
-      font-size: 0.9rem;
-      margin-bottom: 2px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -631,25 +178,23 @@
     }
 
     .status-phase-pill {
-      font-family: var(--font-mono);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
       background: var(--surface);
       border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
     }
 
     .status-text {
-      color: var(--text-muted);
       margin: 0;
-      font-size: 0.82rem;
-    }
-
-    .panel-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.38;
     }
 
     .section-label {
@@ -658,81 +203,80 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
     }
 
     .phase-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .phase-grid button {
+    .phase-grid .btn {
       font-size: 0.8rem;
-      padding: 8px 8px;
-      text-align: center;
-      line-height: 1.25;
-      min-height: 44px;
+      padding: 7px 6px;
+      min-height: 40px;
+      line-height: 1.2;
     }
 
     .playback-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .slider-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
+    .btn-play-secondary.is-paused {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .phase-disabled-hint {
+      margin: 0;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--status-warn-soft);
+      border: 1px solid var(--fluid-work);
+      color: var(--text);
+      font-size: 0.78rem;
+      line-height: 1.3;
+    }
+
+    .phase-disabled-hint[hidden] {
+      display: none;
     }
 
     .slider-value {
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--fluid-high);
-    }
-
-    input[type="range"] {
-      width: 100%;
-      height: 36px;
-      margin: 0;
-      accent-color: var(--accent);
-      cursor: pointer;
+      color: var(--fluid-high-text);
     }
 
     .slider-ticks {
       display: flex;
       justify-content: space-between;
-      font-family: var(--font-mono);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.72rem;
       color: var(--text-muted);
-      margin-top: -6px;
+      margin-top: -4px;
     }
 
     .surface-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .surface-grid button {
-      font-size: 0.78rem;
+    .surface-grid .btn {
+      font-size: 0.79rem;
       padding: 6px 4px;
       flex-direction: column;
       gap: 1px;
-      min-height: 42px;
+      min-height: 44px;
       line-height: 1.15;
     }
 
     .surface-mu {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.71rem;
+      opacity: 0.88;
     }
 
     .fault-list {
@@ -741,7 +285,7 @@
       gap: 5px;
     }
 
-    .fault-list button {
+    .fault-list .btn {
       justify-content: flex-start;
       text-align: left;
       font-size: 0.81rem;
@@ -749,180 +293,28 @@
       min-height: 38px;
     }
 
-    .fault-alert {
-      display: none;
-      padding: 8px 10px;
-      border-radius: 7px;
-      background: color-mix(in srgb, var(--status-err) 11%, var(--surface));
-      border: 1px solid color-mix(in srgb, var(--status-err) 40%, transparent);
-      color: var(--status-err);
-      font-size: 0.8rem;
-      line-height: 1.35;
-    }
-
-    .fault-alert.is-visible {
-      display: block;
-    }
-
-    /* 6 Telemetrie-Kacheln */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
-    }
-
-    .metric-tile {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .metric-label {
-      font-size: 0.72rem;
+    /* Telemetrie-Farbzustaende */
+    .telemetry-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.71rem;
       color: var(--text-muted);
-      font-weight: 600;
+      margin-top: 1px;
     }
 
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-    }
+    .telemetry-value.is-ok { color: var(--status-ok); }
+    .telemetry-value.is-work { color: var(--fluid-work-text); }
+    .telemetry-value.is-high { color: var(--fluid-high-text); }
+    .telemetry-value.is-low { color: var(--fluid-low-text); }
+    .telemetry-value.is-err { color: var(--status-err); }
 
-    .metric-sub {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    .metric-val.is-ok { color: var(--status-ok); }
-    .metric-val.is-work { color: var(--fluid-work-text); }
-    .metric-val.is-high { color: var(--fluid-high); }
-    .metric-val.is-low { color: var(--fluid-low); }
-    .metric-val.is-err { color: var(--status-err); }
-
-    /* Aufklappfelder unten */
-    .details-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    details.detail-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    details.detail-panel > summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 13px 16px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      min-height: 46px;
-      background: var(--surface);
-      transition: background 0.15s;
-    }
-
-    details.detail-panel > summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.detail-panel > summary:hover {
-      background: var(--surface-alt);
-    }
-
-    details.detail-panel > summary::after {
-      content: "+";
-      font-family: var(--font-mono);
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    details.detail-panel[open] > summary {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    details.detail-panel[open] > summary::after {
-      content: "-";
-    }
-
-    .detail-body {
-      padding: 14px 16px 16px;
-      font-size: 0.89rem;
-      line-height: 1.55;
-      color: var(--text);
-    }
-
-    .detail-body p {
-      margin: 0 0 10px;
-    }
-
-    .detail-body ul {
-      margin: 0 0 10px;
-      padding-left: 20px;
-    }
-
-    .detail-body li {
-      margin-bottom: 5px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      margin: 6px 0 8px;
-    }
-
-    table.tech-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      min-width: 560px;
-    }
-
-    table.tech-table th,
-    table.tech-table td {
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      text-align: left;
-      vertical-align: middle;
-    }
-
-    table.tech-table th {
-      background: var(--surface-alt);
-      font-weight: 700;
-      color: var(--text);
-    }
-
+    /* Aufklappfelder: Zusatzklassen */
     .mono {
-      font-family: var(--font-mono);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.82rem;
     }
 
-    .formula-box {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 7px;
-      padding: 12px 14px;
-      margin: 8px 0 12px;
-      font-family: var(--font-mono);
-      font-size: 0.94rem;
+    table.tech-table {
+      min-width: 560px;
     }
 
     .two-col-info {
@@ -941,7 +333,7 @@
     .info-mini-card {
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       padding: 10px 12px;
     }
 
@@ -951,148 +343,55 @@
       color: var(--accent);
     }
 
-    /* Selbstcheck Quiz */
-    .quiz-header {
+    .quiz-actions {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
     }
 
-    .quiz-score {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 0.88rem;
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .quiz-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      background: var(--surface-alt);
-    }
-
-    .quiz-q {
-      font-weight: 700;
-      margin: 0 0 8px;
-      font-size: 0.9rem;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .quiz-opt {
-      justify-content: flex-start;
-      text-align: left;
-      background: var(--surface);
-      font-weight: 500;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-    }
-
-    .quiz-opt.is-correct {
-      background: color-mix(in srgb, var(--status-ok) 15%, var(--surface));
-      border-color: var(--status-ok);
-      color: var(--status-ok);
-      font-weight: 700;
-    }
-
-    .quiz-opt.is-wrong {
-      background: color-mix(in srgb, var(--status-err) 14%, var(--surface));
-      border-color: var(--status-err);
-      color: var(--status-err);
-    }
-
-    .quiz-feedback {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 0.83rem;
-      display: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
-    }
-
-    .quiz-feedback.is-visible {
-      display: block;
-    }
-
-    .quiz-feedback.is-ok {
-      border-left: 4px solid var(--status-ok);
-    }
-
-    .quiz-feedback.is-err {
-      border-left: 4px solid var(--status-err);
-    }
-
-    /* Kleine Anpassungen fuer Smartphone */
-    @media (max-width: 600px) {
-      .app-shell {
-        padding: 8px 10px 24px;
-      }
-      .part-info-bar {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 420px) {
       .phase-grid {
         grid-template-columns: 1fr;
-      }
-      .surface-grid {
-        grid-template-columns: repeat(3, 1fr);
       }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Kopfzeile -->
+  <div class="container">
+    <!-- Schlanke Kopfzeile -->
     <header class="topbar">
       <div class="topbar-left">
-        <a class="back-link" href="../index.html" aria-label="Zurück zu allen Visualisierungen">
-          &larr; Alle Visualisierungen
-        </a>
-        <div class="title-wrap">
-          <h1>ABS-Hydraulikmodulator (3 Regelphasen)</h1>
-          <span class="badge">Pkw &amp; Nfz / LF 7 &amp; LF 10</span>
-        </div>
+        <a class="back-link" href="../index.html">&larr; Alle</a>
+        <h1>ABS-Hydraulikmodulator</h1>
       </div>
       <div class="topbar-actions">
-        <button id="btnToggleLabels" type="button" aria-pressed="false">Beschriftung ausblenden</button>
-        <button id="btnTheme" type="button" aria-pressed="false">Dunkel</button>
-        <button id="btnReset" type="button">Zurücksetzen</button>
+        <button id="btnToggleLabels" type="button" class="btn" aria-pressed="false">Abfrage</button>
+        <button id="btnTheme" type="button" class="btn">Dunkel</button>
+        <button id="btnReset" type="button" class="btn">Reset</button>
       </div>
     </header>
 
     <!-- Hauptbereich: Links Schnittbild, Rechts Steuerung -->
     <main class="workspace">
-      <section class="card stage-card" id="stageCard" aria-label="Interaktives Schnittbild des ABS-Hydraulikmodulators">
+      <section class="stage-card" id="stageCard" aria-label="Interaktives Schnittbild des ABS-Hydraulikmodulators">
         <div class="stage-toolbar">
-          <div class="toolbar-group" role="group" aria-label="Fokus-Ansichten">
-            <button type="button" class="focus-btn is-active" data-focus="all">Gesamtansicht</button>
-            <button type="button" class="focus-btn" data-focus="valves">Fokus: EV &amp; AV</button>
-            <button type="button" class="focus-btn" data-focus="pump">Fokus: Speicher &amp; Pumpe</button>
-            <button type="button" class="focus-btn" data-focus="wheel">Fokus: Rad</button>
-            <button type="button" class="focus-btn" data-focus="chart">Fokus: Diagramm</button>
+          <div class="focus-group" role="group" aria-label="Fokus-Ansichten">
+            <button type="button" class="btn btn-sm focus-btn is-active" data-focus="all" aria-pressed="true">Gesamtansicht</button>
+            <button type="button" class="btn btn-sm focus-btn" data-focus="valves" aria-pressed="false">Fokus: EV &amp; AV</button>
+            <button type="button" class="btn btn-sm focus-btn" data-focus="pump" aria-pressed="false">Fokus: Speicher &amp; Pumpe</button>
+            <button type="button" class="btn btn-sm focus-btn" data-focus="wheel" aria-pressed="false">Fokus: Rad</button>
+            <button type="button" class="btn btn-sm focus-btn" data-focus="chart" aria-pressed="false">Fokus: Diagramm</button>
           </div>
-          <div class="toolbar-group" role="group" aria-label="Zoom-Steuerung">
-            <button type="button" id="btnZoomOut" aria-label="Herauszoomen">-</button>
+          <div class="zoom-group" role="group" aria-label="Zoom-Steuerung">
+            <button type="button" class="btn btn-sm" id="btnZoomOut" aria-label="Herauszoomen">-</button>
             <span class="zoom-readout" id="zoomReadout">100%</span>
-            <button type="button" id="btnZoomIn" aria-label="Hineinzoomen">+</button>
-            <button type="button" id="btnZoomReset">100%</button>
-            <button type="button" id="btnFullscreen" aria-pressed="false">Vollbild</button>
+            <button type="button" class="btn btn-sm" id="btnZoomIn" aria-label="Hineinzoomen">+</button>
+            <button type="button" class="btn btn-sm" id="btnZoomReset">100%</button>
+            <button type="button" class="btn btn-sm" id="btnFullscreen" aria-pressed="false">Vollbild</button>
           </div>
         </div>
 
-        <div class="svg-wrap" id="svgWrap">
+        <div class="svg-stage" id="svgWrap">
           <svg id="absSvg" viewBox="0 0 980 640" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Interaktives Schnittbild und Schaltplan eines ABS-Hydraulikmodulators mit Tandem-Hauptbremszylinder, Einlassventil, Auslassventil, Niederdruckspeicher, Rückförderpumpe, Scheibenbremse, Raddrehzahlsensor, ABS-Steuergerät und synchronisiertem Live-Diagramm.">
             <defs>
               <!-- 45-Grad-Stahlschraffur fuer Schnittflaechen -->
@@ -1261,7 +560,7 @@
                   <path d="M 10 264 Q 3 279 10 294" fill="none" stroke="var(--fluid-work)" stroke-width="2.4" stroke-linecap="round" />
                   <path d="M 4 258 Q -5 279 4 300" fill="none" stroke="var(--fluid-work)" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
                   <rect x="10" y="298" width="84" height="20" rx="4" fill="var(--signal-on)" />
-                  <text x="52" y="312" text-anchor="middle" font-size="12" font-weight="700" fill="#141c24">PULSIERT!</text>
+                  <text class="svg-on-signal" x="52" y="312" text-anchor="middle" font-size="12" font-weight="700">PULSIERT!</text>
                 </g>
                 <text class="svg-label" x="48" y="332" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">Bremspedal</text>
               </g>
@@ -1304,9 +603,9 @@
               <g id="hbzReadoutCard">
                 <rect x="20" y="346" width="214" height="76" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
                 <text x="32" y="366" font-size="12" font-weight="700" fill="var(--text)">Vordruck p_HBZ:</text>
-                <text id="svgPhbzVal" x="222" y="366" text-anchor="end" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--fluid-high)">60 bar</text>
+                <text id="svgPhbzVal" class="svg-mono" x="222" y="366" text-anchor="end" font-size="13" font-weight="700" fill="var(--fluid-high-text)">60 bar</text>
                 <text x="32" y="388" font-size="12" fill="var(--text-muted)">Pedalgefühl:</text>
-                <text id="svgPedalFeel" x="222" y="388" text-anchor="end" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--status-ok)">Fest / Normal</text>
+                <text id="svgPedalFeel" class="svg-mono" x="222" y="388" text-anchor="end" font-size="12" font-weight="700" fill="var(--status-ok)">Fest / Normal</text>
                 <!-- Pedalweg-Balken -->
                 <rect x="32" y="399" width="190" height="10" rx="5" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1" />
                 <rect id="svgPedalBar" x="33" y="400" width="90" height="8" rx="4" fill="var(--fluid-high)" />
@@ -1367,7 +666,7 @@
                 <!-- Status-Badge & Beschriftung (im Abfrage-Modus komplett ausgeblendet!) -->
                 <g class="svg-label">
                   <rect id="evBadgeBg" x="418" y="214" width="78" height="18" rx="3" fill="var(--status-ok)" />
-                  <text id="evBadgeTxt" x="457" y="227" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="#ffffff">NO: OFFEN</text>
+                  <text id="evBadgeTxt" class="svg-mono svg-on-status" x="457" y="227" text-anchor="middle" font-size="12" font-weight="700">NO: OFFEN</text>
                   <text x="457" y="248" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">Einlassventil (EV)</text>
                   <text x="457" y="263" text-anchor="middle" font-size="12" fill="var(--text-muted)">stromlos offen (NO)</text>
                 </g>
@@ -1414,7 +713,7 @@
                 <!-- Status-Badge & Beschriftung (im Abfrage-Modus komplett ausgeblendet!) -->
                 <g class="svg-label">
                   <rect id="avBadgeBg" x="620" y="288" width="82" height="18" rx="3" fill="var(--fluid-vent)" />
-                  <text id="avBadgeTxt" x="661" y="301" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="#ffffff">NC: ZU</text>
+                  <text id="avBadgeTxt" class="svg-mono svg-on-status" x="661" y="301" text-anchor="middle" font-size="12" font-weight="700">NC: ZU</text>
                   <text x="663" y="336" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">Auslassventil (AV)</text>
                   <text x="663" y="352" text-anchor="middle" font-size="12" fill="var(--text-muted)">stromlos zu (NC)</text>
                 </g>
@@ -1473,7 +772,7 @@
                 </g>
                 <!-- Motor-Badge -->
                 <rect id="pumpBadgeBg" x="365" y="344" width="46" height="18" rx="3" fill="var(--fluid-vent)" />
-                <text id="pumpBadgeTxt" x="388" y="357" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="#ffffff">AUS</text>
+                <text id="pumpBadgeTxt" class="svg-mono svg-on-status" x="388" y="357" text-anchor="middle" font-size="12" font-weight="700">AUS</text>
                 <text class="svg-label" x="388" y="379" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">Rückförderpumpe</text>
                 <text class="svg-label" x="388" y="395" text-anchor="middle" font-size="12" fill="var(--text-muted)">(Exzenter / RFP)</text>
               </g>
@@ -1503,7 +802,7 @@
               <!-- Radbremsdruck-Pille sauber ueber Knoten C, ohne Leitung/Draht zu kreuzen -->
               <g id="pradPill">
                 <rect x="652" y="120" width="60" height="24" rx="5" fill="var(--surface)" stroke="var(--border)" stroke-width="1.3" />
-                <text id="svgPradVal" x="682" y="136" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--fluid-high)">60 bar</text>
+                <text id="svgPradVal" class="svg-mono" x="682" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fluid-high-text)">60 bar</text>
               </g>
 
               <!-- Scheibenbremse & Bremssattel (klickbar) -->
@@ -1549,7 +848,7 @@
                 <!-- Blockier-Warnhinweis (nur bei Schlupf > 40 %) -->
                 <g id="lockWarnGroup" opacity="0">
                   <rect x="812" y="182" width="104" height="28" rx="6" fill="var(--status-err)" stroke="#ffffff" stroke-width="2" filter="url(#glowWarn)" />
-                  <text x="864" y="200" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="#ffffff">BLOCKIERT!</text>
+                  <text class="svg-mono svg-on-status" x="864" y="200" text-anchor="middle" font-size="12" font-weight="700">BLOCKIERT!</text>
                 </g>
 
                 <text class="svg-label" x="864" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">Scheibenbremse</text>
@@ -1578,21 +877,21 @@
                 <g id="absLamp">
                   <circle id="absLampHalo" cx="891" cy="389" r="21" fill="var(--signal-on)" opacity="0" />
                   <circle id="absLampCircle" cx="891" cy="389" r="17" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.8" />
-                  <text id="absLampText" x="891" y="393" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-muted)">ABS</text>
+                  <text id="absLampText" class="svg-mono" x="891" y="393" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-muted)">ABS</text>
                 </g>
 
                 <!-- Separate rote Bremsenwarnleuchte (!) (nur bei Bremskreis-/Druckfehler!) -->
                 <g id="brakeLamp">
                   <circle id="brakeLampHalo" cx="933" cy="389" r="21" fill="var(--status-err)" opacity="0" />
                   <circle id="brakeLampCircle" cx="933" cy="389" r="17" fill="var(--surface-alt)" stroke="var(--metal-stroke)" stroke-width="1.8" />
-                  <text id="brakeLampText" x="933" y="393" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-muted)">(!)</text>
+                  <text id="brakeLampText" class="svg-mono" x="933" y="393" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-muted)">(!)</text>
                 </g>
 
                 <!-- Status & Rechtecksignal im ECU -->
                 <text x="752" y="376" font-size="12" fill="var(--text-muted)">Signal:</text>
-                <text id="ecuFreqVal" x="864" y="376" text-anchor="end" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--fluid-low)">533 Hz</text>
+                <text id="ecuFreqVal" class="svg-mono" x="864" y="376" text-anchor="end" font-size="12" font-weight="700" fill="var(--fluid-low-text)">533 Hz</text>
                 <polyline id="ecuWave" fill="none" stroke="var(--fluid-low)" stroke-width="1.8" points="752,395 764,395 764,383 776,383 776,395 788,395 788,383 800,383 800,395 812,395 812,383 824,383 824,395 836,395 836,383 848,383 848,395 864,395" />
-                <text id="ecuStatusMini" x="808" y="412" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--status-ok)">BEREIT</text>
+                <text id="ecuStatusMini" class="svg-mono" x="808" y="412" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-ok)">BEREIT</text>
               </g>
 
               <!-- ================= BEREICH D: SYNCHRONISIERTES LIVE-DIAGRAMM ================= -->
@@ -1637,17 +936,17 @@
                 </g>
 
                 <!-- Y-Achse links (km/h) -->
-                <g font-family="var(--font-mono)" font-size="12" fill="var(--text-muted)" text-anchor="end">
+                <g class="svg-mono" font-size="12" fill="var(--text-muted)" text-anchor="end">
                   <text x="72" y="486">100</text>
-                  <text x="72" y="514" font-family="var(--font-sans)" font-weight="600">km/h</text>
+                  <text class="svg-sans" x="72" y="514" font-weight="600">km/h</text>
                   <text x="72" y="543">50</text>
                   <text x="72" y="601">0</text>
                 </g>
 
                 <!-- Y-Achse rechts (bar) -->
-                <g font-family="var(--font-mono)" font-size="12" fill="var(--fluid-high)" text-anchor="start">
+                <g class="svg-mono" font-size="12" fill="var(--fluid-high-text)" text-anchor="start">
                   <text x="899" y="486">120</text>
-                  <text x="899" y="514" font-family="var(--font-sans)" font-weight="600">bar</text>
+                  <text class="svg-sans" x="899" y="514" font-weight="600">bar</text>
                   <text x="899" y="543">60</text>
                   <text x="899" y="601">0</text>
                 </g>
@@ -1662,11 +961,11 @@
         <!-- Kompakte Schnellsteuerung (nur im Vollbildmodus sichtbar!) -->
         <div class="fs-quick-controls" aria-label="Schnellsteuerung im Vollbildmodus">
           <div class="fs-group" role="group" aria-label="Regelphase wählen">
-            <button type="button" class="phase-btn is-active" data-mode="build">1. Aufbau</button>
-            <button type="button" class="phase-btn" data-mode="hold">2. Halten</button>
-            <button type="button" class="phase-btn" data-mode="release">3. Abbau</button>
-            <button type="button" class="phase-btn" data-mode="auto">Auto-ABS</button>
-            <button type="button" id="fsBtnPlayPause" class="btn-play-toggle">Pause</button>
+            <button type="button" class="btn btn-sm phase-btn is-active" data-mode="build">1. Aufbau</button>
+            <button type="button" class="btn btn-sm phase-btn" data-mode="hold">2. Halten</button>
+            <button type="button" class="btn btn-sm phase-btn" data-mode="release">3. Abbau</button>
+            <button type="button" class="btn btn-sm phase-btn" data-mode="auto">Auto-ABS</button>
+            <button type="button" id="fsBtnPlayPause" class="btn btn-sm btn-play-secondary">Pause</button>
           </div>
           <label class="fs-slider-wrap" for="fsPedalSlider">
             <span>Pedal:</span>
@@ -1674,7 +973,7 @@
             <span class="mono" id="fsPedalVal">60 bar</span>
           </label>
           <div class="fs-group">
-            <label for="fsFaultSelect" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Störung</label>
+            <label for="fsFaultSelect" class="sr-only">Störung</label>
             <select id="fsFaultSelect" class="fs-select" aria-label="Störung simulieren im Vollbildmodus">
               <option value="none">Normalbetrieb</option>
               <option value="ecu_power_loss">Stromausfall ABS</option>
@@ -1684,62 +983,58 @@
         </div>
 
         <!-- Bauteil-Info-Leiste direkt unter dem SVG -->
-        <div class="part-info-bar" id="partInfoBar" aria-live="polite">
-          <span class="part-info-tag" id="partInfoTag">Bauteil-Info</span>
-          <div class="part-info-body">
-            <div class="part-info-head">
-              <span class="part-info-name" id="partInfoName">Klicke ein Bauteil im Schnittbild an</span>
-              <span class="part-info-din" id="partInfoDin">(Tastatur: Tab + Enter)</span>
-              <span class="part-info-state" id="partInfoState">11 Hotspots</span>
-            </div>
-            <p class="part-info-desc" id="partInfoDesc">Name, DIN-Bezeichnung, Funktion und aktueller Live-Zustand werden hier direkt angezeigt.</p>
-          </div>
+        <div class="part-info" id="partInfoBar">
+          <span class="part-info-title" id="partInfoTitle">Bauteil auswählen</span>
+          <span class="part-info-body" id="partInfoBody">Klicke auf ein Bauteil im Schnittbild.</span>
+          <span class="sr-only" id="partInfoAnnouncer" aria-live="polite"></span>
         </div>
 
         <!-- Farblegende -->
-        <div class="legend-bar" aria-label="Farblegende">
-          <span class="legend-item"><span class="swatch" style="background: linear-gradient(90deg, rgba(217,72,38,0.18), #d94826)"></span>Bremsdruck (hell = niedrig, dunkel = hoch)</span>
-          <span class="legend-item"><span class="swatch" style="background: var(--signal-on)"></span>Bestromt 12 V / Gelbe ABS-Leuchte</span>
-          <span class="legend-item"><span class="swatch" style="background: var(--fluid-low)"></span>Niederdruckspeicher / Rücklauf / Signal</span>
-          <span class="legend-item"><span class="swatch" style="background: var(--fluid-vent)"></span>Drucklos / Grundstellung</span>
-          <span class="legend-item"><span class="swatch" style="background: var(--status-ok)"></span>Offen (NO) / Optimal 10-20 %</span>
-          <span class="legend-item"><span class="swatch" style="background: var(--status-err)"></span>Störung / Blockieren / Warnleuchte (!)</span>
-          <span class="legend-item"><span class="swatch-line"></span>Steuerleitung 12 V</span>
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch legend-swatch-pressure"></span>Bremsdruck (hell = niedrig, dunkel = hoch)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--signal-on)"></span>Bestromt 12 V / Gelbe ABS-Leuchte</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--fluid-low)"></span>Speicher / Rücklauf / Signal</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--fluid-vent-fill); border-color: var(--fluid-vent)"></span>Drucklos / Grundstellung</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--status-ok)"></span>Offen (NO) / Optimal 10-20 %</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--status-err)"></span>Störung / Blockieren / Warnleuchte (!)</span>
+          <span class="legend-item"><span class="legend-swatch-line"></span>Steuerleitung 12 V</span>
         </div>
       </section>
 
       <!-- Rechtes Steuerungs- & Telemetrie-Panel -->
-      <aside class="card control-card" aria-label="Steuerung und Live-Telemetrie">
-        <!-- Zustands-Banner -->
+      <aside class="control-card" aria-label="Steuerung und Live-Telemetrie">
+        <!-- Prominenter Play-Button ganz oben im Steuerpanel -->
+        <button type="button" id="btnAutoAbs" class="btn btn-play" aria-pressed="false">
+          <span class="play-icon" aria-hidden="true">&#9654;</span>
+          <span class="play-label">Auto-ABS starten</span>
+        </button>
+
+        <!-- Einzeiliger Zustand (Erklaerung eingeklappt unter der Telemetrie) -->
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">
           <div class="status-title">
             <span id="statusHeading">Druckaufbau (Normalbremsung)</span>
             <span class="status-phase-pill" id="statusPill">PHASE 1</span>
           </div>
-          <p class="status-text" id="statusText">EV stromlos offen, AV stromlos zu: Bremsdruck fließt ungehindert vom HBZ zur Scheibenbremse.</p>
         </div>
 
-        <!-- Phasen-Buttons -->
-        <div class="panel-section">
-          <div class="section-label"><span>ABS-Regelphase wählen</span></div>
+        <!-- Kompakte manuelle Regelphasen darunter -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <span class="section-label">Regelphase manuell</span>
+          </div>
           <div class="phase-grid" role="group" aria-label="ABS-Regelphasen">
-            <button type="button" class="phase-btn is-active" data-mode="build">1. Druckaufbau (Normal)</button>
-            <button type="button" class="phase-btn" data-mode="hold">2. Druckhalten</button>
-            <button type="button" class="phase-btn" data-mode="release">3. Druckabbau</button>
-            <button type="button" class="phase-btn" data-mode="auto">Auto-ABS-Regelzyklus</button>
+            <button type="button" class="btn phase-btn is-active" data-mode="build">1. Aufbau</button>
+            <button type="button" class="btn phase-btn" data-mode="hold">2. Halten</button>
+            <button type="button" class="btn phase-btn" data-mode="release">3. Abbau</button>
           </div>
-          <p class="phase-disabled-hint" id="phaseDisabledHint">Phasenwahl gesperrt: ABS-Steuergerät ohne Spannung (Fail-Safe: EV stromlos offen, AV stromlos zu).</p>
-          <div class="playback-row">
-            <button type="button" id="btnPlayPause" class="btn-play-toggle" aria-label="Simulation pausieren">Pause</button>
-            <button type="button" id="btnSlowMo" aria-pressed="false">Zeitlupe (0,25x)</button>
-          </div>
+          <p class="phase-disabled-hint" id="phaseDisabledHint" hidden>Phasenwahl gesperrt: Steuergerät ohne Spannung.</p>
         </div>
 
         <!-- Pedaldruck-Regler -->
-        <div class="panel-section">
-          <div class="slider-header">
+        <div class="control-group">
+          <div class="control-label-row">
             <label class="section-label" for="pedalSlider">Pedaldruck (p_HBZ)</label>
-            <span class="slider-value" id="pedalValDisplay">60 bar</span>
+            <span class="mono-value slider-value" id="pedalValDisplay">60 bar</span>
           </div>
           <input type="range" id="pedalSlider" min="0" max="120" step="1" value="60" aria-label="Pedaldruck in bar">
           <div class="slider-ticks">
@@ -1750,83 +1045,100 @@
           </div>
         </div>
 
-        <!-- Reibwert Strasse -->
-        <div class="panel-section">
-          <div class="section-label"><span>Reibwert Straße (&mu;)</span></div>
-          <div class="surface-grid" role="group" aria-label="Reibwert Straße">
-            <button type="button" class="surface-btn is-active" data-surface="dry">
-              <span>Trocken</span>
-              <span class="surface-mu">&mu; = 0,95</span>
-            </button>
-            <button type="button" class="surface-btn" data-surface="wet">
-              <span>Nass</span>
-              <span class="surface-mu">&mu; = 0,55</span>
-            </button>
-            <button type="button" class="surface-btn" data-surface="ice">
-              <span>Eis</span>
-              <span class="surface-mu">&mu; = 0,15</span>
-            </button>
-          </div>
-        </div>
+        <!-- Sekundaere Steuerung eingeklappt: Stoerung, Reibwert, Pause/Zeitlupe -->
+        <details class="control-details" id="controlDetails">
+          <summary><span id="controlDetailsLabel">Störung simulieren &amp; Optionen</span></summary>
+          <div class="control-details-body">
+            <div class="control-group">
+              <div class="fault-list" role="group" aria-label="Störung simulieren">
+                <button type="button" class="btn btn-fault fault-btn is-active" data-fault="none" aria-pressed="true">Normalbetrieb</button>
+                <button type="button" class="btn btn-fault fault-btn" data-fault="ecu_power_loss" aria-pressed="false">Stromausfall ABS-Steuergerät (Fail-Safe)</button>
+                <button type="button" class="btn btn-fault fault-btn" data-fault="av_stuck_open" aria-pressed="false">Auslassventil hängt offen</button>
+              </div>
+              <div class="fault-note" id="faultAlert" role="alert" hidden></div>
+            </div>
 
-        <!-- Fehlersimulation -->
-        <div class="panel-section">
-          <div class="section-label"><span>Werkstatt-Störung simulieren</span></div>
-          <div class="fault-list" role="group" aria-label="Fehlersimulation">
-            <button type="button" class="fault-btn is-active" data-fault="none">Normalbetrieb (kein Fehler)</button>
-            <button type="button" class="fault-btn" data-fault="ecu_power_loss">Stromausfall ABS-Steuergerät (Fail-Safe)</button>
-            <button type="button" class="fault-btn" data-fault="av_stuck_open">Auslassventil hängt offen</button>
+            <div class="control-group">
+              <span class="section-label">Reibwert Straße (&mu;)</span>
+              <div class="surface-grid" role="group" aria-label="Reibwert Straße">
+                <button type="button" class="btn surface-btn is-active" data-surface="dry" aria-pressed="true">
+                  <span>Trocken</span>
+                  <span class="surface-mu">&mu; = 0,95</span>
+                </button>
+                <button type="button" class="btn surface-btn" data-surface="wet" aria-pressed="false">
+                  <span>Nass</span>
+                  <span class="surface-mu">&mu; = 0,55</span>
+                </button>
+                <button type="button" class="btn surface-btn" data-surface="ice" aria-pressed="false">
+                  <span>Eis</span>
+                  <span class="surface-mu">&mu; = 0,15</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="playback-row">
+                <button type="button" id="btnPlayPause" class="btn btn-sm btn-play-secondary" aria-label="Simulation pausieren">Pause</button>
+                <button type="button" id="btnSlowMo" class="btn btn-sm" aria-pressed="false">Zeitlupe (0,25x)</button>
+              </div>
+            </div>
           </div>
-          <div class="fault-alert" id="faultAlert" role="alert"></div>
-        </div>
+        </details>
 
         <!-- 6 Monospace-Telemetrie-Kacheln -->
-        <div class="panel-section">
-          <div class="section-label"><span>Live-Telemetrie</span></div>
+        <div class="control-group">
+          <span class="section-label">Live-Telemetrie</span>
           <div class="telemetry-grid">
-            <div class="metric-tile">
-              <span class="metric-label">Einlassventil EV</span>
-              <span class="metric-val is-ok" id="telEv">OFFEN (NO)</span>
-              <span class="metric-sub" id="telEvSub">0 V stromlos</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Einlassventil EV</div>
+              <div class="telemetry-value is-ok" id="telEv">OFFEN (NO)</div>
+              <div class="telemetry-sub" id="telEvSub">0 V stromlos</div>
             </div>
-            <div class="metric-tile">
-              <span class="metric-label">Auslassventil AV</span>
-              <span class="metric-val" id="telAv">ZU (NC)</span>
-              <span class="metric-sub" id="telAvSub">0 V stromlos</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Auslassventil AV</div>
+              <div class="telemetry-value" id="telAv">ZU (NC)</div>
+              <div class="telemetry-sub" id="telAvSub">0 V stromlos</div>
             </div>
-            <div class="metric-tile">
-              <span class="metric-label">Rückförderpumpe</span>
-              <span class="metric-val" id="telPump">AUS</span>
-              <span class="metric-sub" id="telPumpSub">Speicher leer</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Rückförderpumpe</div>
+              <div class="telemetry-value" id="telPump">AUS</div>
+              <div class="telemetry-sub" id="telPumpSub">Speicher leer</div>
             </div>
-            <div class="metric-tile">
-              <span class="metric-label">Radbremsdruck</span>
-              <span class="metric-val is-high" id="telPrad">60 bar</span>
-              <span class="metric-sub" id="telPradSub">HBZ: 60 bar</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Radbremsdruck</div>
+              <div class="telemetry-value is-high" id="telPrad">60 bar</div>
+              <div class="telemetry-sub" id="telPradSub">HBZ: 60 bar</div>
             </div>
-            <div class="metric-tile">
-              <span class="metric-label">Radschlupf</span>
-              <span class="metric-val is-ok" id="telSlip">8 %</span>
-              <span class="metric-sub" id="telSlipSub">v_R 74 / v_F 80 km/h</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Radschlupf</div>
+              <div class="telemetry-value is-ok" id="telSlip">8 %</div>
+              <div class="telemetry-sub" id="telSlipSub">v_R 74 / v_F 80 km/h</div>
             </div>
-            <div class="metric-tile">
-              <span class="metric-label">Speicherfüllung</span>
-              <span class="metric-val is-low" id="telAcc">0 %</span>
-              <span class="metric-sub" id="telAccSub">Kolben oben</span>
+            <div class="telemetry-tile">
+              <div class="telemetry-label">Speicherfüllung</div>
+              <div class="telemetry-value is-low" id="telAcc">0 %</div>
+              <div class="telemetry-sub" id="telAccSub">Kolben oben</div>
             </div>
           </div>
         </div>
+
+        <details class="control-details">
+          <summary>Was passiert gerade?</summary>
+          <div class="control-details-body">
+            <p class="status-text" id="statusText">EV offen (NO), AV zu (NC): Bremsdruck fließt vom HBZ zum Rad.</p>
+          </div>
+        </details>
       </aside>
     </main>
 
     <!-- Unterer Bereich: 5 eingeklappte Aufklappfelder (Progressive Disclosure) -->
-    <section class="details-stack" aria-label="Vertiefendes Fachwissen und Selbstcheck">
+    <section class="details-section" aria-label="Vertiefendes Fachwissen und Selbstcheck">
       <!-- 1. Bauteile & DIN-ISO-1219-Schaltzeichen -->
       <details class="detail-panel">
         <summary>1. Bauteile &amp; DIN-ISO-1219-Schaltzeichen</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <p>Jeder geregelte Bremskanal im Hydroaggregat (HCU) arbeitet mit identischen Ventiltypen. Im Pkw mit 4-Kanal-ABS ist dieser Aufbau viermal vorhanden (je Rad ein EV/AV-Paar, meist zwei Niederdruckspeicher und eine Doppel-Exzenterpumpe auf gemeinsamer Motorwelle).</p>
-          <div class="table-wrap">
+          <div class="table-scroll">
             <table class="tech-table">
               <thead>
                 <tr>
@@ -1890,7 +1202,7 @@
                 <tr>
                   <td><strong>Bypass-Rückschlagventil</strong></td>
                   <td>
-                    <svg width="76" height="26" viewBox="0 0 76 26" aria-label="Rückschlagventil">
+                    <svg width="76" height="26" viewBox="0 0 76 26" role="img" aria-label="Rückschlagventil">
                       <line x1="6" y1="13" x2="28" y2="13" stroke="currentColor" stroke-width="1.5" />
                       <line x1="44" y1="13" x2="70" y2="13" stroke="currentColor" stroke-width="1.5" />
                       <polyline points="28,6 37,13 28,20" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -1904,7 +1216,7 @@
                 <tr>
                   <td><strong>Niederdruckspeicher</strong></td>
                   <td>
-                    <svg width="76" height="28" viewBox="0 0 76 28" aria-label="Federspeicher">
+                    <svg width="76" height="28" viewBox="0 0 76 28" role="img" aria-label="Federspeicher">
                       <rect x="26" y="4" width="24" height="20" rx="10" fill="none" stroke="currentColor" stroke-width="1.5" />
                       <line x1="27" y1="14" x2="49" y2="14" stroke="currentColor" stroke-width="1.5" />
                       <polyline points="38,14 33,17 43,20 38,23" fill="none" stroke="currentColor" stroke-width="1.3" />
@@ -1917,7 +1229,7 @@
                 <tr>
                   <td><strong>Rückförderpumpe (RFP)</strong></td>
                   <td>
-                    <svg width="76" height="28" viewBox="0 0 76 28" aria-label="Hydraulikpumpe mit Motor">
+                    <svg width="76" height="28" viewBox="0 0 76 28" role="img" aria-label="Hydraulikpumpe mit Motor">
                       <circle cx="28" cy="14" r="10" fill="none" stroke="currentColor" stroke-width="1.5" />
                       <polygon points="34,14 27,9 27,19" fill="currentColor" />
                       <line x1="38" y1="14" x2="48" y2="14" stroke="currentColor" stroke-width="1.5" />
@@ -1938,9 +1250,9 @@
       <!-- 2. Die 3 ABS-Regelphasen (Merk-Tabelle) -->
       <details class="detail-panel">
         <summary>2. Die 3 ABS-Regelphasen (Merk-Tabelle EV / AV / RFP)</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <p>Ein klassischer ABS-Regelzyklus durchläuft pro Sekunde etwa <strong>5 bis 15 Regelspiele</strong>. Die Tabelle zeigt den genauen elektrischen Schaltzustand und das Verhalten von Radbremsdruck und Bremspedal:</p>
-          <div class="table-wrap">
+          <div class="table-scroll">
             <table class="tech-table">
               <thead>
                 <tr>
@@ -1995,7 +1307,7 @@
       <!-- 3. Schlupf-Formel, Kraftschluss & Tabellenbuch-Wissen -->
       <details class="detail-panel">
         <summary>3. Schlupf-Formel, Kraftschluss &amp; Tabellenbuch-Wissen</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <div class="two-col-info">
             <div>
               <p>Der <strong>Bremsschlupf s</strong> beschreibt, wie stark sich ein abgebremstes Rad langsamer dreht als die tatsächliche Fahrzeuggeschwindigkeit über Grund (Referenzgeschwindigkeit v_F):</p>
@@ -2029,13 +1341,13 @@
                 <!-- Seitenfuehrungskraft-Kurve -->
                 <path d="M 46 44 Q 110 52 184 124 T 344 174" fill="none" stroke="var(--fluid-low)" stroke-width="2.2" stroke-dasharray="5 3" />
                 <!-- Achsentexte (alle >= 12px!) -->
-                <g font-family="var(--font-mono)" font-size="12" fill="var(--text-muted)">
+                <g class="svg-mono" font-size="12" fill="var(--text-muted)">
                   <text x="46" y="196" text-anchor="middle">0</text>
                   <text x="105.6" y="196" text-anchor="middle">20</text>
                   <text x="195" y="196" text-anchor="middle">50</text>
                   <text x="344" y="196" text-anchor="end">100 %</text>
-                  <text x="195" y="216" text-anchor="middle" font-family="var(--font-sans)">Bremsschlupf s</text>
-                  <text x="16" y="97" transform="rotate(-90 16 97)" text-anchor="middle" font-family="var(--font-sans)">Kraftschluss &mu;</text>
+                  <text class="svg-sans" x="195" y="216" text-anchor="middle">Bremsschlupf s</text>
+                  <text class="svg-sans" x="16" y="97" transform="rotate(-90 16 97)" text-anchor="middle">Kraftschluss &mu;</text>
                 </g>
                 <!-- Legende -->
                 <line x1="196" y1="30" x2="218" y2="30" stroke="var(--fluid-high)" stroke-width="2.4" />
@@ -2056,7 +1368,7 @@
       <!-- 4. Typische Stoerungen & Werkstatt-Diagnose -->
       <details class="detail-panel">
         <summary>4. Typische Störungen &amp; Werkstatt-Diagnose</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <ul>
             <li><strong>Defekter Raddrehzahlsensor / Impulsring:</strong> Häufigste ABS-Fehlerursache! Mögliche Fehler: unterbrochene Leitung, Korrosion, falscher Luftspalt, gebrochener oder durch Metallspäne verschmutzter Impulsring. Bei <em>aktiven Hall-Sensoren</em> zeigt das Oszilloskop ein rechteckiges Stromsignal (z. B. 7 mA / 14 mA), bei älteren passiven Induktivgebern eine drehzahlabhängige Sinus-Wechselspannung. Folge: Gelbe ABS-Warnleuchte leuchtet, ABS schaltet ab.</li>
             <li><strong>Luft im Hydroaggregat (schwammiges Pedal):</strong> Wurde der HBZ oder die HCU geöffnet oder leer gepumpt, verbleibt Luft in den Sekundärkanälen hinter den stromlos geschlossenen AV-Ventilen. Klassisches Pumpen allein genügt hier nicht! Es ist zwingend eine <strong>Entlüftungsroutine mit dem Diagnose-Tester</strong> durchzuführen, der die AV/EV-Ventile und die Rückförderpumpe gezielt antaktet.</li>
@@ -2066,64 +1378,41 @@
         </div>
       </details>
 
-      <!-- 5. Selbstcheck: 3 Pruefungsfragen -->
+      <!-- 5. Selbstcheck: 3 Pruefungsfragen (ueber shared/quiz.js aufgebaut) -->
       <details class="detail-panel" id="quizDetails">
         <summary>5. Selbstcheck: 3 Prüfungsfragen (Gesellenprüfung)</summary>
-        <div class="detail-body">
+        <div class="detail-content">
           <div class="quiz-header">
             <span>Teste dein Wissen direkt aus der Visualisierung:</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="quiz-score" id="quizScore">Punkte: 0 / 3</span>
-              <button type="button" id="btnQuizReset">Fragen zurücksetzen</button>
+            <div class="quiz-actions">
+              <span class="quiz-score" id="quizScore">0 / 3 beantwortet</span>
+              <button type="button" class="btn btn-sm" id="btnQuizReset">Fragen zurücksetzen</button>
             </div>
           </div>
-
-          <div class="quiz-card" data-question="0" data-correct="1">
-            <p class="quiz-q">1. Welche Grundstellung haben Einlass- (EV) und Auslassventil (AV) im stromlosen Zustand (Fail-Safe-Konzept)?</p>
-            <div class="quiz-options">
-              <button type="button" class="quiz-opt" data-idx="0">A) EV stromlos geschlossen (NC), AV stromlos offen (NO)</button>
-              <button type="button" class="quiz-opt" data-idx="1">B) EV stromlos offen (NO), AV stromlos geschlossen (NC)</button>
-              <button type="button" class="quiz-opt" data-idx="2">C) Beide Ventile sind stromlos geschlossen, um den Druck zu halten</button>
-            </div>
-            <div class="quiz-feedback" aria-live="polite"></div>
-          </div>
-
-          <div class="quiz-card" data-question="1" data-correct="2">
-            <p class="quiz-q">2. Welche Aufgabe erfüllt das parallel zum Einlassventil geschaltete Bypass-Rückschlagventil?</p>
-            <div class="quiz-options">
-              <button type="button" class="quiz-opt" data-idx="0">A) Es erhöht den Bremsdruck bei einer Notbremsung um den Faktor 2</button>
-              <button type="button" class="quiz-opt" data-idx="1">B) Es schützt den Niederdruckspeicher vor Unterdruck</button>
-              <button type="button" class="quiz-opt" data-idx="2">C) Es ermöglicht den schnellen Druckabbau zum HBZ beim Loslassen des Pedals, auch bei geschlossenem EV</button>
-            </div>
-            <div class="quiz-feedback" aria-live="polite"></div>
-          </div>
-
-          <div class="quiz-card" data-question="2" data-correct="0">
-            <p class="quiz-q">3. Ein Fahrzeug fährt v_F = 80 km/h, die Radumfangsgeschwindigkeit beträgt v_R = 68 km/h. Wie groß ist der Radschlupf s und in welchem Bereich liegt er?</p>
-            <div class="quiz-options">
-              <button type="button" class="quiz-opt" data-idx="0">A) s = 15 % - im optimalen Schlupfbereich (10-20 %)</button>
-              <button type="button" class="quiz-opt" data-idx="1">B) s = 12 % - bereits im gefährlichen Blockierbereich</button>
-              <button type="button" class="quiz-opt" data-idx="2">C) s = 17,6 % - das Rad beschleunigt stärker als das Fahrzeug</button>
-            </div>
-            <div class="quiz-feedback" aria-live="polite"></div>
-          </div>
+          <div id="quizContainer"></div>
         </div>
       </details>
     </section>
+
+    <!-- Schlanke Fusszeile -->
+    <footer class="page-footer">
+      <a href="https://github.com/JonathanKit/kfz-visualisierungen" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <details class="footer-details">
+        <summary>Quellen &amp; Lizenz</summary>
+        <p>Schaltzeichen nach DIN ISO 1219 (Hydroaggregat: 2/2-Wege-Sitzventile EV/AV, Rückschlagventile, Kolbenspeicher). Fachinhalte nach Berufsschul-Fachkunde Kfz-Mechatronik (Lernfelder 7 &amp; 10). Lizenz: MIT.</p>
+      </details>
+    </footer>
   </div>
 
+  <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/viewport.js"></script>
+  <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/quiz.js"></script>
   <script>
-    (function () {
+    window.addEventListener('DOMContentLoaded', function () {
       'use strict';
 
       // ---------------- KONSTANTEN & FACHDATEN ----------------
-      const STORAGE_THEME_KEY = 'kfz-viz-theme';
-      const MIN_SCALE = 0.75;
-      const MAX_SCALE = 3.5;
-      const VB_W = 980;
-      const VB_H = 640;
-      const DRAG_THRESHOLD = 5;
-
       const SURFACES = {
         dry: { name: 'Trocken', muPeak: 0.95, muLocked: 0.72, sOpt: 0.15 },
         wet: { name: 'Nass', muPeak: 0.55, muLocked: 0.38, sOpt: 0.15 },
@@ -2152,74 +1441,89 @@
 
       const PARTS_DATA = {
         pedal: {
-          name: 'Bremspedal & Druckstange',
-          din: 'Bedieneinrichtung',
+          title: 'Bremspedal & Druckstange (Bedieneinrichtung)',
           desc: 'Überträgt die Fußkraft über die Druckstange auf den Tandem-HBZ. Während einer aktiven Rückförderung (Speicher nicht leer!) pulsiert das Pedal spürbar gegen den Fuß.'
         },
         hbz: {
-          name: 'Tandem-Hauptbremszylinder (HBZ)',
-          din: '2-Kreis-Druckgeber',
+          title: 'Tandem-Hauptbremszylinder (HBZ) (2-Kreis-Druckgeber)',
           desc: 'Erzeugt mit Druckstangen- und Schwimmkolben zwei getrennte hydraulische Bremskreise. Nach kurzem Leerweg überfahren beide Primärmanschetten die Ausgleichsbohrungen, erst dann baut sich Druck auf.'
         },
         'bypass-rsv': {
-          name: 'Bypass-Rückschlagventil',
-          din: 'DIN ISO 1219 RSV',
+          title: 'Bypass-Rückschlagventil (DIN ISO 1219 RSV)',
           desc: 'Parallel zum EV eingebaut, öffnet ausschließlich in Richtung Rad -> HBZ. Sorgt beim Lösen des Pedals für sofortigen Druckabbau, selbst wenn das EV noch geschlossen ist.'
         },
         ev: {
-          name: 'Einlassventil (EV)',
-          din: '2/2-Wege-Sitz-Magnetventil (NO)',
+          title: 'Einlassventil (EV) (2/2-Wege-Sitz-Magnetventil, NO)',
           desc: 'Grundstellung stromlos offen (Fail-Safe!). Zulauf vom HBZ liegt unter der Sitzplatte, Ablauf zum Rad darüber: Bei 12 V dichtet der Kegel satt gegen den Sitz ab und sperrt den Druckanstieg.'
         },
         av: {
-          name: 'Auslassventil (AV)',
-          din: '2/2-Wege-Sitz-Magnetventil (NC)',
+          title: 'Auslassventil (AV) (2/2-Wege-Sitz-Magnetventil, NC)',
           desc: 'Grundstellung stromlos geschlossen (Fail-Safe!). Zulauf tritt seitlich in die obere Kammer ein; bei 12 V hebt der Kegel vom Sitz ab und lässt Flüssigkeit in den Niederdruckspeicher ab.'
         },
         accumulator: {
-          name: 'Niederdruckspeicher',
-          din: 'Federbelasteter Kolbenspeicher',
+          title: 'Niederdruckspeicher (Federbelasteter Kolbenspeicher)',
           desc: 'Nimmt beim schnellen Druckabbau die abgelassene Bremsflüssigkeit auf. Ist er am unteren Anschlag voll (100 %), kann kein weiteres Volumen aufgenommen werden.'
         },
         pump: {
-          name: 'Rückförderpumpe (RFP)',
-          din: 'Exzenterpumpe + RSV 1 / RSV 2',
+          title: 'Rückförderpumpe (RFP) (Exzenterpumpe + RSV 1 / RSV 2)',
           desc: 'Elektromotorisch angetriebene Exzenterpumpe. Fördert nur Medium, solange der Niederdruckspeicher gefüllt ist; bei leerem Speicher läuft ggf. nur der Motor ohne Flüssigkeitsstrom.'
         },
         damper: {
-          name: 'Dämpfungskammer mit Drossel',
-          din: 'Pulsationsdämpfer',
+          title: 'Dämpfungskammer mit Drossel (Pulsationsdämpfer)',
           desc: 'Glättet die Druckstöße der oszillierenden Exzenterpumpe, bevor die Bremsflüssigkeit zurück in die Hauptleitung zum HBZ gelangt.'
         },
         caliper: {
-          name: 'Scheibenbremse & Radbremszylinder',
-          din: 'Schwimmsattel / Reibungsbremse',
+          title: 'Scheibenbremse & Radbremszylinder (Schwimmsattel / Reibungsbremse)',
           desc: 'Überwindet das Lüftspiel schon bei wenigen bar (ca. 2-5 bar) und presst die Bremsbeläge an die Scheibe. Bei Schlupf > 40 % droht bzw. erfolgt das Blockieren.'
         },
         sensor: {
-          name: 'Aktiver Raddrehzahlsensor',
-          din: 'Hall-Sensor + Impulsring (z = 48)',
+          title: 'Aktiver Raddrehzahlsensor (Hall-Sensor + Impulsring, z = 48)',
           desc: 'Tastet den Impulsring berührungslos ab: f = (v_R / U) * z (U = 1,95 m, z = 48). Bei 74 km/h ergibt das ca. 506 Hz, bei blockiertem Rad 0 Hz!'
         },
         ecu: {
-          name: 'ABS-Steuergerät (ECU) & Warnleuchten',
-          din: 'Elektronische Regeleinheit',
+          title: 'ABS-Steuergerät (ECU) & Warnleuchten (Elektronische Regeleinheit)',
           desc: 'Regelt EV, AV und RFP. Bei Störung leuchtet die gelbe ABS-Warnleuchte (ABS, EBV und ESP fallen aus - Überbremsgefahr der Hinterachse!). Die rote Leuchte (!) warnt bei Bremskreis-/Druckfehler.'
         }
       };
 
-      const QUIZ_EXPLANATIONS = [
-        'Richtig! Im stromlosen Fail-Safe-Zustand bleibt das EV offen (NO) und das AV geschlossen (NC). Die hydraulische Betriebsbremse bleibt mechanisch erhalten; allerdings fallen ABS, EBV und ESP aus (Überbremsgefahr der Hinterachse!), und die gelbe ABS-Warnleuchte leuchtet.',
-        'Richtig! Lässt der Fahrer während eines ABS-Regeleingriffs das Pedal los (p_Rad > p_HBZ), öffnet das Bypass-RSV und baut den Radbremsdruck verzögerungsfrei Richtung HBZ ab.',
-        'Richtig! s = (80 - 68) / 80 * 100 % = 12 / 80 * 100 % = 15 %. Das liegt genau im optimalen Schlupfbereich von 10 bis 20 % (maximale Bremskraft bei voller Lenkbarkeit).'
+      const QUIZ_QUESTIONS = [
+        {
+          q: 'Welche Grundstellung haben Einlass- (EV) und Auslassventil (AV) im stromlosen Zustand (Fail-Safe-Konzept)?',
+          options: [
+            'A) EV stromlos geschlossen (NC), AV stromlos offen (NO)',
+            'B) EV stromlos offen (NO), AV stromlos geschlossen (NC)',
+            'C) Beide Ventile sind stromlos geschlossen, um den Druck zu halten'
+          ],
+          correct: 1,
+          explanation: 'Im stromlosen Fail-Safe-Zustand bleibt das EV offen (NO) und das AV geschlossen (NC). Die hydraulische Betriebsbremse bleibt mechanisch erhalten; allerdings fallen ABS, EBV und ESP aus (Überbremsgefahr der Hinterachse!), und die gelbe ABS-Warnleuchte leuchtet.'
+        },
+        {
+          q: 'Welche Aufgabe erfüllt das parallel zum Einlassventil geschaltete Bypass-Rückschlagventil?',
+          options: [
+            'A) Es erhöht den Bremsdruck bei einer Notbremsung um den Faktor 2',
+            'B) Es schützt den Niederdruckspeicher vor Unterdruck',
+            'C) Es ermöglicht den schnellen Druckabbau zum HBZ beim Loslassen des Pedals, auch bei geschlossenem EV'
+          ],
+          correct: 2,
+          explanation: 'Lässt der Fahrer während eines ABS-Regeleingriffs das Pedal los (p_Rad > p_HBZ), öffnet das Bypass-RSV und baut den Radbremsdruck verzögerungsfrei Richtung HBZ ab.'
+        },
+        {
+          q: 'Ein Fahrzeug fährt v_F = 80 km/h, die Radumfangsgeschwindigkeit beträgt v_R = 68 km/h. Wie groß ist der Radschlupf s und in welchem Bereich liegt er?',
+          options: [
+            'A) s = 15 % - im optimalen Schlupfbereich (10-20 %)',
+            'B) s = 12 % - bereits im gefährlichen Blockierbereich',
+            'C) s = 17,6 % - das Rad beschleunigt stärker als das Fahrzeug'
+          ],
+          correct: 0,
+          explanation: 's = (80 - 68) / 80 * 100 % = 12 / 80 * 100 % = 15 %. Das liegt genau im optimalen Schlupfbereich von 10 bis 20 % (maximale Bremskraft bei voller Lenkbarkeit).'
+        }
       ];
 
       // ---------------- DOM-REFERENZEN ----------------
-      const htmlEl = document.documentElement;
       const absSvg = document.getElementById('absSvg');
       const svgWrap = document.getElementById('svgWrap');
       const stageCard = document.getElementById('stageCard');
-      const viewport = document.getElementById('viewport');
+      const viewportGroup = document.getElementById('viewport');
       const zoomReadout = document.getElementById('zoomReadout');
 
       const btnToggleLabels = document.getElementById('btnToggleLabels');
@@ -2229,6 +1533,10 @@
       const btnZoomOut = document.getElementById('btnZoomOut');
       const btnZoomReset = document.getElementById('btnZoomReset');
       const btnFullscreen = document.getElementById('btnFullscreen');
+
+      const btnAutoAbs = document.getElementById('btnAutoAbs');
+      const btnAutoAbsIcon = btnAutoAbs.querySelector('.play-icon');
+      const btnAutoAbsLabel = btnAutoAbs.querySelector('.play-label');
       const btnPlayPause = document.getElementById('btnPlayPause');
       const fsBtnPlayPause = document.getElementById('fsBtnPlayPause');
       const btnSlowMo = document.getElementById('btnSlowMo');
@@ -2237,14 +1545,15 @@
       const fsPedalSlider = document.getElementById('fsPedalSlider');
       const fsPedalVal = document.getElementById('fsPedalVal');
       const fsFaultSelect = document.getElementById('fsFaultSelect');
+      const controlDetails = document.getElementById('controlDetails');
+      const controlDetailsLabel = document.getElementById('controlDetailsLabel');
       const faultAlert = document.getElementById('faultAlert');
       const phaseDisabledHint = document.getElementById('phaseDisabledHint');
 
-      const focusBtns = [...document.querySelectorAll('.focus-btn')];
-      const phaseBtns = [...document.querySelectorAll('.phase-btn')];
-      const surfaceBtns = [...document.querySelectorAll('.surface-btn')];
-      const faultBtns = [...document.querySelectorAll('.fault-btn')];
-      const partEls = [...document.querySelectorAll('[data-part]')];
+      const focusBtns = Array.from(document.querySelectorAll('.focus-btn'));
+      const phaseBtns = Array.from(document.querySelectorAll('.phase-btn'));
+      const surfaceBtns = Array.from(document.querySelectorAll('.surface-btn'));
+      const faultBtns = Array.from(document.querySelectorAll('.fault-btn'));
 
       // Telemetrie & Status
       const statusBanner = document.getElementById('statusBanner');
@@ -2264,13 +1573,6 @@
       const telSlipSub = document.getElementById('telSlipSub');
       const telAcc = document.getElementById('telAcc');
       const telAccSub = document.getElementById('telAccSub');
-
-      // Part-Info-Leiste
-      const partInfoTag = document.getElementById('partInfoTag');
-      const partInfoName = document.getElementById('partInfoName');
-      const partInfoDin = document.getElementById('partInfoDin');
-      const partInfoState = document.getElementById('partInfoState');
-      const partInfoDesc = document.getElementById('partInfoDesc');
 
       // SVG dynamische Elemente
       const el = {
@@ -2433,61 +1735,80 @@
         autoTimer: 0,
         sensorBlink: 0,
         chartAccum: 0,
-        selectedPart: null,
-        hideLabels: false,
         lastBannerKey: '',
         lastBannerTs: 0,
-        lastPartKey: '',
         lastPartLiveTs: 0,
         history: []
-      };
-
-      // Pan & Zoom State inkl. Multi-Touch Pinch-Zoom per pointerId
-      const activePointers = new Map();
-      const view = {
-        scale: 1,
-        tx: 0,
-        ty: 0,
-        animFrom: null,
-        animTo: null,
-        animT: 0,
-        dragging: false,
-        moved: false,
-        captureId: null,
-        startClientX: 0,
-        startClientY: 0,
-        startSvgX: 0,
-        startSvgY: 0,
-        startTx: 0,
-        startTy: 0,
-        pinchPrevDist: 0,
-        pinchPrevMidSvg: null
       };
 
       let rafId = null;
       let lastFrameTs = null;
 
-      // ---------------- THEME (try/catch fuer file://) ----------------
-      function applyTheme(theme) {
-        const t = theme === 'dark' ? 'dark' : 'light';
-        htmlEl.setAttribute('data-theme', t);
-        btnTheme.textContent = t === 'dark' ? 'Hell' : 'Dunkel';
-        btnTheme.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
-        try {
-          window.localStorage.setItem(STORAGE_THEME_KEY, t);
-        } catch (err) {
-          // file:// oder deaktivierter Speicher ignorieren
+      // ---------------- GEMEINSAME SHARED-MODULE ----------------
+      KfzViz.initTheme({
+        button: btnTheme,
+        onChange: function (theme) {
+          btnTheme.textContent = theme === 'dark' ? 'Hell' : 'Dunkel';
         }
+      });
+
+      const quizMode = KfzViz.initQuizMode({
+        button: btnToggleLabels,
+        target: document.documentElement,
+        className: 'hide-labels',
+        labelOff: 'Abfrage',
+        labelOn: 'Abfrage'
+      });
+
+      const viewport = KfzViz.createViewport({
+        svg: absSvg,
+        viewportGroup: viewportGroup,
+        stage: svgWrap,
+        fullscreenTarget: stageCard,
+        viewBox: { w: 980, h: 640 },
+        minScale: 0.75,
+        maxScale: 3.5,
+        zoomReadout: zoomReadout,
+        zoomInBtn: btnZoomIn,
+        zoomOutBtn: btnZoomOut,
+        resetBtn: btnZoomReset,
+        fullscreenBtn: btnFullscreen,
+        focusButtons: focusBtns,
+        focusMap: FOCUS_PRESETS
+      });
+
+      function getPartLiveDetail(partId) {
+        if (partId === 'ev') return state.evOpen ? 'OFFEN (NO)' : 'GESCHLOSSEN (12 V)';
+        if (partId === 'av') return state.fault === 'av_stuck_open' ? 'KLEMMT OFFEN!' : (state.avOpen ? 'OFFEN (12 V)' : 'ZU (NC)');
+        if (partId === 'pump') return state.pumpFlowing ? 'FÖRDERT (Fluid aktiv)' : (state.pumpMotorOn ? 'MOTOR AN (Speicher leer)' : 'AUS (Standby)');
+        if (partId === 'accumulator') return 'Füllung: ' + Math.round(state.storageFill * 100) + ' %';
+        if (partId === 'bypass-rsv') return state.bypassOpen ? 'OFFEN (Rückfluss!)' : 'GESCHLOSSEN';
+        if (partId === 'hbz') return 'p_HBZ: ' + Math.round(state.pedalPressure) + ' bar';
+        if (partId === 'pedal') return (state.fault === 'av_stuck_open' && state.storageFill > 0.06) ? 'Weich / langer Weg' : (state.pumpFlowing ? 'Pulsiert spürbar' : 'Normal / fest');
+        if (partId === 'caliper') return 'p_Rad: ' + Math.round(state.pRad) + ' bar | Schlupf ' + Math.round(state.slip * 100) + ' %';
+        if (partId === 'sensor') return 'Signal: ' + calcSensorFreq(state.vR) + ' Hz';
+        if (partId === 'ecu') return (state.fault === 'ecu_power_loss' || state.avFaultDetected) ? 'STÖRUNG - gelbe ABS-Leuchte AN' : 'OK - Warnleuchten AUS';
+        if (partId === 'damper') return state.pumpFlowing ? 'Dämpft Pumpenstöße' : 'Ruhezustand';
+        return '';
       }
 
-      try {
-        const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
-        if (saved === 'dark' || saved === 'light') {
-          applyTheme(saved);
-        }
-      } catch (err) {
-        // Fallback: Light Mode Standard
-      }
+      const hotspots = KfzViz.initHotspots({
+        root: absSvg,
+        infoTitleEl: document.getElementById('partInfoTitle'),
+        infoBodyEl: document.getElementById('partInfoBody'),
+        announcerEl: document.getElementById('partInfoAnnouncer'),
+        parts: PARTS_DATA,
+        defaultTitle: 'Bauteil auswählen',
+        defaultBody: 'Klicke auf ein Bauteil im Schnittbild.',
+        getLiveDetail: getPartLiveDetail
+      });
+
+      KfzViz.initQuiz({
+        container: document.getElementById('quizContainer'),
+        questions: QUIZ_QUESTIONS,
+        summaryEl: document.getElementById('quizScore'),
+        resetBtn: document.getElementById('btnQuizReset')
+      });
 
       // ---------------- HILFSFUNKTIONEN ----------------
       function clamp(v, lo, hi) {
@@ -2536,7 +1857,7 @@
       }
 
       function pressureTextColor(pBar) {
-        return pBar > 2 ? 'var(--fluid-high)' : 'var(--fluid-vent)';
+        return pBar > 2 ? 'var(--fluid-high-text)' : 'var(--fluid-vent-text)';
       }
 
       function springPoints(xStart, xEnd, yMid, amp, coils) {
@@ -2563,22 +1884,6 @@
         }
         pts.push(xMid.toFixed(1) + ',' + yBot.toFixed(1));
         return pts.join(' ');
-      }
-
-      function clientToSvg(clientX, clientY) {
-        const ctm = absSvg.getScreenCTM();
-        if (!ctm) {
-          const rect = absSvg.getBoundingClientRect();
-          return {
-            x: ((clientX - rect.left) / Math.max(1, rect.width)) * VB_W,
-            y: ((clientY - rect.top) / Math.max(1, rect.height)) * VB_H
-          };
-        }
-        const pt = absSvg.createSVGPoint();
-        pt.x = clientX;
-        pt.y = clientY;
-        const local = pt.matrixTransform(ctm.inverse());
-        return { x: local.x, y: local.y };
       }
 
       // ---------------- PHYSIK-SCHRITT ----------------
@@ -3047,7 +2352,8 @@
         el.evCoilR.setAttribute('fill', state.evCoil ? 'var(--signal-on)' : 'var(--surface-alt)');
         el.evCone.setAttribute('fill', state.evOpen ? 'var(--status-ok)' : 'var(--signal-on)');
         el.evBadgeBg.setAttribute('fill', state.evOpen ? 'var(--status-ok)' : 'var(--signal-on)');
-        el.evBadgeTxt.setAttribute('fill', state.evOpen ? '#ffffff' : '#141c24');
+        el.evBadgeTxt.classList.toggle('svg-on-status', state.evOpen);
+        el.evBadgeTxt.classList.toggle('svg-on-signal', !state.evOpen);
         el.evBadgeTxt.textContent = state.evOpen ? 'NO: OFFEN' : '12V: ZU';
         // Kammer UNTEN = HBZ-Zulauf, Kammer OBEN = Rad-Ablauf (bei ZU sichtbar getrennt!)
         el.evChamberBot.setAttribute('fill', colHbz);
@@ -3071,8 +2377,10 @@
         el.avCone.setAttribute('fill', avFaultOpen ? 'var(--status-err)' : (state.avCoil ? 'var(--signal-on)' : 'var(--fluid-vent)'));
         el.avDebris.setAttribute('opacity', avFaultOpen ? '1' : '0');
         // Normal NC: ZU ist neutral (slate), 12 V: AUF ist gelb (dunkler Text), Defekt ist rot!
+        const avOnSignal = !avFaultOpen && state.avCoil;
         el.avBadgeBg.setAttribute('fill', avFaultOpen ? 'var(--status-err)' : (state.avCoil ? 'var(--signal-on)' : 'var(--fluid-vent)'));
-        el.avBadgeTxt.setAttribute('fill', (!avFaultOpen && state.avCoil) ? '#141c24' : '#ffffff');
+        el.avBadgeTxt.classList.toggle('svg-on-signal', avOnSignal);
+        el.avBadgeTxt.classList.toggle('svg-on-status', !avOnSignal);
         el.avBadgeTxt.textContent = avFaultOpen ? 'KLEMMT!' : (state.avCoil ? '12V: AUF' : 'NC: ZU');
         el.avChamberTop.setAttribute('fill', colRad);
         el.avChamberTop.setAttribute('fill-opacity', opRad.toFixed(2));
@@ -3102,15 +2410,18 @@
         el.pumpPlunger.setAttribute('x', (382 + exX).toFixed(1));
         if (state.pumpFlowing) {
           el.pumpBadgeBg.setAttribute('fill', 'var(--signal-on)');
-          el.pumpBadgeTxt.setAttribute('fill', '#141c24');
+          el.pumpBadgeTxt.classList.remove('svg-on-status');
+          el.pumpBadgeTxt.classList.add('svg-on-signal');
           el.pumpBadgeTxt.textContent = 'FÖRD';
         } else if (state.pumpMotorOn) {
           el.pumpBadgeBg.setAttribute('fill', 'var(--fluid-work)');
-          el.pumpBadgeTxt.setAttribute('fill', '#141c24');
+          el.pumpBadgeTxt.classList.remove('svg-on-status');
+          el.pumpBadgeTxt.classList.add('svg-on-signal');
           el.pumpBadgeTxt.textContent = 'LEER';
         } else {
           el.pumpBadgeBg.setAttribute('fill', 'var(--fluid-vent)');
-          el.pumpBadgeTxt.setAttribute('fill', '#ffffff');
+          el.pumpBadgeTxt.classList.remove('svg-on-signal');
+          el.pumpBadgeTxt.classList.add('svg-on-status');
           el.pumpBadgeTxt.textContent = 'AUS';
         }
         el.rsv1Ball.setAttribute('cx', state.pumpFlowing ? '444' : '449');
@@ -3152,7 +2463,7 @@
         el.wireSensor.setAttribute('stroke', state.vR < 1 ? 'var(--status-err)' : 'var(--fluid-low)');
         el.wireSensor.setAttribute('stroke-dashoffset', (state.vR > 1 ? -state.flowOffset * 0.8 : 0).toFixed(1));
         el.ecuFreqVal.textContent = sensorFreq + ' Hz';
-        el.ecuFreqVal.setAttribute('fill', state.vR < 1 ? 'var(--status-err)' : 'var(--fluid-low)');
+        el.ecuFreqVal.setAttribute('fill', state.vR < 1 ? 'var(--status-err)' : 'var(--fluid-low-text)');
 
         // Dynamische Rechteckwelle im ECU (skaliert sauber fuer 0..700 Hz)
         if (state.vR < 1.5) {
@@ -3179,11 +2490,13 @@
           el.absLampHalo.setAttribute('opacity', '0.45');
           el.absLampCircle.setAttribute('fill', 'var(--signal-on)');
           el.absLampCircle.setAttribute('stroke', '#b45309');
-          el.absLampText.setAttribute('fill', '#141c24');
+          el.absLampText.classList.add('svg-on-signal');
+          el.absLampText.removeAttribute('fill');
         } else {
           el.absLampHalo.setAttribute('opacity', '0');
           el.absLampCircle.setAttribute('fill', 'var(--surface-alt)');
           el.absLampCircle.setAttribute('stroke', 'var(--metal-stroke)');
+          el.absLampText.classList.remove('svg-on-signal');
           el.absLampText.setAttribute('fill', 'var(--text-muted)');
         }
 
@@ -3191,11 +2504,13 @@
           el.brakeLampHalo.setAttribute('opacity', '0.38');
           el.brakeLampCircle.setAttribute('fill', 'var(--status-err)');
           el.brakeLampCircle.setAttribute('stroke', 'var(--status-err)');
-          el.brakeLampText.setAttribute('fill', '#ffffff');
+          el.brakeLampText.classList.add('svg-on-status');
+          el.brakeLampText.removeAttribute('fill');
         } else {
           el.brakeLampHalo.setAttribute('opacity', '0');
           el.brakeLampCircle.setAttribute('fill', 'var(--surface-alt)');
           el.brakeLampCircle.setAttribute('stroke', 'var(--metal-stroke)');
+          el.brakeLampText.classList.remove('svg-on-status');
           el.brakeLampText.setAttribute('fill', 'var(--text-muted)');
         }
 
@@ -3222,9 +2537,11 @@
         // 12. Telemetrie & Zustandsbanner (aria-live gedrosselt!)
         renderTelemetryAndBanner(slipPct, isLocked, Boolean(forceImmediate));
 
-        // 13. Bauteil-Info-Leiste (aria-live gedrosselt!)
-        if (state.selectedPart) {
-          updatePartInfo(state.selectedPart, Boolean(forceImmediate));
+        // 13. Bauteil-Info-Leiste (gedrosselt aktualisieren)
+        const now = performance.now();
+        if (forceImmediate || (now - state.lastPartLiveTs) >= LIVE_ANNOUNCE_THROTTLE_MS) {
+          hotspots.refresh();
+          state.lastPartLiveTs = now;
         }
       }
 
@@ -3340,7 +2657,7 @@
       }
 
       function setMetricClass(node, cls) {
-        const target = 'metric-val' + (cls ? ' ' + cls : '');
+        const target = 'telemetry-value' + (cls ? ' ' + cls : '');
         if (node.className !== target) node.className = target;
       }
 
@@ -3380,7 +2697,7 @@
           setMetricClass(telPump, '');
         }
 
-        // Radbremsdruck (einfarbig hohe Lesbarkeit)
+        // Radbremsdruck
         setTextIfChanged(telPrad, Math.round(pRad) + ' bar');
         setTextIfChanged(telPradSub, 'HBZ: ' + Math.round(pHbz) + ' bar');
         setMetricClass(telPrad, pRad > 2 ? 'is-high' : '');
@@ -3401,12 +2718,11 @@
         setTextIfChanged(telAccSub, accPct < 5 ? 'Kolben oben' : (accPct > 95 ? 'Voll (Anschlag)' : 'Speichert Fluid'));
         setMetricClass(telAcc, accPct > 85 ? 'is-err' : (accPct > 15 ? 'is-low' : ''));
 
-        // Zustands-Banner & Fehlerhinweis (exakt passend zu Live-Druck & Fluss!)
+        // Knappes Zustands-Banner (1-2 schuelerverstaendliche Saetze) & Fehlerhinweis
         let bCls = 'status-banner is-ok';
         let bHead = '';
         let bPill = '';
         let bText = '';
-        let fCls = 'fault-alert';
         let fText = '';
         let semanticKey = '';
 
@@ -3414,50 +2730,48 @@
         const accFull = state.storageFill >= 0.99;
 
         if (state.fault === 'ecu_power_loss') {
-          bCls = 'status-banner is-err';
+          bCls = 'status-banner is-error';
           bHead = 'Fail-Safe: ABS ohne Strom!';
           bPill = isLocked ? 'BLOCKIERT' : 'OHNE ABS';
           bText = isLocked
-            ? 'EV offen, AV zu: Betriebsbremse wirkt, aber ABS, EBV und ESP sind ausgefallen - das Rad blockiert!'
-            : 'EV offen, AV zu: Hydraulische Bremse wirkt, jedoch sind ABS, EBV und ESP aus (Überbremsgefahr Hinterachse!).';
-          fCls = 'fault-alert is-visible';
-          fText = 'STÖRUNG: Stromausfall ABS-Steuergerät. Gelbe ABS-Warnleuchte AN. Neben dem Blockierschutz fallen EBV und ESP aus - bei starkem Bremsen droht Überbremsen der Hinterachse (Schleudergefahr)!';
+            ? 'EV offen, AV zu: Bremse wirkt, aber ABS, EBV und ESP sind aus - das Rad blockiert!'
+            : 'EV offen, AV zu: Bremse wirkt hydraulisch, aber ABS, EBV und ESP sind ausgefallen.';
+          fText = 'STÖRUNG: Stromausfall ABS-Steuergerät. Gelbe ABS-Warnleuchte AN. Neben ABS fallen EBV und ESP aus - bei starkem Bremsen droht Überbremsen der Hinterachse (Schleudergefahr)!';
           semanticKey = 'power|' + isLocked;
         } else if (state.fault === 'av_stuck_open') {
-          bCls = 'status-banner is-err';
-          fCls = 'fault-alert is-visible';
+          bCls = 'status-banner is-error';
           if (pHbz <= 4 && pRad <= 4 && state.storageFill < 0.05) {
             bHead = 'AV hängt offen (drucklos)';
             bPill = 'DEFEKT';
-            bText = 'Das Auslassventil klemmt mechanisch offen. Betätige das Bremspedal, um den Druckverlust in den Speicher zu beobachten.';
+            bText = 'AV klemmt mechanisch offen. Betätige das Pedal, um den Druckverlust zu beobachten.';
             fText = 'STÖRUNG: Auslassventil mechanisch verklemmt (offen). Im drucklosen Zustand noch nicht erkennbar - beim Bremsen bricht der Radbremsdruck ein.';
             semanticKey = 'av|idle|' + state.avFaultDetected;
           } else if (accFull && pRad >= pHbz - 6) {
-            bHead = 'AV klemmt offen - Speicher voll!';
+            bHead = 'AV klemmt: Speicher voll!';
             bPill = 'VOLL · ' + Math.round(pRad) + ' bar';
-            bText = 'Der Niederdruckspeicher ist am Anschlag (100 %). Daher liegt über das offene EV wieder Vordruck (' + Math.round(pRad) + ' bar) an - bei deutlich längerem Pedalweg.';
-            fText = 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat Pumpe abgeschaltet. Speicher ist voll (100 %), Vordruck wirkt wieder, Pedalweg bleibt lang.';
+            bText = 'Speicher voll (100 %): Über das offene EV liegen wieder ' + Math.round(pRad) + ' bar an. Pedalweg bleibt lang.';
+            fText = 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat Pumpe abgeschaltet. Speicher voll (100 %), Vordruck wirkt wieder bei langem Pedalweg.';
             semanticKey = 'av|full|' + state.avFaultDetected;
           } else if (pRad < pHbz - 8) {
             bHead = 'Druckverlust: AV hängt offen!';
             bPill = 'ABFALL · ' + Math.round(pRad) + ' bar';
-            bText = 'Fluid entweicht in den Niederdruckspeicher (' + accPct + ' %): Radbremsdruck bricht auf ' + Math.round(pRad) + ' bar ein (statt ' + Math.round(pHbz) + ' bar), das Pedal sinkt ab!';
+            bText = 'Fluid entweicht in den Speicher (' + accPct + ' %): Druck fällt auf ' + Math.round(pRad) + ' bar, Pedal sinkt ab.';
             fText = state.avFaultDetected
-              ? 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat abgeschaltet (Pumpe AUS). Bremswirkung am Rad stark vermindert - Fahrzeug zieht schief!'
+              ? 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat abgeschaltet (Pumpe AUS). Bremswirkung stark vermindert - Fahrzeug zieht schief!'
               : 'Mechanischer AV-Klemmer aktiv: Druck bricht ein, Speicher füllt sich. Plausibilitätserkennung der ECU läuft...';
             semanticKey = 'av|drop|' + state.avFaultDetected;
           } else if (pHbz <= 4 && state.storageFill > 0.05) {
-            bHead = 'AV hängt offen - Speicher entleert sich';
+            bHead = 'AV klemmt: Speicher leert sich';
             bPill = 'SPEICHER · ' + accPct + ' %';
-            bText = 'Pedal gelöst: Die Speicherfeder drückt Flüssigkeit über das offene AV zurück Richtung HBZ (Speicherfüllung: ' + accPct + ' %).';
+            bText = 'Pedal gelöst: Speicherfeder drückt Fluid über das offene AV zurück (' + accPct + ' %).';
             fText = state.avFaultDetected
               ? 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat Pumpe abgeschaltet; Speicher entspannt sich über das offene AV.'
               : 'Mechanischer AV-Klemmer aktiv: Speicher entspannt sich über das offene AV.';
             semanticKey = 'av|drain|' + state.avFaultDetected;
           } else {
-            bHead = 'AV hängt offen - Druck gleicht sich an';
+            bHead = 'AV klemmt: Druckausgleich';
             bPill = 'DEFEKT';
-            bText = 'Speicherfüllung: ' + accPct + ' %, Radbremsdruck: ' + Math.round(pRad) + ' bar.';
+            bText = 'AV klemmt offen: Speicher ' + accPct + ' %, Radbremsdruck ' + Math.round(pRad) + ' bar.';
             fText = state.avFaultDetected
               ? 'STÖRUNG erkannt: Gelbe ABS- und rote Bremsenwarnleuchte (!) AN. ECU hat Pumpe abgeschaltet.'
               : 'Mechanischer AV-Klemmer aktiv. Plausibilitätserkennung läuft...';
@@ -3465,56 +2779,58 @@
           }
         } else {
           if (state.bypassOpen && state.mode !== 'build') {
-            bCls = 'status-banner is-work';
+            bCls = 'status-banner is-warn';
             bHead = 'Lösen (Bypass-RSV offen)';
             bPill = 'LÖSEPHASE';
-            bText = 'Pedaldruck wurde unter Radbremsdruck gesenkt: Fluid strömt sofort über das Bypass-Rückschlagventil zurück zum HBZ.';
+            bText = 'Pedaldruck unter Radbremsdruck: Fluid strömt sofort über das Bypass-RSV zurück.';
             semanticKey = 'bypass';
           } else if (state.subPhase === 'build') {
             if (pHbz <= 1.5 && pRad <= 1.5) {
               bCls = 'status-banner';
               bHead = 'Ungebremst (drucklos)';
               bPill = '0 bar';
-              bText = 'Pedal nicht betätigt: EV offen (NO), AV zu (NC), kein Bremsdruck und kein Flüssigkeitsstrom.';
+              bText = 'Kein Pedaldruck: EV offen (NO), AV zu (NC), Leitung drucklos.';
               semanticKey = 'build|zero';
             } else if (diff < -1.5) {
-              bCls = 'status-banner is-work';
+              bCls = 'status-banner is-warn';
               bHead = 'Lösen (Rückfluss zum HBZ)';
               bPill = 'RÜCKFLUSS';
-              bText = 'Pedaldruck liegt unter Radbremsdruck (' + Math.round(pHbz) + ' < ' + Math.round(pRad) + ' bar): Fluid strömt über EV und Bypass-RSV zurück zum HBZ.';
+              bText = 'Pedaldruck kleiner als Radbremsdruck: Fluid fließt über EV und Bypass-RSV zurück.';
               semanticKey = 'build|release';
             } else if (Math.abs(diff) <= 1.5) {
-              bCls = isLocked ? 'status-banner is-err' : 'status-banner is-ok';
+              bCls = isLocked ? 'status-banner is-error' : 'status-banner is-ok';
               bHead = isLocked ? 'Blockiert (Druck ausgeglichen)' : 'Druck ausgeglichen';
               bPill = state.mode === 'auto' ? 'AUTO · ' + Math.round(pRad) + ' bar' : Math.round(pRad) + ' bar';
               bText = isLocked
-                ? 'p_HBZ = p_Rad (' + Math.round(pRad) + ' bar), kein Fluss - das Rad blockiert (Schlupf > 40 %)!'
-                : 'p_HBZ und p_Rad sind ausgeglichen (' + Math.round(pRad) + ' bar). Kein Flüssigkeitsstrom!';
+                ? 'Druck ausgeglichen (' + Math.round(pRad) + ' bar), kein Fluss - das Rad blockiert!'
+                : 'Druck ausgeglichen (' + Math.round(pRad) + ' bar), kein Flüssigkeitsstrom.';
               semanticKey = 'build|eq|' + isLocked;
             } else {
-              bCls = isLocked ? 'status-banner is-err' : 'status-banner is-ok';
-              bHead = state.mode === 'auto' ? 'Auto-ABS: Druckaufbau' : 'Druckaufbau (Normalbremsung)';
+              bCls = isLocked ? 'status-banner is-error' : 'status-banner is-ok';
+              bHead = isLocked
+                ? 'Rad blockiert (Schlupf > 40 %)!'
+                : (state.mode === 'auto' ? 'Auto-ABS: Druckaufbau' : 'Druckaufbau (Normalbremsung)');
               bPill = state.mode === 'auto' ? 'AUTO · PH 1' : 'PHASE 1';
               bText = isLocked
-                ? 'Rad blockiert (Schlupf > 40 %)! Ohne Auto-ABS verliert das Fahrzeug die Lenkbarkeit.'
-                : 'EV offen (NO), AV zu (NC): Bremsflüssigkeit fließt vom HBZ zur Scheibenbremse.';
+                ? 'Rad blockiert (Schlupf > 40 %)! Ohne ABS ist das Fahrzeug kaum lenkbar.'
+                : 'EV offen (NO), AV zu (NC): Bremsdruck fließt vom HBZ zum Rad.';
               semanticKey = 'build|up|' + isLocked;
             }
           } else if (state.subPhase === 'hold') {
-            bCls = 'status-banner is-work';
+            bCls = 'status-banner is-warn';
             bHead = state.mode === 'auto' ? 'Auto-ABS: Druckhalten' : 'Druckhalten';
             bPill = state.mode === 'auto' ? 'AUTO · PH 2' : 'PHASE 2';
             bText = state.pumpFlowing
-              ? 'EV zu (12 V), AV zu (0 V): Radbremse abgesperrt. Pumpe im Nachlauf leert noch den Speicher (' + accPct + ' %).'
-              : 'EV zu (12 V), AV zu (0 V): Radbremse abgesperrt, kein Fluss! Der Bremsdruck bleibt konstant.';
+              ? 'EV zu (12 V), AV zu (0 V): Druck gehalten. Pumpe leert noch den Speicher (' + accPct + ' %).'
+              : 'EV zu (12 V), AV zu (0 V): Radbremse abgesperrt, Druck bleibt konstant.';
             semanticKey = 'hold|' + state.pumpFlowing;
           } else {
-            bCls = 'status-banner is-work';
+            bCls = 'status-banner is-warn';
             bHead = state.mode === 'auto' ? 'Auto-ABS: Druckabbau' : 'Druckabbau (Entlastung)';
             bPill = state.mode === 'auto' ? 'AUTO · PH 3' : 'PHASE 3';
             bText = state.pumpFlowing
-              ? 'EV zu (12 V), AV offen (12 V), RFP fördert aus dem Speicher (' + accPct + ' %) zurück zum HBZ - Pedal pulsiert!'
-              : 'EV zu (12 V), AV offen (12 V), Pumpenmotor läuft (Speicher leer - aktuell keine Rückförderung).';
+              ? 'EV zu (12 V), AV offen (12 V): RFP fördert aus dem Speicher (' + accPct + ' %) - Pedal pulsiert!'
+              : 'EV zu (12 V), AV offen (12 V): Pumpenmotor läuft, Speicher ist aktuell leer.';
             semanticKey = 'release|' + state.pumpFlowing;
           }
         }
@@ -3530,51 +2846,23 @@
           state.lastBannerKey = semanticKey;
           state.lastBannerTs = now;
         }
-        if (faultAlert.className !== fCls) faultAlert.className = fCls;
+        const hasFault = Boolean(fText);
+        if (faultAlert.hidden === hasFault) faultAlert.hidden = !hasFault;
         setTextIfChanged(faultAlert, fText);
-      }
-
-      function updatePartInfo(partId, forceImmediate) {
-        const meta = PARTS_DATA[partId];
-        if (!meta) return;
-
-        if (partId !== state.lastPartKey) {
-          setTextIfChanged(partInfoTag, 'Aktiv');
-          setTextIfChanged(partInfoName, meta.name);
-          setTextIfChanged(partInfoDin, '(' + meta.din + ')');
-          setTextIfChanged(partInfoDesc, meta.desc);
-          state.lastPartKey = partId;
-          forceImmediate = true;
-        }
-
-        const now = performance.now();
-        if (!forceImmediate && (now - state.lastPartLiveTs) < LIVE_ANNOUNCE_THROTTLE_MS) {
-          return;
-        }
-
-        let live = '';
-        if (partId === 'ev') live = state.evOpen ? 'OFFEN (NO)' : 'GESCHLOSSEN (12 V)';
-        else if (partId === 'av') live = state.fault === 'av_stuck_open' ? 'KLEMMT OFFEN!' : (state.avOpen ? 'OFFEN (12 V)' : 'ZU (NC)');
-        else if (partId === 'pump') live = state.pumpFlowing ? 'FÖRDERT (Fluid aktiv)' : (state.pumpMotorOn ? 'MOTOR AN (Speicher leer)' : 'AUS (Standby)');
-        else if (partId === 'accumulator') live = 'Füllung: ' + Math.round(state.storageFill * 100) + ' %';
-        else if (partId === 'bypass-rsv') live = state.bypassOpen ? 'OFFEN (Rückfluss!)' : 'GESCHLOSSEN';
-        else if (partId === 'hbz') live = 'p_HBZ: ' + Math.round(state.pedalPressure) + ' bar';
-        else if (partId === 'pedal') live = (state.fault === 'av_stuck_open' && state.storageFill > 0.06) ? 'Weich / langer Weg' : (state.pumpFlowing ? 'Pulsiert spürbar' : 'Normal / fest');
-        else if (partId === 'caliper') live = 'p_Rad: ' + Math.round(state.pRad) + ' bar | Schlupf ' + Math.round(state.slip * 100) + ' %';
-        else if (partId === 'sensor') live = 'Signal: ' + calcSensorFreq(state.vR) + ' Hz';
-        else if (partId === 'ecu') live = (state.fault === 'ecu_power_loss' || state.avFaultDetected) ? 'STÖRUNG - gelbe ABS-Leuchte AN' : 'OK - Warnleuchten AUS';
-        else if (partId === 'damper') live = state.pumpFlowing ? 'Dämpft Pumpenstöße' : 'Ruhezustand';
-
-        if (partInfoState.textContent !== live) {
-          partInfoState.textContent = live;
-          state.lastPartLiveTs = now;
-        }
       }
 
       // ---------------- UI-SYNC ----------------
       function syncPlayButton() {
         const paused = !state.running;
-        [btnPlayPause, fsBtnPlayPause].forEach((btn) => {
+        const autoPlaying = state.fault !== 'ecu_power_loss' && state.mode === 'auto' && state.running;
+
+        btnAutoAbs.disabled = state.fault === 'ecu_power_loss';
+        btnAutoAbs.classList.toggle('is-playing', autoPlaying);
+        btnAutoAbs.setAttribute('aria-pressed', autoPlaying ? 'true' : 'false');
+        setTextIfChanged(btnAutoAbsIcon, autoPlaying ? '❚❚' : '▶');
+        setTextIfChanged(btnAutoAbsLabel, autoPlaying ? 'Auto-ABS pausieren' : 'Auto-ABS starten');
+
+        [btnPlayPause, fsBtnPlayPause].forEach(function (btn) {
           btn.textContent = paused ? 'Play' : 'Pause';
           btn.classList.toggle('is-paused', paused);
           btn.setAttribute('aria-label', paused ? 'Simulation starten' : 'Simulation pausieren');
@@ -3591,18 +2879,25 @@
 
       function syncPhaseControls() {
         const locked = state.fault === 'ecu_power_loss';
-        phaseBtns.forEach((b) => {
+        phaseBtns.forEach(function (b) {
+          const active = !locked && b.dataset.mode === state.mode;
           b.disabled = locked;
-          b.classList.toggle('is-active', !locked && b.dataset.mode === state.mode);
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        phaseDisabledHint.classList.toggle('is-visible', locked);
+        phaseDisabledHint.hidden = !locked;
+        syncPlayButton();
       }
 
       function syncFaultControls(fault) {
-        faultBtns.forEach((b) => {
+        const hasFault = fault !== 'none';
+        controlDetails.classList.toggle('has-fault', hasFault);
+        controlDetailsLabel.textContent = hasFault ? 'Störung aktiv' : 'Störung simulieren & Optionen';
+        faultBtns.forEach(function (b) {
           const active = b.dataset.fault === fault;
           b.classList.toggle('is-active', active && fault === 'none');
-          b.classList.toggle('btn-danger-active', active && fault !== 'none');
+          b.classList.toggle('is-fault', active && fault !== 'none');
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         fsFaultSelect.value = fault;
         syncPhaseControls();
@@ -3616,7 +2911,7 @@
       }
 
       function stopLoopIfIdle() {
-        if (!state.running && !view.animTo && rafId !== null) {
+        if (!state.running && rafId !== null) {
           window.cancelAnimationFrame(rafId);
           rafId = null;
           lastFrameTs = null;
@@ -3628,25 +2923,9 @@
         const dt = Math.min((ts - lastFrameTs) / 1000, 0.08);
         lastFrameTs = ts;
 
-        if (view.animTo) {
-          view.animT = Math.min(1, view.animT + dt * 4.5);
-          const ease = 1 - Math.pow(1 - view.animT, 3);
-          view.scale = view.animFrom.scale + (view.animTo.scale - view.animFrom.scale) * ease;
-          view.tx = view.animFrom.tx + (view.animTo.tx - view.animFrom.tx) * ease;
-          view.ty = view.animFrom.ty + (view.animTo.ty - view.animFrom.ty) * ease;
-          applyViewportTransform();
-          if (view.animT >= 1) {
-            view.animTo = null;
-            view.animFrom = null;
-          }
-        }
-
         if (state.running) {
           stepPhysics(dt);
           renderAll(false);
-        }
-
-        if (state.running || view.animTo) {
           rafId = window.requestAnimationFrame(tick);
         } else {
           rafId = null;
@@ -3654,299 +2933,44 @@
         }
       }
 
-      // ---------------- ZOOM & PAN (getScreenCTM + Pinch-Zoom!) ----------------
-      function applyViewportTransform() {
-        viewport.setAttribute(
-          'transform',
-          'translate(' + view.tx.toFixed(2) + ',' + view.ty.toFixed(2) + ') scale(' + view.scale.toFixed(4) + ')'
-        );
-        zoomReadout.textContent = Math.round(view.scale * 100) + '%';
-      }
-
-      function clampPan(tx, ty, scale) {
-        const margin = 120;
-        const minTx = VB_W - VB_W * scale - margin;
-        const maxTx = margin;
-        const minTy = VB_H - VB_H * scale - margin;
-        const maxTy = margin;
-        return {
-          tx: clamp(tx, Math.min(minTx, maxTx), Math.max(minTx, maxTx)),
-          ty: clamp(ty, Math.min(minTy, maxTy), Math.max(minTy, maxTy))
-        };
-      }
-
-      function zoomAt(factor, centerX, centerY) {
-        view.animTo = null;
-        const newScale = clamp(view.scale * factor, MIN_SCALE, MAX_SCALE);
-        const ratio = newScale / view.scale;
-        const rawTx = centerX - (centerX - view.tx) * ratio;
-        const rawTy = centerY - (centerY - view.ty) * ratio;
-        const clamped = clampPan(rawTx, rawTy, newScale);
-        view.scale = newScale;
-        view.tx = clamped.tx;
-        view.ty = clamped.ty;
-        applyViewportTransform();
-        clearActiveFocusBtn();
-      }
-
-      function animateToBox(box) {
-        const sx = VB_W / box.w;
-        const sy = VB_H / box.h;
-        const targetScale = clamp(Math.min(sx, sy), MIN_SCALE, MAX_SCALE);
-        const cx = box.x + box.w / 2;
-        const cy = box.y + box.h / 2;
-        const rawTx = VB_W / 2 - cx * targetScale;
-        const rawTy = VB_H / 2 - cy * targetScale;
-        const clamped = clampPan(rawTx, rawTy, targetScale);
-
-        if (prefersReducedMotion) {
-          view.scale = targetScale;
-          view.tx = clamped.tx;
-          view.ty = clamped.ty;
-          view.animTo = null;
-          applyViewportTransform();
-          return;
+      // ---------------- EVENT-BINDINGS ----------------
+      function startAutoAbsCycle() {
+        if (state.fault === 'ecu_power_loss') return;
+        state.mode = 'auto';
+        state.autoTimer = 0;
+        const pMin = Math.min(120, Math.round((getLockPressure(state.surface) * 1.25) / 5) * 5);
+        if (state.pedalPressure < getLockPressure(state.surface) * 1.05) {
+          state.pedalPressure = Math.max(pMin, 25);
+          syncPedalControls(state.pedalPressure);
         }
-
-        view.animFrom = { scale: view.scale, tx: view.tx, ty: view.ty };
-        view.animTo = { scale: targetScale, tx: clamped.tx, ty: clamped.ty };
-        view.animT = 0;
+        state.running = true;
+        syncPhaseControls();
+        stepPhysics(0.04);
+        renderAll(true);
         startLoop();
       }
 
-      function clearActiveFocusBtn() {
-        focusBtns.forEach((b) => b.classList.remove('is-active'));
-      }
-
-      function getPinchMetrics() {
-        const pts = [...activePointers.values()];
-        const dx = pts[1].x - pts[0].x;
-        const dy = pts[1].y - pts[0].y;
-        const dist = Math.hypot(dx, dy);
-        const midX = (pts[0].x + pts[1].x) * 0.5;
-        const midY = (pts[0].y + pts[1].y) * 0.5;
-        return { dist, midSvg: clientToSvg(midX, midY) };
-      }
-
-      svgWrap.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        view.animTo = null;
-
-        if (activePointers.size === 1) {
-          const pSvg = clientToSvg(e.clientX, e.clientY);
-          view.dragging = true;
-          view.moved = false;
-          view.startClientX = e.clientX;
-          view.startClientY = e.clientY;
-          view.startSvgX = pSvg.x;
-          view.startSvgY = pSvg.y;
-          view.startTx = view.tx;
-          view.startTy = view.ty;
-        } else if (activePointers.size === 2) {
-          // 2-Finger Pinch-Zoom starten
-          view.moved = true;
-          const m = getPinchMetrics();
-          view.pinchPrevDist = m.dist;
-          view.pinchPrevMidSvg = m.midSvg;
-          if (svgWrap.setPointerCapture) {
-            try { svgWrap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-          }
-        }
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (activePointers.size >= 2) {
-          const m = getPinchMetrics();
-          if (view.pinchPrevDist > 8 && view.pinchPrevMidSvg) {
-            const factor = m.dist / view.pinchPrevDist;
-            const newScale = clamp(view.scale * factor, MIN_SCALE, MAX_SCALE);
-            const ratio = newScale / view.scale;
-            const rawTx = m.midSvg.x - (view.pinchPrevMidSvg.x - view.tx) * ratio;
-            const rawTy = m.midSvg.y - (view.pinchPrevMidSvg.y - view.ty) * ratio;
-            const clamped = clampPan(rawTx, rawTy, newScale);
-            view.scale = newScale;
-            view.tx = clamped.tx;
-            view.ty = clamped.ty;
-            applyViewportTransform();
-            clearActiveFocusBtn();
-          }
-          view.pinchPrevDist = m.dist;
-          view.pinchPrevMidSvg = m.midSvg;
-          return;
-        }
-
-        if (!view.dragging) return;
-        const distScreen = Math.hypot(e.clientX - view.startClientX, e.clientY - view.startClientY);
-        if (!view.moved && distScreen > DRAG_THRESHOLD) {
-          view.moved = true;
-          svgWrap.classList.add('is-dragging');
-          if (svgWrap.setPointerCapture) {
-            try { svgWrap.setPointerCapture(e.pointerId); view.captureId = e.pointerId; } catch (err) { /* ignore */ }
-          }
-        }
-        if (view.moved) {
-          const curSvg = clientToSvg(e.clientX, e.clientY);
-          const clamped = clampPan(
-            view.startTx + (curSvg.x - view.startSvgX),
-            view.startTy + (curSvg.y - view.startSvgY),
-            view.scale
-          );
-          view.tx = clamped.tx;
-          view.ty = clamped.ty;
-          applyViewportTransform();
-          clearActiveFocusBtn();
-        }
-      });
-
-      function endPointer(e) {
-        if (!activePointers.has(e.pointerId)) return;
-        activePointers.delete(e.pointerId);
-        if (view.captureId === e.pointerId) {
-          if (svgWrap.releasePointerCapture) {
-            try { svgWrap.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-          }
-          view.captureId = null;
-        }
-        if (activePointers.size < 2) {
-          view.pinchPrevDist = 0;
-          view.pinchPrevMidSvg = null;
-        }
-        if (activePointers.size === 1) {
-          // Weiteres Panning mit verbliebenem Finger sauber neu verankern
-          const rem = [...activePointers.values()][0];
-          const pSvg = clientToSvg(rem.x, rem.y);
-          view.dragging = true;
-          view.startClientX = rem.x;
-          view.startClientY = rem.y;
-          view.startSvgX = pSvg.x;
-          view.startSvgY = pSvg.y;
-          view.startTx = view.tx;
-          view.startTy = view.ty;
-        } else if (activePointers.size === 0) {
-          view.dragging = false;
-          svgWrap.classList.remove('is-dragging');
-          if (view.moved) {
-            window.setTimeout(() => { view.moved = false; }, 0);
-          }
-        }
-      }
-
-      window.addEventListener('pointerup', endPointer);
-      window.addEventListener('pointercancel', endPointer);
-
-      svgWrap.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const pt = clientToSvg(e.clientX, e.clientY);
-        const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
-        zoomAt(factor, pt.x, pt.y);
-      }, { passive: false });
-
-      // ---------------- EVENT-BINDINGS ----------------
-      btnZoomIn.addEventListener('click', () => zoomAt(1.25, VB_W / 2, VB_H / 2));
-      btnZoomOut.addEventListener('click', () => zoomAt(1 / 1.25, VB_W / 2, VB_H / 2));
-      btnZoomReset.addEventListener('click', () => {
-        focusBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.focus === 'all'));
-        animateToBox(FOCUS_PRESETS.all);
-      });
-
-      focusBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.focus;
-          if (!FOCUS_PRESETS[key]) return;
-          focusBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-          animateToBox(FOCUS_PRESETS[key]);
-        });
-      });
-
-      // Vollbild mit sauberem Fallback
-      function toggleFullscreen() {
-        const fsEl = document.fullscreenElement;
-        if (!fsEl && !stageCard.classList.contains('is-fullscreen')) {
-          if (stageCard.requestFullscreen) {
-            stageCard.requestFullscreen().catch(() => {
-              stageCard.classList.add('is-fullscreen');
-              btnFullscreen.textContent = 'Beenden';
-              btnFullscreen.setAttribute('aria-pressed', 'true');
-            });
-          } else {
-            stageCard.classList.add('is-fullscreen');
-            btnFullscreen.textContent = 'Beenden';
-            btnFullscreen.setAttribute('aria-pressed', 'true');
-          }
+      btnAutoAbs.addEventListener('click', function () {
+        if (state.fault === 'ecu_power_loss') return;
+        if (state.mode === 'auto' && state.running) {
+          state.running = false;
+          syncPlayButton();
+          stopLoopIfIdle();
+          renderAll(true);
         } else {
-          if (fsEl && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
-          stageCard.classList.remove('is-fullscreen');
-          btnFullscreen.textContent = 'Vollbild';
-          btnFullscreen.setAttribute('aria-pressed', 'false');
+          startAutoAbsCycle();
         }
-      }
-
-      btnFullscreen.addEventListener('click', toggleFullscreen);
-      document.addEventListener('fullscreenchange', () => {
-        const active = document.fullscreenElement === stageCard || stageCard.classList.contains('is-fullscreen');
-        btnFullscreen.textContent = active ? 'Beenden' : 'Vollbild';
-        btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
-      // Abfrage-Modus (blendet Beschriftungen inkl. NO: OFFEN / NC: ZU Badges aus!)
-      btnToggleLabels.addEventListener('click', () => {
-        state.hideLabels = !state.hideLabels;
-        htmlEl.classList.toggle('hide-labels', state.hideLabels);
-        btnToggleLabels.textContent = state.hideLabels ? 'Beschriftung einblenden' : 'Beschriftung ausblenden';
-        btnToggleLabels.setAttribute('aria-pressed', state.hideLabels ? 'true' : 'false');
-      });
-
-      // Theme Toggle
-      btnTheme.addEventListener('click', () => {
-        const current = htmlEl.getAttribute('data-theme');
-        applyTheme(current === 'dark' ? 'light' : 'dark');
-      });
-
-      // Bauteil-Hotspots (Klick & Tastatur)
-      function selectPart(partId, targetEl) {
-        state.selectedPart = partId;
-        partEls.forEach((p) => p.classList.toggle('is-selected', p === targetEl));
-        updatePartInfo(partId, true);
-      }
-
-      partEls.forEach((p) => {
-        p.addEventListener('click', (e) => {
-          if (view.moved) return;
-          e.stopPropagation();
-          selectPart(p.dataset.part, p);
-        });
-        p.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectPart(p.dataset.part, p);
-          }
-        });
-      });
-
-      // Phasen-Buttons (Seitenleiste & Vollbild-Dock synchron)
       function setPhaseMode(mode) {
         if (state.fault === 'ecu_power_loss') return;
+        if (mode === 'auto') {
+          startAutoAbsCycle();
+          return;
+        }
         state.mode = mode;
         state.autoTimer = 0;
         syncPhaseControls();
-
-        if (mode === 'auto') {
-          const pMin = Math.min(120, Math.round((getLockPressure(state.surface) * 1.25) / 5) * 5);
-          if (state.pedalPressure < getLockPressure(state.surface) * 1.05) {
-            state.pedalPressure = Math.max(pMin, 25);
-            syncPedalControls(state.pedalPressure);
-          }
-          if (!state.running && !prefersReducedMotion) {
-            state.running = true;
-            syncPlayButton();
-          }
-        }
 
         if (mode === 'release' && state.pRad < 25 && state.pedalPressure >= 25) {
           state.pRad = state.pedalPressure;
@@ -3962,8 +2986,10 @@
         if (state.running) startLoop();
       }
 
-      phaseBtns.forEach((btn) => {
-        btn.addEventListener('click', () => setPhaseMode(btn.dataset.mode));
+      phaseBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPhaseMode(btn.dataset.mode);
+        });
       });
 
       function togglePlayPause() {
@@ -3976,7 +3002,7 @@
       btnPlayPause.addEventListener('click', togglePlayPause);
       fsBtnPlayPause.addEventListener('click', togglePlayPause);
 
-      btnSlowMo.addEventListener('click', () => {
+      btnSlowMo.addEventListener('click', function () {
         state.slowMo = !state.slowMo;
         btnSlowMo.setAttribute('aria-pressed', state.slowMo ? 'true' : 'false');
         btnSlowMo.classList.toggle('is-active', state.slowMo);
@@ -3997,14 +3023,18 @@
         renderAll(true);
       }
 
-      pedalSlider.addEventListener('input', () => handlePedalInput(pedalSlider.value));
-      fsPedalSlider.addEventListener('input', () => handlePedalInput(fsPedalSlider.value));
+      pedalSlider.addEventListener('input', function () { handlePedalInput(pedalSlider.value); });
+      fsPedalSlider.addEventListener('input', function () { handlePedalInput(fsPedalSlider.value); });
 
       // Reibwert-Buttons
-      surfaceBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
+      surfaceBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
           state.surface = btn.dataset.surface;
-          surfaceBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          surfaceBtns.forEach(function (b) {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
           if (!state.running) settleSimulation(2.2, true);
           renderAll(true);
         });
@@ -4028,13 +3058,14 @@
         renderAll(true);
       }
 
-      faultBtns.forEach((btn) => {
-        btn.addEventListener('click', () => setFaultMode(btn.dataset.fault));
+      faultBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () { setFaultMode(btn.dataset.fault); });
       });
-      fsFaultSelect.addEventListener('change', () => setFaultMode(fsFaultSelect.value));
+      fsFaultSelect.addEventListener('change', function () { setFaultMode(fsFaultSelect.value); });
 
       // Komplettes Zuruecksetzen
-      btnReset.addEventListener('click', () => {
+      btnReset.addEventListener('click', function () {
+        quizMode.reset();
         state.mode = 'build';
         state.subPhase = 'build';
         state.surface = 'dry';
@@ -4059,102 +3090,46 @@
         state.slowMo = false;
         state.autoTimer = 0;
         state.running = !prefersReducedMotion;
-        state.selectedPart = null;
         state.lastBannerKey = '';
-        state.lastPartKey = '';
+        state.lastPartLiveTs = 0;
 
         syncPedalControls(60);
         syncFaultControls('none');
-        surfaceBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.surface === 'dry'));
+        surfaceBtns.forEach(function (b) {
+          const active = b.dataset.surface === 'dry';
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         btnSlowMo.setAttribute('aria-pressed', 'false');
         btnSlowMo.classList.remove('is-active');
-        partEls.forEach((p) => p.classList.remove('is-selected'));
-
-        partInfoTag.textContent = 'Bauteil-Info';
-        partInfoName.textContent = 'Klicke ein Bauteil im Schnittbild an';
-        partInfoDin.textContent = '(Tastatur: Tab + Enter)';
-        partInfoState.textContent = '11 Hotspots';
-        partInfoDesc.textContent = 'Name, DIN-Bezeichnung, Funktion und aktueller Live-Zustand werden hier direkt angezeigt.';
-
-        focusBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.focus === 'all'));
-        animateToBox(FOCUS_PRESETS.all);
+        hotspots.clear();
+        viewport.reset();
 
         seedHistory();
         syncPlayButton();
         renderAll(true);
         if (state.running) startLoop();
+        else stopLoopIfIdle();
       });
 
       // Tab im Hintergrund pausiert Animation sauber
-      document.addEventListener('visibilitychange', () => {
+      document.addEventListener('visibilitychange', function () {
         if (document.hidden && rafId !== null) {
           window.cancelAnimationFrame(rafId);
           rafId = null;
           lastFrameTs = null;
-        } else if (!document.hidden && (state.running || view.animTo)) {
+        } else if (!document.hidden && state.running) {
           startLoop();
         }
       });
 
-      // ---------------- SELBSTCHECK QUIZ ----------------
-      const quizCards = [...document.querySelectorAll('.quiz-card')];
-      const quizScoreEl = document.getElementById('quizScore');
-      const btnQuizReset = document.getElementById('btnQuizReset');
-      const quizResults = [null, null, null];
-
-      function updateQuizScore() {
-        const correctCount = quizResults.filter((r) => r === true).length;
-        quizScoreEl.textContent = 'Punkte: ' + correctCount + ' / ' + quizCards.length;
-      }
-
-      quizCards.forEach((card) => {
-        const qIdx = Number(card.dataset.question);
-        const correctIdx = Number(card.dataset.correct);
-        const opts = [...card.querySelectorAll('.quiz-opt')];
-        const fb = card.querySelector('.quiz-feedback');
-
-        opts.forEach((opt) => {
-          opt.addEventListener('click', () => {
-            const chosen = Number(opt.dataset.idx);
-            const ok = chosen === correctIdx;
-            quizResults[qIdx] = ok;
-
-            opts.forEach((o) => {
-              o.classList.remove('is-correct', 'is-wrong');
-              const idx = Number(o.dataset.idx);
-              if (idx === correctIdx) o.classList.add('is-correct');
-              else if (idx === chosen && !ok) o.classList.add('is-wrong');
-            });
-
-            fb.className = 'quiz-feedback is-visible ' + (ok ? 'is-ok' : 'is-err');
-            fb.textContent = ok
-              ? QUIZ_EXPLANATIONS[qIdx]
-              : 'Nicht ganz. ' + QUIZ_EXPLANATIONS[qIdx].replace(/^Richtig!\s*/, '');
-            updateQuizScore();
-          });
-        });
-      });
-
-      btnQuizReset.addEventListener('click', () => {
-        for (let i = 0; i < quizResults.length; i++) quizResults[i] = null;
-        quizCards.forEach((card) => {
-          card.querySelectorAll('.quiz-opt').forEach((o) => o.classList.remove('is-correct', 'is-wrong'));
-          const fb = card.querySelector('.quiz-feedback');
-          fb.className = 'quiz-feedback';
-          fb.textContent = '';
-        });
-        updateQuizScore();
-      });
-
       // ---------------- START ----------------
       seedHistory();
-      syncPlayButton();
       syncFaultControls('none');
       syncPedalControls(60);
-      applyViewportTransform();
       renderAll(true);
       if (state.running) startLoop();
-    })();
+    });
   </script>
 </body>
 </html>

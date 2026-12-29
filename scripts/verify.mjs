@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VIZ_DIR = path.join(ROOT, 'visualisierungen');
+const SHARED_DIR = path.join(ROOT, 'shared');
 const INDEX_FILE = path.join(ROOT, 'index.html');
 
 const EXPECTED_VIZ = [
@@ -14,22 +15,63 @@ const EXPECTED_VIZ = [
   '05-planetengetriebe.html',
 ];
 
+const EXPECTED_SHARED = [
+  'base.css',
+  'theme.js',
+  'viewport.js',
+  'hotspots.js',
+  'quiz.js',
+];
+
+const ALLOWED_EXTERNAL_A_HREF = /^https:\/\/github\.com\/JonathanKit\/kfz-visualisierungen(?:\/|$)/i;
+
+function checkTextRules(content, errors) {
+  if (content.includes('\u2014')) errors.push('Enthaelt Em-Dash (U+2014) - bitte "-" verwenden');
+  if (content.includes('\u2013')) errors.push('Enthaelt En-Dash (U+2013) - bitte "-" verwenden');
+}
+
+function checkJsSyntax(code, label, errors) {
+  try {
+    // eslint-disable-next-line no-new-func
+    new Function(code);
+  } catch (err) {
+    errors.push(`JS-Syntaxfehler in ${label}: ${err.message}`);
+  }
+}
+
 function checkCommonHtml(filePath, html, errors, warnings) {
   if (!/<!DOCTYPE\s+html>/i.test(html)) errors.push('Fehlender <!DOCTYPE html>');
   if (!/<meta[^>]+charset=["']?utf-8["']?/i.test(html)) errors.push('Fehlender UTF-8 Meta-Tag');
   if (!/<title>[^<]+<\/title>/i.test(html)) errors.push('Fehlender oder leerer <title>');
+  checkTextRules(html, errors);
 
-  if (html.includes('\u2014')) errors.push('Enthaelt Em-Dash (U+2014) - bitte "-" verwenden');
-  if (html.includes('\u2013')) errors.push('Enthaelt En-Dash (U+2013) - bitte "-" verwenden');
-
-  // Check external resource loading (100% offline rule)
-  const attrExt = html.matchAll(/\b(?:src|href|data|action|poster)\s*=\s*["'](https?:\/\/[^"']+)["']/gi);
-  for (const m of attrExt) {
-    errors.push(`Externe URL in Attribut gefunden (nicht offline-autark): ${m[1]}`);
+  // Check external resource loading (100% offline; only GitHub repo <a> links allowed)
+  const srcExt = html.matchAll(/\b(?:src|data|action|poster)\s*=\s*["'](https?:\/\/[^"']+)["']/gi);
+  for (const m of srcExt) {
+    errors.push(`Externe Ressource in Attribut (nicht offline-autark): ${m[1]}`);
+  }
+  const hrefExt = html.matchAll(/<([a-z0-9]+)\b[^>]*\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/gi);
+  for (const m of hrefExt) {
+    const tag = m[1].toLowerCase();
+    const url = m[2];
+    if (tag === 'a' && ALLOWED_EXTERNAL_A_HREF.test(url)) continue;
+    errors.push(`Externe URL in <${tag} href> (nicht offline-autark): ${url}`);
   }
   const cssExt = html.matchAll(/@import\s+[^;]*https?:\/\/[^;]+|url\(\s*["']?https?:\/\/[^)"']+/gi);
   for (const m of cssExt) {
-    errors.push(`Externe URL in CSS gefunden (nicht offline-autark): ${m[0]}`);
+    errors.push(`Externe URL in CSS (nicht offline-autark): ${m[0]}`);
+  }
+
+  // Check relative src/href links exist
+  const dir = path.dirname(filePath);
+  const relRefs = html.matchAll(/\b(?:src|href)\s*=\s*["']([^"'#?]+)(?:[?#][^"']*)?["']/gi);
+  for (const m of relRefs) {
+    const ref = m[1].trim();
+    if (!ref || /^(?:https?:|mailto:|tel:|data:|javascript:)/i.test(ref)) continue;
+    const resolved = path.resolve(dir, ref);
+    if (!fs.existsSync(resolved)) {
+      errors.push(`Toter relativer Link/Pfad: ${ref}`);
+    }
   }
 
   // JS syntax check for inline scripts
@@ -39,18 +81,13 @@ function checkCommonHtml(filePath, html, errors, warnings) {
     const code = m[1].trim();
     if (!code) continue;
     scriptCount++;
-    try {
-      // eslint-disable-next-line no-new-func
-      new Function(code);
-    } catch (err) {
-      errors.push(`JS-Syntaxfehler in <script> #${scriptCount}: ${err.message}`);
-    }
+    checkJsSyntax(code, `<script> #${scriptCount}`, errors);
   }
   if (scriptCount === 0 && filePath !== INDEX_FILE) {
     errors.push('Kein Inline-<script> gefunden');
   }
 
-  // Check duplicate IDs
+  // Duplicate IDs
   const idMap = new Map();
   for (const m of html.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)) {
     const id = m[1];
@@ -84,7 +121,6 @@ function checkSvgGeometry(html, errors, warnings) {
   const maxX = minX + vbW;
   const maxY = minY + vbH;
 
-  // Collect static <text> elements (skip transforms with translate inside parents conservatively by tracking stack)
   const texts = [];
   const tokenRe = /<g\b([^>]*)>|<\/g>|<text\b([^>]*)>([\s\S]*?)<\/text>/gi;
   const gStack = [];
@@ -93,8 +129,9 @@ function checkSvgGeometry(html, errors, warnings) {
     if (tok[0].startsWith('<g')) {
       const gAttrs = tok[1] || '';
       const hasTransform = /transform\s*=/i.test(gAttrs);
+      const isHidden = /visibility\s*=\s*["']hidden["']/i.test(gAttrs);
       const idMatch = gAttrs.match(/\bid\s*=\s*["']([^"']+)["']/i);
-      gStack.push({ hasTransform, id: idMatch ? idMatch[1] : '' });
+      gStack.push({ hasTransform, isHidden, id: idMatch ? idMatch[1] : '' });
     } else if (tok[0].startsWith('</g')) {
       gStack.pop();
     } else {
@@ -104,11 +141,10 @@ function checkSvgGeometry(html, errors, warnings) {
       const yM = tAttrs.match(/\by\s*=\s*["']([-\d.]+)["']/i);
       if (!xM || !yM) continue;
       if (/transform\s*=/i.test(tAttrs)) continue;
-      if (gStack.some((g) => g.hasTransform && g.id !== 'viewport')) continue;
+      if (gStack.some((g) => (g.hasTransform && g.id !== 'viewport') || g.isHidden)) continue;
       const x = Number(xM[1]);
       const y = Number(yM[1]);
       if (Number.isNaN(x) || Number.isNaN(y)) continue;
-      // Ignore hidden templates
       if (/display\s*:\s*none/i.test(tAttrs)) continue;
       texts.push({ x, y, text: inner.slice(0, 32), scope: gStack.map((g) => g.id).join('/') });
     }
@@ -120,16 +156,13 @@ function checkSvgGeometry(html, errors, warnings) {
     }
   }
 
-  // Pairwise overlap heuristic for static texts in same coordinate space
   for (let i = 0; i < texts.length; i++) {
     for (let j = i + 1; j < texts.length; j++) {
       const a = texts[i];
       const b = texts[j];
       if (!a.text || !b.text) continue;
       if (Math.abs(a.x - b.x) < 25 && Math.abs(a.y - b.y) < 12) {
-        warnings.push(
-          `Moegliche SVG-Textueberlappung: "${a.text}" (${a.x},${a.y}) vs "${b.text}" (${b.x},${b.y})`
-        );
+        warnings.push(`Moegliche SVG-Textueberlappung: "${a.text}" (${a.x},${a.y}) vs "${b.text}" (${b.x},${b.y})`);
       }
     }
   }
@@ -140,37 +173,38 @@ function checkVizRequirements(html, errors, warnings) {
   if (detailsCount < 5) {
     errors.push(`Mindestens 5 <details>-Aufklappfelder erforderlich (gefunden: ${detailsCount})`);
   }
-
   if (!html.includes('../index.html')) {
     errors.push('Fehlender Zurueck-Link auf ../index.html');
   }
-
+  if (!html.includes('../shared/base.css')) {
+    errors.push('Nutzt nicht das gemeinsame Stylesheet ../shared/base.css');
+  }
+  if (!html.includes('../shared/viewport.js')) {
+    errors.push('Nutzt nicht das gemeinsame Modul ../shared/viewport.js');
+  }
+  if (!/\bbtn-play\b/.test(html)) {
+    errors.push('Prominenter Play-Button (.btn-play) nicht gefunden');
+  }
   if (!/svg-label/.test(html)) {
     errors.push('Abfrage-Modus (.svg-label) nicht gefunden');
   }
-
-  if (!/data-theme/.test(html)) {
-    errors.push('Theme-Toggle (data-theme) nicht gefunden');
+  if (!/KfzViz\.initTheme|data-theme/.test(html)) {
+    errors.push('Theme-Toggle nicht gefunden');
   }
-
   if (!/data-part/.test(html)) {
     warnings.push('Keine klickbaren Bauteil-Hotspots (data-part) gefunden');
   }
-
-  if (!/zoom/i.test(html)) {
-    errors.push('Zoom-Funktion nicht gefunden');
-  }
-
   if (!/(fehler|störung|stoerung|fault)/i.test(html)) {
     errors.push('Fehlersimulation nicht gefunden');
   }
-
   if (!/(selbstcheck|prüfungsfrage|pruefungsfrage|quiz)/i.test(html)) {
     errors.push('Selbstcheck-Pruefungsfragen nicht gefunden');
   }
-
-  if (!/role\s*=\s*["'](?:group|img)["']/i.test(html)) {
-    warnings.push('SVG sollte role="group" (bei Hotspots) oder role="img" und aria-label tragen');
+  if (!/role\s*=\s*["']group["']/i.test(html)) {
+    warnings.push('Interaktives Haupt-SVG sollte role="group" tragen');
+  }
+  if (!/github\.com\/JonathanKit\/kfz-visualisierungen/i.test(html)) {
+    warnings.push('Dezenter Link zum GitHub-Repo fehlt');
   }
 }
 
@@ -179,32 +213,50 @@ let totalWarnings = 0;
 
 console.log('=== Pruefung: kfz-visualisierungen ===\n');
 
+// Check shared modules
+for (const file of EXPECTED_SHARED) {
+  const fullPath = path.join(SHARED_DIR, file);
+  if (!fs.existsSync(fullPath)) {
+    console.log(`[FEHLER] shared/${file} fehlt`);
+    totalErrors++;
+    continue;
+  }
+  const content = fs.readFileSync(fullPath, 'utf8');
+  const errors = [];
+  const warnings = [];
+  checkTextRules(content, errors);
+  const ext = content.matchAll(/@import\s+[^;]*https?:\/\/[^;]+|url\(\s*["']?https?:\/\/[^)"']+/gi);
+  for (const m of ext) errors.push(`Externe URL in shared/${file}: ${m[0]}`);
+  if (file.endsWith('.js')) {
+    checkJsSyntax(content, `shared/${file}`, errors);
+  }
+  const status = errors.length === 0 ? 'OK' : 'FEHLER';
+  const sizeKb = (Buffer.byteLength(content, 'utf8') / 1024).toFixed(1);
+  console.log(`[${status}] shared/${file} (${sizeKb} KB, ${errors.length} Fehler, ${warnings.length} Warnungen)`);
+  for (const e of errors) console.log(`  - FEHLER: ${e}`);
+  totalErrors += errors.length;
+  totalWarnings += warnings.length;
+}
+
 // Check index.html
 if (!fs.existsSync(INDEX_FILE)) {
-  console.log('FEHLER: index.html fehlt');
+  console.log('[FEHLER] index.html fehlt');
   totalErrors++;
 } else {
   const html = fs.readFileSync(INDEX_FILE, 'utf8');
   const errors = [];
   const warnings = [];
   checkCommonHtml(INDEX_FILE, html, errors, warnings);
-
+  if (!html.includes('shared/base.css')) errors.push('index.html bindet shared/base.css nicht ein');
+  if (!html.includes('shared/theme.js')) errors.push('index.html bindet shared/theme.js nicht ein');
   const linkMatches = [...html.matchAll(/href\s*=\s*["'](visualisierungen\/[^"'#?]+\.html)["']/gi)];
   const linked = new Set(linkMatches.map((m) => path.basename(m[1])));
-  for (const m of linkMatches) {
-    const target = path.join(ROOT, m[1]);
-    if (!fs.existsSync(target)) {
-      errors.push(`Toter Link in index.html: ${m[1]}`);
-    }
-  }
   for (const exp of EXPECTED_VIZ) {
-    if (!linked.has(exp)) {
-      errors.push(`index.html verlinkt nicht auf visualisierungen/${exp}`);
-    }
+    if (!linked.has(exp)) errors.push(`index.html verlinkt nicht auf visualisierungen/${exp}`);
   }
-
   const status = errors.length === 0 ? 'OK' : 'FEHLER';
-  console.log(`[${status}] index.html (${errors.length} Fehler, ${warnings.length} Warnungen)`);
+  const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+  console.log(`[${status}] index.html (${sizeKb} KB, ${errors.length} Fehler, ${warnings.length} Warnungen)`);
   for (const e of errors) console.log(`  - FEHLER: ${e}`);
   for (const w of warnings) console.log(`  - WARN:   ${w}`);
   totalErrors += errors.length;
@@ -225,7 +277,6 @@ for (const file of EXPECTED_VIZ) {
   checkCommonHtml(fullPath, html, errors, warnings);
   checkSvgGeometry(html, errors, warnings);
   checkVizRequirements(html, errors, warnings);
-
   const status = errors.length === 0 ? 'OK' : 'FEHLER';
   const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
   console.log(`[${status}] visualisierungen/${file} (${sizeKb} KB, ${errors.length} Fehler, ${warnings.length} Warnungen)`);
