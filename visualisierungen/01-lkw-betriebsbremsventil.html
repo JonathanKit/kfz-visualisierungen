@@ -139,11 +139,11 @@
 
     .flow-stream.flow-active {
       opacity: 0.95;
-      animation: airFlow 0.72s linear infinite;
+      animation: airFlow calc(0.72s * var(--anim-mult, 2)) linear infinite;
     }
 
     .flow-stream.flow-slow {
-      animation-duration: 1.45s;
+      animation-duration: calc(1.45s * var(--anim-mult, 2));
     }
 
     .flow-stream.flow-reverse.flow-active {
@@ -948,10 +948,13 @@
 
       <!-- Rechtes Steuerungs- & Telemetrie-Panel -->
       <aside class="control-card" aria-label="Steuerung und Live-Telemetrie">
-        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">
-          <span class="play-icon" id="btnPlayIcon" aria-hidden="true">&#9654;</span>
-          <span id="btnPlayLabel">Bremsvorgang abspielen</span>
-        </button>
+        <div class="play-row">
+          <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">
+            <span class="play-icon" id="btnPlayIcon" aria-hidden="true">&#9654;</span>
+            <span id="btnPlayLabel">Bremsvorgang abspielen</span>
+          </button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">
           <span id="statusTitle">Lösestellung (Ruhezustand)</span>
@@ -1243,6 +1246,7 @@
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
   <script defer src="../shared/quiz.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1419,6 +1423,7 @@
         btnPlay: document.getElementById('btnPlay'),
         btnPlayIcon: document.getElementById('btnPlayIcon'),
         btnPlayLabel: document.getElementById('btnPlayLabel'),
+        btnSpeed: document.getElementById('btnSpeed'),
         pedalSlider: document.getElementById('pedalSlider'),
         pedalValue: document.getElementById('pedalValue'),
         controlDetails: document.getElementById('controlDetails'),
@@ -2196,7 +2201,7 @@
       }
 
       function tick(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000)) * speed.getFactor();
         state.lastFrameTime = now;
 
         let needsMore = false;
@@ -2422,6 +2427,10 @@
         resetBtn: el.btnQuizReset
       });
 
+      const speed = window.KfzViz.initSpeed({
+        button: el.btnSpeed
+      });
+
       // Modulspezifische Event Listener
       el.chkHidePorts.addEventListener('change', function (e) {
         el.valveSvg.classList.toggle('hide-port-nums', Boolean(e.target.checked));
@@ -2441,6 +2450,7 @@
         updateFaultButtons('none');
         hotspots.clear();
         quizMode.reset();
+        speed.reset();
         el.chkHidePorts.checked = false;
         el.valveSvg.classList.remove('hide-port-nums');
         el.partDin.textContent = 'DIN ISO 6786 - Interaktives Schnittbild';

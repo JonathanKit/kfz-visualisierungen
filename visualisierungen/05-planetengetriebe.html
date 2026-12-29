@@ -226,7 +226,7 @@
     }
 
     .slip-pulse {
-      animation: slipBlink 0.7s ease-in-out infinite alternate;
+      animation: slipBlink calc(0.7s * var(--anim-mult, 2)) ease-in-out infinite alternate;
     }
 
     @keyframes slipBlink {
@@ -700,10 +700,13 @@
 
       <!-- Rechte Spalte: Steuerung & Telemetrie -->
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button type="button" class="btn btn-play" id="playPauseBtn">
-          <span class="play-icon" id="playIcon" aria-hidden="true">▶</span>
-          <span id="playLabel">Getriebe starten</span>
-        </button>
+        <div class="play-row">
+          <button type="button" class="btn btn-play" id="playPauseBtn">
+            <span class="play-icon" id="playIcon" aria-hidden="true">▶</span>
+            <span id="playLabel">Getriebe starten</span>
+          </button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">Hohlrad fest (B1): Sonne treibt Steg</div>
 
@@ -752,10 +755,9 @@
         </div>
 
         <details class="control-details" id="extraControls">
-          <summary><span id="extraControlsLabel">Zeitlupe, Richtung, Störung</span></summary>
+          <summary><span id="extraControlsLabel">Richtung, Störung</span></summary>
           <div class="control-details-body">
             <div class="btn-row">
-              <button type="button" class="btn btn-sm" id="slowMoBtn" aria-pressed="false">Zeitlupe</button>
               <button type="button" class="btn btn-sm" id="reverseDirBtn" aria-pressed="false">Drehrichtung umkehren</button>
             </div>
             <div class="control-label-row">Störung simulieren</div>
@@ -997,6 +999,7 @@
   <script src="../shared/viewport.js" defer></script>
   <script src="../shared/hotspots.js" defer></script>
   <script src="../shared/quiz.js" defer></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1035,7 +1038,6 @@
       // 1000 U/min -> 0,07 U/s; Begrenzung auf max. 0,24 U/s verhindert Rückwärtslauf bei zH = 60.
       var VIS_RAD_PER_RPM_SEC = (0.07 * 2 * Math.PI) / 1000;
       var MAX_VIS_RAD_PER_SEC = 0.24 * 2 * Math.PI;
-      var SLOW_MO_FACTOR = 0.35;
 
       var SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -1473,7 +1475,6 @@
         playLabel: document.getElementById('playLabel'),
         extraControls: document.getElementById('extraControls'),
         extraControlsLabel: document.getElementById('extraControlsLabel'),
-        slowMoBtn: document.getElementById('slowMoBtn'),
         reverseDirBtn: document.getElementById('reverseDirBtn'),
         faultBtns: Array.prototype.slice.call(document.querySelectorAll('[data-fault]')),
         faultNote: document.getElementById('faultNote'),
@@ -1498,7 +1499,6 @@
         rpmMag: 1200,
         dirSign: 1,       // +1 rechtslauf / -1 linkslauf
         playing: !prefersReduced,
-        slowMo: false,
         fault: 'normal',  // 'normal' | 'slip' | 'lock'
 
         // Exakte Winkel in Radiant (ausgehend von perfekter Eingriffslage bei 0!)
@@ -1514,6 +1514,7 @@
       var view = null;
       var hotspots = null;
       var quizMode = null;
+      var speed = null;
 
       /* =====================================================================
        * 4. EINMALIGE ZAHNRAD-PFADGENERIERUNG
@@ -1940,7 +1941,7 @@
           dom.extraControlsLabel,
           faultActive
             ? 'Störung aktiv: ' + (k.locked ? 'Doppelbelegung' : 'Schlupf')
-            : 'Zeitlupe, Richtung, Störung'
+            : 'Richtung, Störung'
         );
 
         // Einzeiliger Status im Panel, ausführliche Erklärung im Aufklappfeld 2
@@ -1970,10 +1971,9 @@
           setTextIfChanged(dom.gearExplainText, g.bannerText);
         }
 
-        // Drehzahl-Readout, Richtung, Zeitlupe, Play
+        // Drehzahl-Readout, Richtung, Play
         dom.rpmReadout.textContent = (k.locked ? 'Soll: ' : '') + formatRpm(k.nIn, state.dirSign < 0) + ' U/min';
         dom.reverseDirBtn.setAttribute('aria-pressed', state.dirSign < 0 ? 'true' : 'false');
-        dom.slowMoBtn.setAttribute('aria-pressed', state.slowMo ? 'true' : 'false');
         dom.playPauseBtn.classList.toggle('is-playing', state.playing);
         setTextIfChanged(dom.playIcon, state.playing ? '❚❚' : '▶');
         setTextIfChanged(dom.playLabel, state.playing ? 'Pause' : 'Getriebe starten');
@@ -2273,15 +2273,16 @@
         }
         var dt = Math.min(0.05, (ts - state.lastTs) / 1000);
         state.lastTs = ts;
+        var simDt = dt * speed.getFactor();
 
-        var scale = VIS_RAD_PER_RPM_SEC * (state.slowMo ? SLOW_MO_FACTOR : 1.0);
+        var scale = VIS_RAD_PER_RPM_SEC;
         var maxRpm = Math.max(Math.abs(k.nS), Math.abs(k.nC), Math.abs(k.nH));
         if (maxRpm * scale > MAX_VIS_RAD_PER_SEC) {
           scale = MAX_VIS_RAD_PER_SEC / maxRpm;
         }
-        state.thetaS += k.nS * scale * dt;
-        state.thetaC += k.nC * scale * dt;
-        state.thetaH += k.nH * scale * dt;
+        state.thetaS += k.nS * scale * simDt;
+        state.thetaC += k.nC * scale * simDt;
+        state.thetaH += k.nH * scale * simDt;
 
         // Exakt gegen Willis-Drift ausgleichen (Numerische Stabilität!)
         state.thetaH = (3.5 * state.thetaC - state.thetaS) / 2.5;
@@ -2319,14 +2320,9 @@
           renderUI();
         });
 
-        // Play / Pause / Zeitlupe / Richtung
+        // Play / Pause / Richtung
         dom.playPauseBtn.addEventListener('click', function () {
           state.playing = !state.playing;
-          renderUI();
-        });
-
-        dom.slowMoBtn.addEventListener('click', function () {
-          state.slowMo = !state.slowMo;
           renderUI();
         });
 
@@ -2341,13 +2337,13 @@
           state.rpmMag = 1200;
           state.dirSign = 1;
           state.playing = !prefersReduced;
-          state.slowMo = false;
           state.fault = 'normal';
           state.thetaS = 0;
           state.thetaC = 0;
           state.thetaH = 0;
           dom.rpmSlider.value = '1200';
           dom.extraControls.open = false;
+          speed.reset();
           quizMode.reset();
           view.reset();
           hotspots.selectPart('sun', false);
@@ -2408,6 +2404,8 @@
         labelOff: 'Abfrage',
         labelOn: 'Abfrage beenden'
       });
+
+      speed = window.KfzViz.initSpeed({ button: document.getElementById('btnSpeed') });
 
       view = KfzViz.createViewport({
         svg: dom.mainSvg,

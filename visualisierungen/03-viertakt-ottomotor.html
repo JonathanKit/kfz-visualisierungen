@@ -92,11 +92,11 @@
 
     .flow-stream.flow-active {
       opacity: 0.95;
-      animation: gasFlow 0.68s linear infinite;
+      animation: gasFlow calc(0.68s * var(--anim-mult, 2)) linear infinite;
     }
 
     .flow-stream.flow-slow {
-      animation-duration: 1.25s;
+      animation-duration: calc(1.25s * var(--anim-mult, 2));
     }
 
     .flow-stream.flow-reverse.flow-active {
@@ -121,7 +121,7 @@
 
     .collision-ring.active {
       opacity: 1;
-      animation: pulseWarn 0.75s ease-in-out infinite alternate;
+      animation: pulseWarn calc(0.75s * var(--anim-mult, 2)) ease-in-out infinite alternate;
     }
 
     @keyframes pulseWarn {
@@ -927,7 +927,10 @@
 
       <!-- Rechte Spalte: Steuerung & Telemetrie -->
       <aside class="control-card" aria-label="Steuerung, Fehlersimulation und Messwerte">
-        <button type="button" class="btn btn-play" id="playPauseBtn" aria-pressed="false">▶ Motor starten</button>
+        <div class="play-row">
+          <button type="button" class="btn btn-play" id="playPauseBtn" aria-pressed="false">▶ Motor starten</button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <!-- Kurzstatus (visuell; Screenreader-Ansagen gedrosselt über #srAnnouncer) -->
         <div class="status-banner status-intake" id="statusBanner">Überschneidung: beide Ventile kurz offen.</div>
@@ -991,13 +994,8 @@
 
         <!-- Sekundäre Steuerung -->
         <details class="control-details" id="faultDetails">
-          <summary><span id="faultSummary">Tempo &amp; Störung</span></summary>
+          <summary><span id="faultSummary">ZZP &amp; Störung</span></summary>
           <div class="control-details-body">
-            <label class="control-label-row" for="speedSlider">
-              <span>Tempo</span>
-              <span class="mono-value" id="speedVal">60°/s</span>
-            </label>
-            <input type="range" id="speedSlider" min="15" max="240" step="5" value="60">
             <button type="button" class="btn btn-sm" data-jump="348">Zum Zündzeitpunkt (348°)</button>
             <div class="control-label-row"><span>Störung simulieren</span></div>
             <button type="button" class="btn btn-sm btn-fault" data-fault="normal" aria-pressed="true">Normalbetrieb</button>
@@ -1180,6 +1178,7 @@
   <script src="../shared/viewport.js" defer></script>
   <script src="../shared/hotspots.js" defer></script>
   <script src="../shared/quiz.js" defer></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1335,7 +1334,7 @@
         angle: 0,           // 0..720 °KW
         fault: 'normal',    // 'normal' | 'belt' | 'misfire'
         playing: false,
-        speed: 60,          // Grad KW pro Sekunde
+        baseSpeed: 120,     // Basis-Winkelgeschwindigkeit in Grad KW/s (Mittel 0.5x = 60°/s)
         selectedPart: null
       };
 
@@ -1351,8 +1350,6 @@
 
       const crankSlider = $('crankSlider');
       const crankSliderVal = $('crankSliderVal');
-      const speedSlider = $('speedSlider');
-      const speedVal = $('speedVal');
       const playPauseBtn = $('playPauseBtn');
       const themeToggleBtn = $('themeToggleBtn');
       const resetBtn = $('resetBtn');
@@ -2275,7 +2272,7 @@
           btn.setAttribute('aria-pressed', String(selected));
         });
         faultDetails.classList.toggle('has-fault', hasFault);
-        faultSummary.textContent = hasFault ? 'Tempo & Störung (aktiv)' : 'Tempo & Störung';
+        faultSummary.textContent = hasFault ? 'ZZP & Störung (aktiv)' : 'ZZP & Störung';
         faultWarning.hidden = !hasFault;
 
         if (!hasFault) {
@@ -2342,7 +2339,7 @@
         if (!lastTs) lastTs = ts;
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
-        state.angle = mod720(state.angle + state.speed * dt);
+        state.angle = mod720(state.angle + state.baseSpeed * speed.getFactor() * dt);
         render();
         rafId = requestAnimationFrame(stepAnimation);
       }
@@ -2407,6 +2404,10 @@
         resetBtn: $('quizResetBtn')
       });
 
+      const speed = window.KfzViz.initSpeed({
+        button: document.getElementById('btnSpeed')
+      });
+
       // ============================================================
       // 9. Motorsteuerung, Störungen & Reset
       // ============================================================
@@ -2414,11 +2415,6 @@
         stopAnimation();
         state.angle = Number(crankSlider.value);
         render();
-      });
-
-      speedSlider.addEventListener('input', () => {
-        state.speed = Number(speedSlider.value);
-        speedVal.textContent = `${state.speed}°/s`;
       });
 
       playPauseBtn.addEventListener('click', () => {
@@ -2450,9 +2446,7 @@
       resetBtn.addEventListener('click', () => {
         stopAnimation();
         state.angle = 0;
-        state.speed = 60;
-        speedSlider.value = 60;
-        speedVal.textContent = '60°/s';
+        speed.reset();
         state.fault = 'normal';
         state.selectedPart = null;
         hotspots.clear();

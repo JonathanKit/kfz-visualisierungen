@@ -25,6 +25,7 @@ const EXPECTED_SHARED = [
   'viewport.js',
   'hotspots.js',
   'quiz.js',
+  'speed.js',
 ];
 
 const ALLOWED_EXTERNAL_A_HREF = /^https:\/\/github\.com\/JonathanKit\/kfz-visualisierungen(?:\/|$)/i;
@@ -212,8 +213,14 @@ function checkVizRequirements(html, errors, warnings) {
   if (!html.includes('../shared/viewport.js')) {
     errors.push('Nutzt nicht das gemeinsame Modul ../shared/viewport.js');
   }
+  if (!html.includes('../shared/speed.js')) {
+    errors.push('Nutzt nicht das gemeinsame Modul ../shared/speed.js');
+  }
   if (!/\bbtn-play\b/.test(html)) {
     errors.push('Prominenter Play-Button (.btn-play) nicht gefunden');
+  }
+  if (!/\bbtn-speed\b/.test(html)) {
+    errors.push('Geschwindigkeits-Button (.btn-speed) nicht gefunden');
   }
   if (!/svg-label/.test(html)) {
     errors.push('Abfrage-Modus (.svg-label) nicht gefunden');

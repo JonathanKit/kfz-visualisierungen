@@ -829,10 +829,13 @@
 
       <!-- Rechts: Steuerung & Messwerte -->
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button class="btn btn-play" id="btn-autoplay" type="button">
-          <span class="play-icon" id="play-icon" aria-hidden="true">▶</span>
-          <span id="play-label">Warmlauf starten</span>
-        </button>
+        <div class="play-row">
+          <button class="btn btn-play" id="btn-autoplay" type="button">
+            <span class="play-icon" id="play-icon" aria-hidden="true">▶</span>
+            <span id="play-label">Warmlauf starten</span>
+          </button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner" id="status-banner">Kleiner Kreislauf: Hauptventil zu, Bypass offen</div>
 
@@ -1109,6 +1112,7 @@
   <script src="../shared/viewport.js" defer></script>
   <script src="../shared/hotspots.js" defer></script>
   <script src="../shared/quiz.js" defer></script>
+  <script src="../shared/speed.js" defer></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       'use strict';
@@ -2027,25 +2031,26 @@
       }
 
       function tick(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        const rawDt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        const dt = rawDt * speed.getFactor();
         state.lastFrameTime = now;
 
         // Auto-Warmlauf: realistische Dynamik je nach Fehlerzustand
         if (state.autoPlay) {
-          let speed = 12; // °C pro Sekunde
+          let tempRate = 12; // °C pro Sekunde
           let targetMax = 112;
           if (state.fault === 'stuck-open') {
-            speed = 6;
+            tempRate = 6;
             targetMax = 66;
           } else if (state.fault === 'stuck-closed') {
-            speed = 18;
+            tempRate = 18;
             targetMax = T_MAX;
           } else {
-            if (state.temp >= 83 && state.temp <= 104) speed = 4.2;
+            if (state.temp >= 83 && state.temp <= 104) tempRate = 4.2;
           }
 
           if (state.temp < targetMax) {
-            state.temp = Math.min(targetMax, state.temp + speed * dt);
+            state.temp = Math.min(targetMax, state.temp + tempRate * dt);
             render();
           } else {
             state.autoPlay = false;
@@ -2161,6 +2166,10 @@
         resetBtn: document.getElementById('btn-quiz-reset')
       });
 
+      const speed = window.KfzViz.initSpeed({
+        button: document.getElementById('btnSpeed')
+      });
+
       /* ---------------- Event-Handler ---------------- */
       function handleTempInput(val) {
         state.temp = Number(val);
@@ -2239,6 +2248,7 @@
         quizMode.reset();
         viewport.reset();
         hotspots.clear();
+        speed.reset();
         syncAutoplayButton();
         syncFlowButton();
         render();

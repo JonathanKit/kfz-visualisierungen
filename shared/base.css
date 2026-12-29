@@ -53,6 +53,7 @@
   --radius: 12px;
   --radius-sm: 8px;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.05);
+  --anim-mult: 2;
 }
 
 [data-theme="dark"] {
@@ -320,6 +321,59 @@ input[type="range"]:focus-visible,
 .btn-play .play-icon {
   font-size: 1.05em;
   line-height: 1;
+}
+
+/* Play-Zeile mit Geschwindigkeits-Umschalter direkt daneben */
+.play-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.btn-speed {
+  min-height: 48px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.btn-speed:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.btn-speed.is-slow,
+.btn-speed.is-slow:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--status-warn-soft);
+  border-color: var(--fluid-work);
+  color: var(--fluid-work-text);
+}
+
+.btn-speed.is-fast,
+.btn-speed.is-fast:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="dark"] .btn-speed.is-slow,
+[data-theme="dark"] .btn-speed.is-slow:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--status-warn-soft);
+  border-color: var(--fluid-work);
+  color: var(--status-warn);
+}
+
+[data-theme="dark"] .btn-speed.is-fast,
+[data-theme="dark"] .btn-speed.is-fast:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .btn-sm {
@@ -978,6 +1032,12 @@ input[type="range"] {
   }
   .btn-grid,
   .telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .play-row {
     grid-template-columns: 1fr;
   }
 }

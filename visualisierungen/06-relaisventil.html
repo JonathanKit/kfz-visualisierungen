@@ -86,7 +86,7 @@
 
     .flow-stream.flow-active {
       opacity: 0.95;
-      animation: airFlow 0.7s linear infinite;
+      animation: airFlow calc(0.7s * var(--anim-mult, 2)) linear infinite;
     }
 
     .is-paused .flow-stream.flow-active {
@@ -408,7 +408,7 @@
                   <text x="924.8" y="402">0,48</text>
                 </g>
                 <text id="timeNow" class="svg-mono" x="656" y="438" fill="var(--accent)">t = 0,48 s</text>
-                <text x="936" y="438" font-size="12" text-anchor="end" fill="var(--text-muted)">Zeitlupe 1 : 5</text>
+                <text id="slowmoLabel" x="936" y="438" font-size="12" text-anchor="end" fill="var(--text-muted)">Zeitlupe 1 : 10</text>
               </g>
             </g>
           </svg>
@@ -429,7 +429,10 @@
       </section>
 
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Bremsvorgang abspielen</button>
+        <div class="play-row">
+          <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Bremsvorgang abspielen</button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">Lösestellung: Auslass offen, Bremse drucklos.</div>
 
@@ -575,6 +578,7 @@
   <script defer src="../shared/theme.js"></script>
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script defer src="../shared/quiz.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
@@ -968,7 +972,7 @@
       }
 
       function frame(now) {
-        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05) * speed.getFactor();
         lastFrame = now;
         const before = snapshot();
         step(dt);
@@ -1105,6 +1109,21 @@
         defaultBody: 'Tippe auf ein Bauteil im Schnittbild.'
       });
 
+      function updateSpeedLabel() {
+        const el = $('slowmoLabel');
+        if (!el) return;
+        const st = speed.getState();
+        const ratio = Math.round(SLOWMO / st.factor);
+        setText(el, 'Zeitlupe 1 : ' + ratio);
+      }
+
+      const speed = KfzViz.initSpeed({
+        button: $('btnSpeed'),
+        onChange: function () {
+          updateSpeedLabel();
+        }
+      });
+
       const quiz = KfzViz.initQuiz({
         container: $('quizContainer'),
         questions: QUESTIONS,
@@ -1131,6 +1150,7 @@
         quiz.reset();
         hotspots.clear();
         viewport.reset();
+        speed.reset();
         $('chkPorts').checked = false;
         svg.classList.remove('hide-port-nums');
         render();
@@ -1138,6 +1158,7 @@
 
       initState();
       showFault();
+      updateSpeedLabel();
       render();
     });
   </script>

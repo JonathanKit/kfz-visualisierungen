@@ -142,7 +142,7 @@
 
     .flow-stream.flow-active {
       opacity: 0.95;
-      animation: airFlow 0.7s linear infinite;
+      animation: airFlow calc(0.7s * var(--anim-mult, 2)) linear infinite;
     }
 
     .flow-stream.flow-reverse {
@@ -329,7 +329,10 @@
       </section>
 
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Anlage befüllen</button>
+        <div class="play-row">
+          <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; Anlage befüllen</button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner" id="statusBanner" aria-live="polite">Anlage drucklos: Alle vier Ventile sind geschlossen.</div>
 
@@ -495,6 +498,7 @@
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
   <script defer src="../shared/quiz.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1028,7 +1032,7 @@
       }
 
       function frame(now) {
-        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05) * speed.getFactor();
         lastFrame = now;
         const before = snapshot();
         step(dt);
@@ -1187,6 +1191,10 @@
         resetBtn: $('btnQuizReset')
       });
 
+      const speed = window.KfzViz.initSpeed({
+        button: document.getElementById('btnSpeed')
+      });
+
       $('btnPlay').addEventListener('click', togglePlay);
       $('p1Slider').addEventListener('input', function (e) { setP1(e.target.value); });
       presetBtns.forEach(function (btn) {
@@ -1206,6 +1214,7 @@
         quiz.reset();
         hotspots.clear();
         viewport.reset();
+        speed.reset();
         $('chkPorts').checked = false;
         svg.classList.remove('hide-port-nums');
         render();

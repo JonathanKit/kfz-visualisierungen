@@ -73,7 +73,7 @@
       opacity: 0;
       pointer-events: none;
     }
-    .flow-stream.flow-active { opacity: 1; animation: mediumFlow 0.7s linear infinite; }
+    .flow-stream.flow-active { opacity: 1; animation: mediumFlow calc(0.7s * var(--anim-mult, 2)) linear infinite; }
     @keyframes mediumFlow {
       from { stroke-dashoffset: 36; }
       to { stroke-dashoffset: 0; }
@@ -424,10 +424,13 @@
       </section>
 
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">
-          <span class="play-icon" id="btnPlayIcon" aria-hidden="true">&#9654;</span>
-          <span id="btnPlayLabel">Kennlinie abfahren</span>
-        </button>
+        <div class="play-row">
+          <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">
+            <span class="play-icon" id="btnPlayIcon" aria-hidden="true">&#9654;</span>
+            <span id="btnPlayLabel">Kennlinie abfahren</span>
+          </button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner" id="statusBanner" aria-live="polite"></div>
 
@@ -574,6 +577,7 @@
   </div>
 
   <script defer src="../shared/theme.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
   <script defer src="../shared/quiz.js"></script>
@@ -943,7 +947,7 @@
       }
 
       function tick(now) {
-        const dt = clamp((now - lastTime) / 1000, 0.001, 0.05);
+        const dt = clamp((now - lastTime) / 1000, 0.001, 0.05) * speed.getFactor();
         lastTime = now;
         state.phase = (state.phase + dt * 2 * Math.PI * 7) % (2 * Math.PI);
 
@@ -1056,6 +1060,8 @@
         onChange: function (theme) { el.btnTheme.textContent = theme === 'dark' ? 'Hell' : 'Dunkel'; }
       });
 
+      const speed = window.KfzViz.initSpeed({ button: document.getElementById('btnSpeed') });
+
       const quizMode = KfzViz.initQuizMode({
         button: el.btnQuizMode,
         target: el.valveSvg,
@@ -1127,6 +1133,7 @@
         quizMode.reset();
         quiz.reset();
         viewport.reset();
+        speed.reset();
         render();
       });
 

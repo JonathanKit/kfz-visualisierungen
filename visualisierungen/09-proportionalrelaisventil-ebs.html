@@ -105,7 +105,7 @@
       stroke: var(--signal-on);
       stroke-width: 3;
       stroke-dasharray: 7 4;
-      animation: pulseSignal 0.65s linear infinite;
+      animation: pulseSignal calc(0.65s * var(--anim-mult, 2)) linear infinite;
     }
 
     .wire-sensor {
@@ -115,7 +115,7 @@
     }
 
     .wire-sensor.is-live {
-      animation: pulseSignal 0.9s linear infinite;
+      animation: pulseSignal calc(0.9s * var(--anim-mult, 2)) linear infinite;
     }
 
     .wire-sensor.is-fault,
@@ -157,7 +157,7 @@
 
     .flow-stream.flow-active {
       opacity: 0.96;
-      animation: airFlow 0.7s linear infinite;
+      animation: airFlow calc(0.7s * var(--anim-mult, 2)) linear infinite;
     }
 
     .is-paused .flow-stream.flow-active {
@@ -287,7 +287,7 @@
         </div>
 
         <div class="svg-stage" id="svgStage">
-          <svg id="valveSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines klassischen EBS-Proportionalrelaisventils mit Fußbremsmodul, EBS-ECU, Proportionalmagnet links, Relaiskolben mit Doppelsitzventil rechts und Drucksensor-Rückmeldung">
+          <svg id="valveSvg" viewBox="0 0 980 640" role="group" aria-label="Schnittbild eines klassischen EBS-Proportionalrelaisventils mit Fußbremsmodul, EBS-ECU, Proportionalmagnet und 3/2-Magnetventil links, Relaiskolben mit geführtem Doppelsitzventil rechts, gemeinsamer Entlüftung 3 und Drucksensor-Rückmeldung">
             <defs>
               <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <rect width="8" height="8" fill="var(--metal-body)"></rect>
@@ -384,51 +384,56 @@
                 <text id="svgPwmInline" class="svg-mono" x="314" y="179" text-anchor="middle" fill="var(--text-muted)">0 mA</text>
               </g>
 
-              <!-- ===== PNEUMATISCHE REDUNDANZLEITUNG 4 (FBM -> BACKUP-KAMMER) ===== -->
-              <g data-part="port4" tabindex="0" role="button" aria-label="Redundanzleitung 4 vom Fußbremsmodul zur Backup-Kammer">
-                <path d="M 258 462 H 286 V 260 H 362" fill="none" stroke="var(--metal-stroke)" stroke-width="16" stroke-linejoin="round"></path>
-                <path id="pipe4Fill" d="M 258 462 H 286 V 260 H 362" fill="none" stroke="var(--fluid-vent-fill)" stroke-width="11" stroke-linejoin="round"></path>
+              <!-- ===== PNEUMATISCHE REDUNDANZLEITUNG 4 (FBM -> ANSCHLUSS 4) ===== -->
+              <g data-part="port4" tabindex="0" role="button" aria-label="Redundanzleitung 4 vom Fußbremsmodul zum Magnetventil">
+                <path d="M 258 462 H 286 V 248 H 358" fill="none" stroke="var(--metal-stroke)" stroke-width="16" stroke-linejoin="round"></path>
+                <path id="pipe4Fill" d="M 258 462 H 286 V 248 H 358" fill="none" stroke="var(--fluid-vent-fill)" stroke-width="11" stroke-linejoin="round"></path>
               </g>
 
               <!-- ===== HOHLRÄUME & KANÄLE IM VENTILGEHÄUSE ===== -->
-              <!-- Links: Backup-/Vorsteuer-Bohrung, Steuerkanal, Bypass, Vorsteuer-Entlüftung -->
-              <g data-part="backup" tabindex="0" role="button" aria-label="Integrierte Vorsteuer- und Backup-Kammer">
-                <rect x="358" y="251" width="68" height="14" fill="var(--cavity)"></rect>
-                <rect id="fillBackupIn" x="358" y="251" width="68" height="14" fill="var(--fluid-vent-fill)"></rect>
-                <!-- Hauptbohrung Vorsteuer/Backup -->
-                <rect x="426" y="226" width="44" height="136" fill="var(--cavity)"></rect>
-                <rect id="fillPilotTop" x="426" y="226" width="44" height="32" fill="var(--fluid-vent-fill)"></rect>
-                <rect id="fillPilotChamber" x="426" y="258" width="44" height="104" fill="var(--fluid-vent-fill)"></rect>
-                <!-- Vorsteuer-Bypass (1_int -> p_Steuer, bis zum Sitz bei y=362 offen) -->
-                <path id="fillPilotBypass" d="M 470 280 H 494 V 362 H 470 Z" fill="var(--fluid-vent-fill)"></path>
-                <!-- Vorsteuer-Vorratskammer unten links (1_int) -->
-                <path id="fillPilotSupply" d="M 426 362 H 470 V 454 H 426 Z" fill="var(--fluid-high)" fill-opacity="0.45"></path>
+              <!-- Links: 3/2-Magnetventil (Redundanz 4, p_Steuer, Vorrat 1_int, interner Entlüftungskanal zu 3) -->
+              <g data-part="magnetventil" tabindex="0" role="button" aria-label="3/2-Magnetventil für Vorsteuerung und Backup-Umschaltung">
+                <rect x="358" y="240" width="58" height="16" fill="var(--cavity)"></rect>
+                <rect id="fillBackupIn" x="358" y="240" width="58" height="16" fill="var(--fluid-vent-fill)"></rect>
+                <!-- Obere Kammer: Redundanz 4 -->
+                <rect x="416" y="232" width="64" height="36" fill="var(--cavity)"></rect>
+                <rect id="fillPilotTop" x="416" y="232" width="64" height="36" fill="var(--fluid-vent-fill)"></rect>
+                <!-- Mittlere Kammer: Steuerdruck p_Steuer -->
+                <rect x="416" y="276" width="64" height="59" fill="var(--cavity)"></rect>
+                <rect id="fillPilotChamber" x="416" y="276" width="64" height="59" fill="var(--fluid-vent-fill)"></rect>
+                <!-- Ausgang über Sitz 1_int + vertikaler Bypass nach oben in p_Steuer -->
+                <path id="fillPilotBypass" d="M 416 366 H 490 V 302 H 506 V 379 H 460 V 383 H 416 Z" fill="var(--fluid-vent-fill)"></path>
+                <!-- Untere Kammer: interner Vorrat 1_int -->
+                <rect id="fillPilotSupply" x="416" y="383" width="64" height="69" fill="var(--fluid-high)" fill-opacity="0.45"></rect>
                 <!-- Interner Versorgungskanal 1 -> links -->
-                <path id="fillSupplyDuct" d="M 470 434 H 602 V 452 H 470 Z" fill="var(--fluid-high)" fill-opacity="0.45"></path>
-                <!-- Vorsteuer-Entlüftungskanal 3v -->
-                <path id="fillPilotExhaust" d="M 374 321 H 426 V 327 H 386 V 474 H 374 Z" fill="var(--fluid-vent-fill)"></path>
+                <rect id="fillSupplyDuct" x="480" y="432" width="122" height="16" fill="var(--fluid-high)" fill-opacity="0.45"></rect>
+              </g>
+
+              <!-- Interner Entlüftungskanal 3_int (führt aus dem Magnetventil zur gemeinsamen Entlüftung 3 rechts) -->
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Interner Entlüftungskanal zur gemeinsamen Entlüftung 3">
+                <path id="fillExhaustDuct" d="M 416 337 H 480 V 358 H 416 V 354 H 392 V 520 H 668 V 504 H 732 V 540 H 668 V 532 H 378 V 342 H 416 Z" fill="var(--fluid-vent-fill)"></path>
+                <rect x="676" y="476" width="48" height="28" fill="var(--fluid-vent-fill)"></rect>
               </g>
 
               <!-- Waagerechter Steuerkanal (p_Steuer) zur Druckkammer rechts -->
               <g data-part="steuerkanal" tabindex="0" role="button" aria-label="Verbindungskanal für den Steuerdruck p_Steuer">
-                <rect x="470" y="280" width="132" height="22" fill="var(--cavity)"></rect>
-                <rect id="fillSteuerKanal" x="470" y="280" width="132" height="22" fill="var(--fluid-vent-fill)"></rect>
+                <rect x="480" y="280" width="122" height="22" fill="var(--cavity)"></rect>
+                <rect id="fillSteuerKanal" x="480" y="280" width="122" height="22" fill="var(--fluid-vent-fill)"></rect>
               </g>
 
-              <!-- Rechts: Druckkammer (oben), Arbeitskammer (2), Vorratskammer (1), Entlüftung (3) -->
+              <!-- Rechts: Druckkammer (oben), Arbeitskammer (2), Vorratskammer (1) -->
               <g data-part="druckkammer" tabindex="0" role="button" aria-label="Druckkammer über dem Relaiskolben">
                 <rect x="602" y="262" width="196" height="68" fill="var(--cavity)"></rect>
                 <rect id="fillDruckKammer" x="602" y="262" width="196" height="68" fill="var(--fluid-vent-fill)"></rect>
               </g>
               <g data-part="arbeitskammer" tabindex="0" role="button" aria-label="Arbeitskammer mit Anschluss 2 zu den Bremszylindern">
-                <path d="M 602 330 H 798 V 352 H 862 V 380 H 798 V 408 H 738 V 412 H 662 V 408 H 602 Z" fill="var(--cavity)"></path>
-                <path id="fillWork" d="M 602 330 H 798 V 352 H 862 V 380 H 798 V 408 H 738 V 412 H 662 V 408 H 602 Z" fill="var(--fluid-vent-fill)"></path>
+                <path d="M 602 330 H 798 V 352 H 862 V 380 H 798 V 398 H 738 V 412 H 662 V 398 H 602 Z" fill="var(--cavity)"></path>
+                <path id="fillWork" d="M 602 330 H 798 V 352 H 862 V 380 H 798 V 398 H 738 V 412 H 662 V 398 H 602 Z" fill="var(--fluid-vent-fill)"></path>
               </g>
               <g data-part="vorratskammer" tabindex="0" role="button" aria-label="Vorratskammer mit Anschluss 1 (10,0 bar)">
-                <path d="M 602 408 H 798 V 434 H 862 V 464 H 798 V 480 H 602 Z" fill="var(--cavity)"></path>
-                <path id="fillSupply" d="M 602 408 H 798 V 434 H 862 V 464 H 798 V 480 H 602 Z" fill="var(--fluid-high)" fill-opacity="0.52"></path>
+                <path d="M 602 408 H 652 V 412 H 748 V 408 H 798 V 432 H 862 V 460 H 798 V 476 H 602 Z" fill="var(--cavity)"></path>
+                <path id="fillSupply" d="M 602 408 H 652 V 412 H 748 V 408 H 798 V 432 H 862 V 460 H 798 V 476 H 602 Z" fill="var(--fluid-high)" fill-opacity="0.52"></path>
               </g>
-              <path d="M 678 480 H 722 V 532 H 678 Z" fill="var(--fluid-vent-fill)"></path>
 
               <!-- ===== PROPORTIONALMAGNET-GEHÄUSE & SPULE (LINKS OBEN) ===== -->
               <g data-part="magnet" tabindex="0" role="button" aria-label="Proportionalmagnet mit Spule und Polkern">
@@ -443,34 +448,60 @@
                 <rect x="472" y="98" width="32" height="102" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
                 <rect id="coilGlowR" class="coil-glow" x="472" y="98" width="32" height="102"></rect>
                 <rect x="472" y="98" width="32" height="102" fill="url(#winding)" opacity="0.82"></rect>
-                <!-- Polkern / Steuerkonus (lässt 22 px Arbeitsluftspalt unter Anker frei) -->
-                <path class="housing" d="M 426 226 V 196 L 432 172 H 435 V 194 H 438 V 226 Z"></path>
-                <path class="housing" d="M 470 226 V 196 L 464 172 H 461 V 194 H 458 V 226 Z"></path>
+                <!-- Polkern / Steuerkonus (Arbeitsluftspalt >= 10 px unter Anker) -->
+                <path class="housing" d="M 426 226 V 196 L 432 176 H 435 V 194 H 438 V 226 Z"></path>
+                <path class="housing" d="M 470 226 V 196 L 464 176 H 461 V 194 H 458 V 226 Z"></path>
               </g>
 
-              <!-- ===== HAUPTGEHÄUSE IM SCHNITT ===== -->
+              <!-- ===== HAUPTGEHÄUSE IM SCHNITT (DURCHGEHEND, OHNE SCHWEBENDE TEILE) ===== -->
               <g data-part="gehaeuse" tabindex="0" role="button" aria-label="Ventilgehäuse im Schnitt">
-                <!-- Linke Wand (oberhalb Port 4) -->
-                <path class="housing" d="M 358 226 H 426 V 251 H 358 Z"></path>
-                <!-- Linke Wand (zwischen Port 4 und 3v) -->
-                <path class="housing" d="M 358 265 H 426 V 321 H 374 V 474 H 358 Z"></path>
-                <!-- Linke Wand (unterhalb 3v bis unten) -->
-                <path class="housing" d="M 386 327 H 426 V 454 H 602 V 480 H 678 V 532 H 656 V 512 H 584 V 466 H 386 Z"></path>
-                <!-- Oberer Brückensteg über Steuerkanal + Druckkammer -->
-                <path class="housing" d="M 470 226 H 518 V 264 H 584 V 246 H 816 V 352 H 798 V 262 H 602 V 280 H 470 Z"></path>
-                <!-- Unterer Steg unter Steuerkanal + rechte Bypass-Wand (offenes Fenster 508..584) -->
-                <path class="housing" d="M 494 302 H 602 V 314 H 508 V 420 H 470 V 362 H 494 Z"></path>
-                <path class="housing" d="M 584 314 H 602 V 434 H 470 V 420 H 584 Z"></path>
-                <!-- Rechte Wand (zwischen 2 und 1) -->
-                <path class="housing" d="M 798 380 H 816 V 434 H 798 Z"></path>
-                <!-- Untere rechte Wand (unterhalb 1 bis Schalldämpfer) -->
-                <path class="housing" d="M 798 464 H 816 V 512 H 744 V 532 H 722 V 480 H 798 Z"></path>
-                <!-- Fester Pilot-Einlasssitz (1_int) bei y=362 -->
-                <polygon points="433,358 441,358 438,362 435,362" fill="var(--metal-stroke)"></polygon>
-                <polygon points="455,358 463,358 461,362 458,362" fill="var(--metal-stroke)"></polygon>
-                <!-- Fester Haupt-Einlasssitz (EV) bei y=408 -->
-                <polygon points="652,408 662,408 658,412 655,412" fill="var(--metal-stroke)"></polygon>
-                <polygon points="738,408 748,408 745,412 742,412" fill="var(--metal-stroke)"></polygon>
+                <!-- H1: Obere linke Wand (oberhalb Port 4) mit Stößeldichtung -->
+                <path class="housing" d="M 358 226 H 443 V 232 H 416 V 240 H 358 Z"></path>
+                <!-- H2: Durchgehend geschlossene linke Außenwand (unter Port 4) bis Bodenplatte & Schalldämpfer 3 -->
+                <path class="housing" d="M 358 256 H 416 V 268 H 434 V 276 H 416 V 335 H 434 V 337 H 416 V 342 H 378 V 532 H 668 V 540 H 654 V 544 H 358 Z"></path>
+                <!-- H3: Innerer Block unter 3_int-Abzweig, Boden von 1_int, Federauflage 1 und linke Schaftführung -->
+                <path class="housing" d="M 392 354 H 416 V 358 H 443 V 366 H 416 V 379 H 436 V 383 H 416 V 452 H 480 V 448 H 602 V 476 H 676 V 504 H 668 V 520 H 392 Z"></path>
+                <!-- H4: Obere Brücke über Kammer 4, Steuerkanal, Druckkammer & rechte Wand bis Port 2 -->
+                <path class="housing" d="M 453 226 H 518 V 272 H 584 V 246 H 816 V 352 H 798 V 262 H 602 V 280 H 480 V 276 H 462 V 268 H 480 V 232 H 453 Z"></path>
+                <!-- H5a: Steg zwischen 3_int und Bypass (rechts von Sitz 3_int und Führung) -->
+                <path class="housing" d="M 480 302 H 490 V 366 H 453 V 358 H 480 V 337 H 462 V 335 H 480 Z"></path>
+                <!-- H5b: Mittelblock mit rechter Sitzhälfte 1_int, Gussfenster und linker Trennwand (2 / 1) -->
+                <path class="housing" d="M 506 302 H 602 V 398 H 662 V 412 H 652 V 408 H 602 V 432 H 480 V 383 H 460 V 379 H 506 Z"></path>
+                <!-- Aussparungsfenster im Mittelblock (für Live-Wert p_Steuer) -->
+                <rect x="518" y="316" width="68" height="102" rx="4" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <!-- H6: Rechte Wand zwischen Port 2 und 1 mit durchgehender rechter Trennwand (2 / 1) -->
+                <path class="housing" d="M 798 380 H 816 V 432 H 798 V 408 H 748 V 412 H 738 V 398 H 798 Z"></path>
+                <!-- H7: Untere rechte Wand (unter Port 1), Federauflage 1, rechte Schaftführung bis Schalldämpfer 3 -->
+                <path class="housing" d="M 798 460 H 816 V 544 H 746 V 540 H 732 V 504 H 724 V 476 H 798 Z"></path>
+
+                <!-- Feste Ventilsitze (fest im Gehäuse verankert) -->
+                <!-- Sitz 4 (Redundanz, y=268) -->
+                <polygon points="428,268 434,268 434,272 430,270" fill="var(--metal-stroke)"></polygon>
+                <polygon points="462,268 468,268 466,270 462,272" fill="var(--metal-stroke)"></polygon>
+                <!-- Sitz 3_int (Entlüftung, y=336) -->
+                <rect x="430" y="335" width="4" height="2" fill="var(--metal-stroke)"></rect>
+                <rect x="462" y="335" width="4" height="2" fill="var(--metal-stroke)"></rect>
+                <!-- Sitz 1_int (interner Vorrat, y=383) -->
+                <polygon points="429,379 436,379 436,383 431,383" fill="var(--metal-stroke)"></polygon>
+                <polygon points="460,379 467,379 465,383 460,383" fill="var(--metal-stroke)"></polygon>
+                <!-- Fester Haupt-Einlasssitz (EV, y=412, Teil der Trennwand) -->
+                <polygon points="652,408 662,408 659,412 655,412" fill="var(--metal-stroke)"></polygon>
+                <polygon points="738,408 748,408 745,412 741,412" fill="var(--metal-stroke)"></polygon>
+
+                <!-- Federauflagen für Ventilfedern am Boden der Vorratskammer -->
+                <rect x="655" y="473" width="18" height="3" fill="var(--metal-stroke)"></rect>
+                <rect x="727" y="473" width="18" height="3" fill="var(--metal-stroke)"></rect>
+
+                <!-- Dichtring-Nuten & O-Ringe (fest in der Gehäuseführung) -->
+                <rect x="671" y="486" width="5" height="8" rx="1" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+                <ellipse cx="674" cy="490" rx="2.5" ry="3.4" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="0.9"></ellipse>
+                <rect x="724" y="486" width="5" height="8" rx="1" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+                <ellipse cx="726" cy="490" rx="2.5" ry="3.4" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="0.9"></ellipse>
+                <!-- Stößeldichtungen am Magnetventil -->
+                <circle cx="442.5" cy="229" r="1.8" fill="var(--rubber)"></circle>
+                <circle cx="453.5" cy="229" r="1.8" fill="var(--rubber)"></circle>
+                <circle cx="442.5" cy="362" r="1.8" fill="var(--rubber)"></circle>
+                <circle cx="453.5" cy="362" r="1.8" fill="var(--rubber)"></circle>
               </g>
 
               <!-- ===== STRÖMUNG 1 -> 2 (HINTER RELAISKOLBEN & DOPPELSITZ) ===== -->
@@ -482,50 +513,46 @@
               <path id="springL" class="spring" d=""></path>
               <path id="springR" class="spring" d=""></path>
 
-              <!-- ===== BEWEGLICHER PILOT-EINLASSKEGEL (1_int) ===== -->
+              <!-- ===== BEWEGLICHER EINLASSKEGEL (1_int) ===== -->
               <g id="pilotValveGroup" pointer-events="none">
-                <rect x="431" y="362" width="34" height="9" rx="2" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
-                <rect x="441" y="371" width="14" height="10" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+                <rect x="428" y="383" width="40" height="9" rx="2" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="441" y="392" width="14" height="9" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
               </g>
 
-              <!-- ===== BEWEGLICHER ANKER + BACKUP-/VORSTEUERSCHIEBER ===== -->
-              <g id="spoolGroup" data-part="anker" tabindex="0" role="button" aria-label="Proportionalanker mit Backup- und Vorsteuerschieber">
-                <!-- Magnetanker oben (y=106..150, sauber frei vom Steuerkonus bei 172) -->
+              <!-- Vorsteuer-Entlüftungsströmung hinter dem Anker/Dichtelement -->
+              <path id="flowPilotOut" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
+
+              <!-- ===== BEWEGLICHER ANKER & 3/2-MAGNETVENTIL ===== -->
+              <g id="ankerGroup" data-part="anker" tabindex="0" role="button" aria-label="Proportionalanker mit Ventilstößel und Doppelsitz-Dichtelement">
+                <!-- Magnetanker oben (y=106..150, >= 10 px frei vom Steuerkonus bei y=176) -->
                 <rect class="moving" x="436" y="106" width="24" height="44" rx="2"></rect>
-                <!-- Verbindungsstößel -->
-                <rect class="moving" x="443" y="150" width="10" height="78"></rect>
-                <!-- Land 1 (Backup-Steuerkante für Port 4: y=228..260 bei m=0) -->
-                <rect class="moving" x="427" y="228" width="42" height="32" rx="1"></rect>
-                <!-- Hals zwischen Land 1 und Land 3 -->
-                <rect class="moving" x="442" y="260" width="12" height="30"></rect>
-                <!-- Land 3 (oben hohl für Vorsteuer-Entlüftung: y=290..314 bei m=0) -->
-                <rect class="moving" x="427" y="290" width="15" height="24"></rect>
-                <rect class="moving" x="454" y="290" width="15" height="24"></rect>
-                <!-- Hohlkanal innen (dunkelgrau / abgedichtet) -->
-                <rect id="fillSpoolBore" x="442" y="290" width="12" height="30" fill="var(--fluid-vent-fill)"></rect>
-                <!-- Notch-Steg rechts (y=314..320 offen nach links zu 3v bei m=7) -->
-                <rect class="moving" x="454" y="314" width="15" height="6"></rect>
-                <!-- Land 2 (y=320..336 bei m=0) -->
-                <rect class="moving" x="427" y="320" width="42" height="16" rx="1"></rect>
-                <!-- Betätigungsstift zum Pilot-Einlasskegel (y=336..348 bei m=0) -->
-                <rect class="moving" x="445" y="336" width="6" height="12"></rect>
-                <!-- Dichtungsringe -->
-                <line x1="427" y1="259" x2="469" y2="259" stroke="var(--rubber)" stroke-width="2.4"></line>
-                <line x1="427" y1="323" x2="469" y2="323" stroke="var(--rubber)" stroke-width="2"></line>
+                <!-- Durchgehender Ventilstößel -->
+                <rect class="moving" x="444" y="150" width="8" height="222"></rect>
+                <!-- Federbund über der Überhubfeder von Sitz 4 -->
+                <rect class="moving" x="440" y="233" width="16" height="3" rx="1"></rect>
+                <!-- Einfaches Doppeldichtelement am Entlüftungssitz 3_int (y=334..338) -->
+                <rect x="434" y="315" width="28" height="12" rx="2.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="434" y="333" width="28" height="6" rx="2" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
               </g>
-              <!-- Koaxiale Rückstellfeder um den Ankerstößel (drückt Anker nach oben in Backup-Stellung) -->
+              <!-- Redundanz-Ventilteller 4 (schließt ab m=6 dicht auf Sitz 4 bei y=268) -->
+              <g id="seal4Group" data-part="magnetventil" tabindex="0" role="button" aria-label="Redundanz-Ventilteller für Anschluss 4">
+                <rect x="430" y="252" width="36" height="3" rx="1" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.1"></rect>
+                <rect x="428" y="254" width="40" height="8" rx="2" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+              </g>
+              <!-- Koaxiale Rückstellfeder (oben) und Überhubfeder (Sitz 4) -->
               <path id="pilotSpring" class="spring" d="" pointer-events="none"></path>
+              <path id="seat4Spring" class="spring" d="" pointer-events="none"></path>
 
-              <!-- ===== HAUPT-DOPPELSITZVENTIL (RECHTS, BEWEGLICH) ===== -->
-              <g id="valveGroup" data-part="doppelsitz" tabindex="0" role="button" aria-label="Doppelsitzventil (Ein- und Auslass)">
-                <rect id="fillValveBore" x="686" y="412" width="28" height="104" fill="var(--fluid-vent-fill)"></rect>
-                <rect x="676" y="422" width="10" height="94" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
-                <rect x="714" y="422" width="10" height="94" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+              <!-- ===== HAUPT-DOPPELSITZVENTIL (RECHTS, GEFÜHRT IM GEHÄUSE) ===== -->
+              <g id="valveGroup" data-part="doppelsitz" tabindex="0" role="button" aria-label="Geführtes Doppelsitzventil (Ein- und Auslass)">
+                <rect id="fillValveBore" x="686" y="412" width="28" height="94" fill="var(--fluid-vent-fill)"></rect>
+                <rect x="676" y="422" width="10" height="84" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="714" y="422" width="10" height="84" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
                 <rect x="648" y="412" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
                 <rect x="714" y="412" width="38" height="10" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="655" y="421" width="18" height="2.5" rx="0.8" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+                <rect x="727" y="421" width="18" height="2.5" rx="0.8" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
               </g>
-              <circle cx="676" cy="500" r="2.8" fill="var(--rubber)"></circle>
-              <circle cx="724" cy="500" r="2.8" fill="var(--rubber)"></circle>
 
               <!-- ===== RELAISKOLBEN MIT AUSLASSSITZ (RECHTS, BEWEGLICH) ===== -->
               <g id="pistonGroup" data-part="kolben" tabindex="0" role="button" aria-label="Relaiskolben mit Auslasssitz">
@@ -535,24 +562,21 @@
                 <ellipse cx="796" cy="318" rx="3.4" ry="5" fill="var(--rubber)"></ellipse>
               </g>
 
-              <!-- ===== SCHALLDÄMPFER & GUMMIKAPPE (3 RECHTS) ===== -->
-              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Entlüftung 3 mit Schalldämpfer">
-                <rect x="654" y="532" width="92" height="22" rx="4" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
-                <path id="flapL" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 658 556 L 700 560"></path>
-                <path id="flapR" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 742 556 L 700 560"></path>
+              <!-- ===== GEMEINSAMER SCHALLDÄMPFER & GUMMIKAPPE (3 RECHTS) ===== -->
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Gemeinsame Entlüftung 3 mit Schalldämpfer">
+                <rect x="654" y="540" width="92" height="22" rx="4" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <path id="flapL" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 658 564 L 700 568"></path>
+                <path id="flapR" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round" d="M 742 564 L 700 568"></path>
               </g>
 
-              <!-- ===== ABLUFTSSTRÖMUNGEN NACH #valveGroup UND #pistonGroup ===== -->
+              <!-- ===== STRÖMUNGEN (NUR IN ECHTEN HOHLRÄUMEN, NUR BEI DURCHFLUSS) ===== -->
               <path id="flowBackup" class="flow-stream" stroke="var(--fluid-low)" d=""></path>
               <path id="flowPilotIn" class="flow-stream" stroke="var(--fluid-high)" d=""></path>
-              <path id="flowPilotOut" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
-              <path id="flowSteuer" class="flow-stream" stroke="var(--fluid-work)" d=""></path>
               <path id="flowOutL" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
               <path id="flowOutR" class="flow-stream" stroke="var(--fluid-vent)" d=""></path>
-              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 688 566 L 674 592"></path>
-              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 700 566 L 700 595"></path>
-              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 712 566 L 726 592"></path>
-              <path class="flow-stream flow-pilot-puff" stroke="var(--fluid-vent)" d="M 380 503 L 380 532"></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 688 574 L 674 598"></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 700 574 L 700 601"></path>
+              <path class="flow-stream flow-puff" stroke="var(--fluid-vent)" d="M 712 574 L 726 598"></path>
 
               <!-- ===== INTEGRIERTER DRUCKSENSOR AN KAMMER 2 ===== -->
               <g data-part="sensor" tabindex="0" role="button" aria-label="Integrierter Drucksensor für p_Ist an Kammer 2">
@@ -563,10 +587,10 @@
 
               <!-- ===== ANSCHLUSS-BADGES NACH DIN ISO 6786 (ÜBER STRÖMUNGEN) ===== -->
               <g data-part="port4" tabindex="0" role="button" aria-label="Anschluss 4 Redundanzleitung">
-                <rect x="309" y="246" width="34" height="28" rx="5" fill="var(--fluid-low)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
-                <text class="svg-port-num" x="326" y="265" text-anchor="middle">4</text>
+                <rect x="309" y="234" width="34" height="28" rx="5" fill="var(--fluid-low)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="326" y="253" text-anchor="middle">4</text>
               </g>
-              <text id="svgP4" class="svg-mono" x="325" y="294" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
+              <text id="svgP4" class="svg-mono" x="325" y="282" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
 
               <g data-part="port2" tabindex="0" role="button" aria-label="Anschluss 2 Bremsdruck zu den Bremszylindern">
                 <rect x="862" y="351" width="34" height="30" rx="5" fill="var(--fluid-work)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
@@ -575,19 +599,14 @@
               <text id="svgP2" class="svg-mono" x="904" y="371" fill="var(--fluid-vent-text)">0,0 bar</text>
 
               <g data-part="port1" tabindex="0" role="button" aria-label="Anschluss 1 Vorrat (10,0 bar)">
-                <rect x="862" y="434" width="34" height="30" rx="5" fill="var(--fluid-high)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
-                <text class="svg-port-num" x="879" y="454" text-anchor="middle">1</text>
+                <rect x="862" y="431" width="34" height="30" rx="5" fill="var(--fluid-high)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="879" y="451" text-anchor="middle">1</text>
               </g>
-              <text id="svgP1" class="svg-mono" x="904" y="454" fill="var(--fluid-high-text)">10,0 bar</text>
+              <text id="svgP1" class="svg-mono" x="904" y="451" fill="var(--fluid-high-text)">10,0 bar</text>
 
-              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Anschluss 3 Hauptentlüftung">
-                <rect x="612" y="530" width="32" height="26" rx="5" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
-                <text class="svg-port-num" x="628" y="548" text-anchor="middle">3</text>
-              </g>
-
-              <g data-part="backup" tabindex="0" role="button" aria-label="Anschluss 3 Vorsteuer-Entlüftung">
-                <rect x="366" y="476" width="28" height="24" rx="4" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
-                <text class="svg-port-num" x="380" y="493" text-anchor="middle">3</text>
+              <g data-part="entlueftung" tabindex="0" role="button" aria-label="Anschluss 3 gemeinsame Entlüftung">
+                <rect x="612" y="546" width="32" height="26" rx="5" fill="var(--fluid-vent)" stroke="var(--metal-stroke)" stroke-width="1.4"></rect>
+                <text class="svg-port-num" x="628" y="564" text-anchor="middle">3</text>
               </g>
 
               <!-- ===== STÖRUNGSMARKIERUNGEN ===== -->
@@ -599,8 +618,8 @@
                 <path d="M 480 28 L 496 48 M 496 28 L 480 48" stroke="var(--status-err)" stroke-width="3.5" stroke-linecap="round"></path>
               </g>
               <g id="markStuck" display="none" pointer-events="none">
-                <rect x="422" y="232" width="52" height="24" rx="4" fill="none" stroke="var(--status-err)" stroke-width="2.8" stroke-dasharray="5 3"></rect>
-                <path d="M 402 234 L 418 244 L 402 254" fill="none" stroke="var(--status-err)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                <rect x="426" y="114" width="44" height="50" rx="4" fill="none" stroke="var(--status-err)" stroke-width="2.8" stroke-dasharray="5 3"></rect>
+                <path d="M 404 126 L 420 136 L 404 146" fill="none" stroke="var(--status-err)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
               </g>
 
               <!-- ===== BESCHRIFTUNGEN (IM ABFRAGE-MODUS AUSGEBLENDET) ===== -->
@@ -608,34 +627,37 @@
                 <text class="svg-label" x="488" y="24" text-anchor="middle">Drucksensor-Rückmeldung (p_Ist)</text>
                 <text class="svg-label" x="448" y="62" text-anchor="middle">Proportionalmagnet</text>
 
-                <!-- Magnet / Backup-Callouts -->
-                <line class="leader-line" x1="546" y1="104" x2="504" y2="122"></line>
+                <!-- Magnet / Magnetventil-Callouts -->
+                <line class="leader-line" x1="534" y1="104" x2="504" y2="122"></line>
                 <circle class="leader-dot" cx="504" cy="122" r="2.8"></circle>
-                <text class="svg-label" x="552" y="108">Magnetspule</text>
+                <text class="svg-label" x="540" y="108">Magnetspule</text>
 
-                <line class="leader-line" data-anchor="anker" data-y="128" x1="546" y1="140" x2="460" y2="128"></line>
+                <line class="leader-line" data-anchor="anker" data-y="128" x1="534" y1="140" x2="460" y2="128"></line>
                 <circle class="leader-dot" data-anchor="anker" data-y="128" cx="460" cy="128" r="2.8"></circle>
-                <text class="svg-label" x="552" y="144">Anker (Dither)</text>
+                <text class="svg-label" x="540" y="144">Anker</text>
 
-                <line class="leader-line" x1="546" y1="176" x2="468" y2="198"></line>
+                <line class="leader-line" x1="534" y1="176" x2="468" y2="198"></line>
                 <circle class="leader-dot" cx="468" cy="198" r="2.8"></circle>
-                <text class="svg-label" x="552" y="180">Steuerkonus</text>
+                <text class="svg-label" x="540" y="180">Steuerkonus</text>
 
-                <line class="leader-line" data-anchor="anker" data-y="246" x1="546" y1="212" x2="469" y2="246"></line>
-                <circle class="leader-dot" data-anchor="anker" data-y="246" cx="469" cy="246" r="2.8"></circle>
-                <text class="svg-label" x="552" y="216">Backup-Schieber</text>
+                <line class="leader-line" data-anchor="seal4" data-y="258" x1="534" y1="212" x2="468" y2="258"></line>
+                <circle class="leader-dot" data-anchor="seal4" data-y="258" cx="468" cy="258" r="2.8"></circle>
+                <text class="svg-label" x="540" y="216">Magnetventil</text>
 
                 <!-- Steuerkanal -->
-                <rect class="label-bg" x="514" y="254" width="72" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
-                <text class="svg-label" x="550" y="269" text-anchor="middle">p_Steuer</text>
-                <rect class="label-bg" x="514" y="309" width="72" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
-                <text id="svgPSteuer" class="svg-mono" x="550" y="324" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
+                <rect class="label-bg" x="514" y="248" width="66" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
+                <text class="svg-label" x="547" y="263" text-anchor="middle">p_Steuer</text>
+                <rect class="label-bg" x="518" y="357" width="68" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
+                <text id="svgPSteuer" class="svg-mono" x="552" y="372" text-anchor="middle" fill="var(--fluid-vent-text)">0,0 bar</text>
 
-                <!-- Vorrat intern -->
-                <rect class="label-bg" x="492" y="458" width="90" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
-                <text class="svg-label-sub" x="537" y="472" text-anchor="middle">Vorrat int. (1)</text>
-                <text class="svg-label-sub" x="352" y="486" text-anchor="end">Vorsteuer-</text>
-                <text class="svg-label-sub" x="352" y="502" text-anchor="end">Entlüftung</text>
+                <!-- Vorrat intern & interner Entlüftungskanal -->
+                <rect class="label-bg" x="504" y="456" width="92" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
+                <text class="svg-label-sub" x="550" y="470" text-anchor="middle">Vorrat int. (1)</text>
+
+                <line class="leader-line" x1="550" y1="511" x2="550" y2="524"></line>
+                <circle class="leader-dot" cx="550" cy="524" r="2.4"></circle>
+                <rect class="label-bg" x="506" y="492" width="88" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.9"></rect>
+                <text class="svg-label-sub" x="550" y="506" text-anchor="middle">Kanal zu 3</text>
 
                 <!-- Rechts: Druckkammer & Relaiskolben -->
                 <line class="leader-line" x1="792" y1="149" x2="792" y2="274"></line>
@@ -664,14 +686,14 @@
                 <circle class="leader-dot" data-anchor="feder" data-y="456" cx="736" cy="456" r="2.8"></circle>
                 <text class="svg-label" x="824" y="554">Ventilfeder</text>
 
-                <!-- Hauptentlüftung (links neben Badge 3, kollisionsfrei) -->
-                <text class="svg-label" x="598" y="542" text-anchor="end">Entlüftung</text>
-                <text class="svg-label-sub" x="598" y="558" text-anchor="end">(Schalldämpfer)</text>
+                <!-- Gemeinsame Entlüftung (links neben Badge 3, unterhalb Bodenplatte) -->
+                <text class="svg-label" x="602" y="557" text-anchor="end">Entlüftung</text>
+                <text class="svg-label-sub" x="602" y="573" text-anchor="end">(Schalldämpfer)</text>
 
                 <!-- Zonen-Titel unten -->
-                <text class="svg-label-title" x="138" y="618" text-anchor="middle">EBS-Ansteuerung</text>
-                <text class="svg-label-title" x="448" y="618" text-anchor="middle">Proportionalmagnet &amp; Backup</text>
-                <text class="svg-label-title" x="700" y="618" text-anchor="middle">Relaisstufe (Doppelsitzventil)</text>
+                <text class="svg-label-title" x="138" y="624" text-anchor="middle">EBS-Ansteuerung</text>
+                <text class="svg-label-title" x="448" y="624" text-anchor="middle">Proportionalmagnet &amp; 3/2-Ventil</text>
+                <text class="svg-label-title" x="700" y="624" text-anchor="middle">Relaisstufe (Doppelsitzventil)</text>
               </g>
             </g>
           </svg>
@@ -692,7 +714,10 @@
       </section>
 
       <aside class="control-card" aria-label="Steuerung und Messwerte">
-        <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; EBS-Bremsung abspielen</button>
+        <div class="play-row">
+          <button type="button" id="btnPlay" class="btn btn-play" aria-pressed="false">&#9654; EBS-Bremsung abspielen</button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">Lösestellung: EBS bereit, Bremse drucklos.</div>
 
@@ -747,20 +772,20 @@
 
     <section class="details-section" aria-label="Vertiefung und Selbstcheck">
       <details class="detail-panel">
-        <summary>1. Aufbau &amp; Anschlüsse 1 / 2 / 3 / 4 (links Magnet, rechts Relaiskolben)</summary>
+        <summary>1. Aufbau &amp; Anschlüsse 1 / 2 / 3 / 4 (links Magnetventil, rechts Relaiskolben)</summary>
         <div class="detail-content">
-          <p>Das klassische EBS-Proportionalrelaisventil kombiniert einen einzigen Proportionalmagneten mit integrierter Backup-Umschaltung (links) und eine pneumatische Relaisstufe mit Doppelsitzventil (rechts).</p>
+          <p>Das klassische EBS-Proportionalrelaisventil kombiniert einen Proportionalmagneten mit einfachem 3/2-Magnetventil (links) und eine pneumatische Relaisstufe mit geführtem Doppelsitzventil (rechts).</p>
           <div class="table-scroll">
             <table>
               <thead><tr><th>Anschluss / Bauteil</th><th>Bezeichnung</th><th>Aufgabe</th></tr></thead>
               <tbody>
-                <tr><td><strong>1</strong></td><td>Vorrat (10,0 bar)</td><td>Versorgt sowohl die Relaisstufe rechts als auch über einen internen Kanal die Vorsteuerstufe links.</td></tr>
+                <tr><td><strong>1</strong></td><td>Vorrat (10,0 bar)</td><td>Versorgt sowohl die Relaisstufe rechts als auch über einen internen Kanal das 3/2-Magnetventil links.</td></tr>
                 <tr><td><strong>2</strong></td><td>Bremsdruck (Ausgang)</td><td>Steuert den großen Luftstrom direkt zu den Bremszylindern. Hier sitzt auch der Drucksensor (p_Ist).</td></tr>
-                <tr><td><strong>3</strong></td><td>Entlüftung</td><td>Hauptentlüftung über Schalldämpfer rechts; zusätzlich kleine Vorsteuer-Entlüftung links für p_Steuer.</td></tr>
-                <tr><td><strong>4</strong></td><td>Redundanz-Steueranschluss</td><td>Pneumatischer Backup-Eingang vom Fußbremsmodul (FBM). Im EBS-Betrieb abgesperrt, stromlos offen zur Druckkammer.</td></tr>
-                <tr><td><strong>Proportionalmagnet</strong></td><td>Spule, Steuerkonus &amp; Anker</td><td>Erzeugt aus dem PWM-Strom (0 - 1000 mA) eine stromproportionale Magnetkraft. Sanftes Dither verringert Haftreibung.</td></tr>
-                <tr><td><strong>Backup- / Vorsteuerschieber</strong></td><td>Umschalt- und Regelstufe</td><td>Sperrt im EBS-Betrieb Anschluss 4 ab und regelt p_Steuer aus Vorrat 1 und Vorsteuer-Entlüftung 3.</td></tr>
-                <tr><td><strong>Relaiskolben &amp; Doppelsitz</strong></td><td>Verstärkerstufe (1:1)</td><td>Vergleicht p_Steuer (oben) mit p2 (unten) und schaltet große Luftmengen von 1 nach 2 oder von 2 nach 3.</td></tr>
+                <tr><td><strong>3</strong></td><td>Gemeinsame Entlüftung</td><td>Einzige Entlüftung über den Schalldämpfer unten rechts; auch die Abluft beim Absenken von p_Steuer läuft über einen internen Kanal zu Anschluss 3.</td></tr>
+                <tr><td><strong>4</strong></td><td>Redundanz-Steueranschluss</td><td>Pneumatischer Backup-Eingang vom Fußbremsmodul (FBM). Im EBS-Betrieb durch den oberen Ventilteller abgesperrt, stromlos offen zur Druckkammer.</td></tr>
+                <tr><td><strong>Proportionalmagnet</strong></td><td>Spule, Steuerkonus &amp; Anker</td><td>Erzeugt aus dem PWM-Strom (0 - 1000 mA) eine stromproportionale Magnetkraft auf den Anker und Ventilstößel.</td></tr>
+                <tr><td><strong>3/2-Magnetventil</strong></td><td>Vorsteuer- und Backup-Stufe</td><td>Hält stromlos den Weg 4 -&gt; Druckkammer offen (1_int zu). Bestromt schließt es Anschluss 4 und regelt p_Steuer über Vorrat 1 und den internen Kanal zu 3.</td></tr>
+                <tr><td><strong>Relaiskolben &amp; Doppelsitz</strong></td><td>Verstärkerstufe (1:1)</td><td>Die Trennwand scheidet Arbeitskammer 2 und Vorratskammer 1. Der geführte hohle Ventilstößel schaltet große Luftmengen von 1 nach 2 oder von 2 nach 3.</td></tr>
               </tbody>
             </table>
           </div>
@@ -775,15 +800,15 @@
               <thead><tr><th>Merkmal</th><th>EBS-Regelbetrieb</th><th>Pneumatische Rückfallebene</th></tr></thead>
               <tbody>
                 <tr><td><strong>Ansteuerung</strong></td><td>CAN vom FBM zur ECU, geregelter PWM-Strom (0 - 1000 mA)</td><td>Stromlos (0 mA), direkter Redundanzdruck p4 vom FBM</td></tr>
-                <tr><td><strong>Weg von 4</strong></td><td>Durch bestromten Backup-Schieber abgesperrt</td><td>Feder drückt Schieber nach oben: Weg 4 -&gt; Druckkammer offen</td></tr>
-                <tr><td><strong>Steuerdruck p_Steuer</strong></td><td>Wird aus Vorrat 1 stromproportional geregelt (mit Sensorabgleich)</td><td>Entspricht ungemindert dem Pedaldruck p4</td></tr>
+                <tr><td><strong>Weg von 4</strong></td><td>Durch den angezogenen Anker (Ventilteller auf Sitz 4) abgesperrt</td><td>Rückstellfeder hält Anker oben: Weg 4 -&gt; Druckkammer offen</td></tr>
+                <tr><td><strong>Steuerdruck p_Steuer</strong></td><td>Wird aus Vorrat 1 proportional geregelt und bei sinkendem Strom intern nach 3 entlüftet</td><td>Entspricht ungemindert dem Pedaldruck p4 (interner Vorrat 1 geschlossen)</td></tr>
                 <tr><td><strong>ALB (Beladung)</strong></td><td>Aktiv: ECU skaliert p_Soll nach Leer / Halb / Voll</td><td>Inaktiv: voller Druck p4 auch bei leerem Fahrzeug</td></tr>
                 <tr><td><strong>Ansprechzeit</strong></td><td>Kurz (ca. 0,08 s), elektrisches Signal fast ohne Verzug</td><td>Länger (ca. 0,35 s), Luft muss Leitung vom FBM füllen</td></tr>
                 <tr><td><strong>Warnleuchte</strong></td><td>Aus</td><td>Gelbe EBS-Warnleuchte leuchtet</td></tr>
               </tbody>
             </table>
           </div>
-          <p><strong>Merksatz:</strong> Sobald die ECU eine Bremsanforderung (&gt; 0 %) regelt, schließt der Schieber zuerst Anschluss 4 ab und stellt danach über den geschlossenen Regelkreis (Drucksensor p_Ist) exakt den gewünschten Steuerdruck p_Steuer ein.</p>
+          <p><strong>Merksatz:</strong> Sobald die ECU eine Bremsanforderung (&gt; 0 %) regelt, schließt der Ventilteller zuerst Anschluss 4 ab und stellt danach über den geschlossenen Regelkreis (Drucksensor p_Ist) exakt den gewünschten Steuerdruck p_Steuer ein.</p>
         </div>
       </details>
 
@@ -791,8 +816,8 @@
         <summary>3. Abgrenzung: Proportionalrelaisventil vs. EBS-Achsmodulator (EV/AV) &amp; ALB-Werte</summary>
         <div class="detail-content">
           <ul>
-            <li><strong>Proportionalrelaisventil (dieses Modul):</strong> Nur <strong>ein</strong> Proportionalmagnet mit integriertem Backup-Schieber und Relaiskolben. Typischer Einsatz: Vorderachs-Bremskreis oder einkanalige Steuerung, oft in Verbindung mit externen ABS-Regelventilen am Rad.</li>
-            <li><strong>EBS-Achsmodulator (EV/AV-Bauart):</strong> Nutzt <strong>getrennte</strong> 2/2-Wege-Schaltmagnete für Einlass (EV), Auslass (AV) und Backup (BV), meist zweikanalig für linkes und rechtes Rad mit direkter ABS-Funktion im Modulator.</li>
+            <li><strong>Proportionalrelaisventil (dieses Modul):</strong> Nur <strong>ein</strong> Proportionalmagnet mit einfachem 3/2-Magnetventil (inkl. Redundanzanschluss 4) und Relaiskolben. Typischer Einsatz: Vorderachs-Bremskreis oder einkanalige Steuerung, oft in Verbindung mit externen ABS-Regelventilen am Rad.</li>
+            <li><strong>EBS-Achsmodulator (EV/AV-Bauart):</strong> Nutzt <strong>getrennte</strong> 2/2-Wege-Schaltmagnete für Einlass (EV) und Auslass (AV) sowie ein Backup-Ventil (BV, i. d. R. 3/2-Wege, stromlos offen), meist zweikanalig für linkes und rechtes Rad mit direkter ABS-Funktion im Modulator.</li>
           </ul>
           <div class="formula-box">
             p_Soll (EBS) = (Pedal / 100 %) * 10,0 bar * ALB-Faktor<br>
@@ -844,6 +869,7 @@
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
   <script defer src="../shared/quiz.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -858,11 +884,11 @@
       const GAP_OPEN = 0.3;      // Schwellwert für sichtbaren Spalt (px)
       const DEADBAND = 0.05;     // Gleichgewichtsbereich (bar)
 
-      // Hublagen des linken Backup-/Vorsteuerschiebers (px ab Ruhestellung)
-      const M_BACKUP = 0;        // Stromlos: Weg 4 -> p_Steuer offen
-      const M_VENT = 7;          // EBS-Entlüften über 3v (4 gesperrt)
-      const M_HOLD = 14;         // EBS-Abschluss (4, 3v und 1_int gesperrt)
-      const M_FILL = 19;         // EBS-Druckaufbau über 1_int (4 gesperrt)
+      // Hublagen des Ankers / 3/2-Magnetventils (px ab Ruhestellung)
+      const M_BACKUP = 0;        // Stromlos: Weg 4 -> p_Steuer offen, 1_int & 3_int zu
+      const M_VENT = 6;          // EBS-Entlüften über internen Kanal zu 3 (4 & 1_int zu)
+      const M_HOLD = 11;         // EBS-Abschluss (4, 3_int und 1_int zu)
+      const M_FILL = 16;         // EBS-Druckaufbau über 1_int (4 & 3_int zu)
 
       const I_MAX = 1000;        // Max. PWM-Strom (mA)
       const I_HOLD_MIN = 140;    // Sperrstrom zum Halten von Anschluss 4 (mA)
@@ -893,20 +919,20 @@
         can: { title: 'CAN-Leitung', desc: 'Überträgt den Fahrerwunsch digital vom FBM an die EBS-ECU.' },
         pwm: { title: 'PWM-Ansteuerung', desc: 'Stromgeregeltes Signal (0 - 1000 mA) für den Proportionalmagneten.' },
         port4: { title: 'Anschluss 4: Redundanz', desc: 'Pneumatischer Rückfalldruck vom FBM. Im EBS-Betrieb abgesperrt, stromlos offen.' },
-        magnet: { title: 'Proportionalmagnet', desc: 'Wandelt PWM-Strom stufenlos in Magnetkraft auf Anker und Steuerkonus.' },
-        anker: { title: 'Anker & Backup-Schieber', desc: 'Sperrt ab EBS-Betrieb Anschluss 4 ab und regelt p_Steuer über 1 und 3.' },
-        backup: { title: 'Vorsteuer- & Backup-Kammer', desc: 'Steuert p_Steuer aus Vorrat 1 / Entlüftung 3 oder leitet stromlos p4 durch.' },
-        steuerkanal: { title: 'Steuerkanal (p_Steuer)', desc: 'Verbindet die Vorsteuer-/Backup-Stufe links mit der Druckkammer rechts.' },
+        magnet: { title: 'Proportionalmagnet', desc: 'Wandelt PWM-Strom stufenlos in Magnetkraft auf Anker und Ventilstößel.' },
+        anker: { title: 'Anker & Ventilstößel', desc: 'Wird stromlos nach oben gedrückt (4 offen), bestromt nach unten gezogen (4 zu).' },
+        magnetventil: { title: '3/2-Magnetventil (Vorsteuerung)', desc: 'Sperrt bestromt Anschluss 4 ab und regelt p_Steuer über Vorrat 1 und den internen Kanal zu 3.' },
+        steuerkanal: { title: 'Steuerkanal (p_Steuer)', desc: 'Verbindet das 3/2-Magnetventil links mit der Druckkammer rechts.' },
         druckkammer: { title: 'Druckkammer', desc: 'Hier wirkt p_Steuer auf die Oberseite des Relaiskolbens.' },
         kolben: { title: 'Relaiskolben', desc: 'Vergleicht p_Steuer (oben) mit p2 (unten), Übersetzung 1:1.' },
         arbeitskammer: { title: 'Arbeitskammer (2)', desc: 'Verbunden mit den Bremszylindern und dem integrierten Drucksensor.' },
-        vorratskammer: { title: 'Vorratskammer (1)', desc: 'Stellt 10,0 bar direkt vor dem Doppelsitzventil und für die Vorsteuerung bereit.' },
-        doppelsitz: { title: 'Doppelsitzventil', desc: 'Vereint Einlass (1 -> 2) und Auslass (2 -> 3) in der Relaisstufe.' },
-        entlueftung: { title: 'Anschluss 3: Entlüftung', desc: 'Lässt Bremsluft über den Schalldämpfer ins Freie.' },
+        vorratskammer: { title: 'Vorratskammer (1)', desc: 'Stellt 10,0 bar direkt vor dem Doppelsitzventil und für den internen Vorrat bereit.' },
+        doppelsitz: { title: 'Doppelsitzventil', desc: 'Im Gehäuse geführtes Ventil für Einlass (1 -> 2) und Auslass (2 -> 3).' },
+        entlueftung: { title: 'Anschluss 3: Gemeinsame Entlüftung', desc: 'Führt Haupt- und Vorsteuerabluft über den Schalldämpfer ins Freie.' },
         sensor: { title: 'Drucksensor (p_Ist)', desc: 'Misst den Ist-Druck an Kammer 2 und meldet ihn an die EBS-ECU.' },
         port1: { title: 'Anschluss 1: Vorrat', desc: '10,0 bar Versorgungsdruck vom Druckluftbehälter.' },
         port2: { title: 'Anschluss 2: Bremsdruck', desc: 'Geregelter Ausgangsdruck zu den Bremszylindern.' },
-        gehaeuse: { title: 'Ventilgehäuse', desc: 'Vereint Magnet-, Vorsteuer- und Relaisstufe in einem Gehäuse.' }
+        gehaeuse: { title: 'Ventilgehäuse', desc: 'Trennt Arbeitskammer 2 und Vorratskammer 1 und führt den hohlen Ventilstößel.' }
       };
 
       const QUESTIONS = [
@@ -918,7 +944,7 @@
             'c) Die ECU regelt den Bremsdruck über den Drucksensor normal weiter.'
           ],
           correct: 1,
-          explanation: 'Im stromlosen Zustand drückt die Rückstellfeder den Backup-Schieber nach oben. Der ungeminderte Redundanzdruck p4 wirkt direkt auf den Relaiskolben, die Ansprechzeit verlängert sich auf etwa 0,35 s.'
+          explanation: 'Im stromlosen Zustand drückt die Rückstellfeder den Anker nach oben. Der obere Ventilteller öffnet den Weg von Anschluss 4 zur Druckkammer, der interne Vorrat 1 bleibt geschlossen. Die Ansprechzeit verlängert sich auf etwa 0,35 s.'
         },
         {
           q: 'Wie meldet ein klassisches EBS-Proportionalrelaisventil den tatsächlichen Bremsdruck an die ECU zurück?',
@@ -933,12 +959,12 @@
         {
           q: 'Wodurch unterscheidet sich dieses Ventil grundsätzlich von einem EBS-Achsmodulator?',
           options: [
-            'a) Es nutzt einen Proportionalmagneten mit Backup-Schieber und Relaiskolben statt getrennter EV-/AV-Schaltventile.',
+            'a) Es nutzt einen Proportionalmagneten mit einfachem 3/2-Magnetventil und Relaiskolben statt getrennter EV-/AV-Schaltventile.',
             'b) Es besitzt keinen Anschluss 3 zur Entlüftung.',
             'c) Es kann ohne Druckluftbehälter an Anschluss 1 bremsen.'
           ],
           correct: 0,
-          explanation: 'Ein Proportionalrelaisventil erzeugt p_Steuer stufenlos mit einem einzigen Proportionalmagneten und verstärkt ihn über den Relaiskolben, während Achsmodulatoren getrennte 2/2-Wege-Schaltmagnete für EV, AV und Backup einsetzen.'
+          explanation: 'Ein Proportionalrelaisventil erzeugt p_Steuer stufenlos mit einem einzigen Proportionalmagneten samt 3/2-Ventil und verstärkt ihn über den Relaiskolben, während Achsmodulatoren getrennte 2/2-Wege-Schaltmagnete für Einlass (EV) und Auslass (AV) sowie ein Backup-Ventil (BV, i. d. R. 3/2-Wege, stromlos offen) einsetzen.'
         }
       ];
 
@@ -948,7 +974,6 @@
       const faultBtns = Array.from(document.querySelectorAll('[data-fault]'));
       const anchors = Array.from(svg.querySelectorAll('[data-anchor]'));
       const mainPuffs = Array.from(svg.querySelectorAll('.flow-puff'));
-      const pilotPuffs = Array.from(svg.querySelectorAll('.flow-pilot-puff'));
 
       const s = {};
       let rafId = null;
@@ -969,8 +994,7 @@
           fault: 'none',
           playing: false,
           paused: false,
-          demoTime: 0,
-          ditherPhase: 0
+          demoTime: 0
         });
       }
 
@@ -1079,9 +1103,6 @@
           s.p2 = s.pSteuer;
         }
 
-        if (s.pwm > 0 && s.fault === 'none' && !s.paused && !REDUCED_MOTION) {
-          s.ditherPhase = (s.ditherPhase + dt * 42) % (Math.PI * 2);
-        }
       }
 
       function statusInfo() {
@@ -1149,31 +1170,29 @@
         const venting = avOpen && s.p2 > 0.06 && s.p2 > s.pSteuer;
 
         const pilotFillActive = !fb && s.fault !== 'stuck' && s.m > M_HOLD + 1.5 && s.pSoll > s.pSteuer + 0.03;
-        const pilotVentActive = !fb && s.fault !== 'stuck' && s.m < M_HOLD - 2 && s.m > M_BACKUP + 2 && s.pSteuer > 0.06 && s.pSteuer > s.pSoll + 0.03;
+        const pilotVentActive = !fb && s.fault !== 'stuck' && s.m < M_HOLD - 1.5 && s.m > M_BACKUP + 2.5 && s.pSteuer > 0.06 && s.pSteuer > s.pSoll + 0.03;
         const backupFlowing = fb && Math.abs(s.p4 - s.pSteuer) > 0.04;
-        const steuerFlowing = backupFlowing || pilotFillActive || pilotVentActive;
 
-        const dither = (s.pwm >= I_HOLD_MIN && s.fault === 'none' && !s.paused && !REDUCED_MOTION)
-          ? Math.sin(s.ditherPhase) * 0.65
-          : 0;
-        const mDraw = s.m + dither;
-        const pilotLift = Math.max(0, s.m - M_HOLD); // 0..5 px Öffnung Pilot-Einlasssitz
+        const seal4Drop = Math.min(s.m, M_VENT);     // 0..6 px bis Sitz 4 (y=268) dicht geschlossen ist
+        const pilotLift = Math.max(0, s.m - M_HOLD); // 0..5 px Öffnung Sitz 1_int (y=383)
 
-        // Bewegliche Gruppen
+        // Bewegliche Gruppen (statisch absolut ruhig, kein Zappeln)
         $('pedalGroup').setAttribute('transform', 'rotate(' + (s.pedal * 0.20).toFixed(2) + ' 68 368)');
-        $('spoolGroup').setAttribute('transform', 'translate(0 ' + mDraw.toFixed(2) + ')');
+        $('ankerGroup').setAttribute('transform', 'translate(0 ' + s.m.toFixed(2) + ')');
+        $('seal4Group').setAttribute('transform', 'translate(0 ' + seal4Drop.toFixed(2) + ')');
         $('pilotValveGroup').setAttribute('transform', 'translate(0 ' + pilotLift.toFixed(2) + ')');
         $('pistonGroup').setAttribute('transform', 'translate(0 ' + s.k.toFixed(2) + ')');
         $('valveGroup').setAttribute('transform', 'translate(0 ' + g.ev.toFixed(2) + ')');
 
-        // Federn (koaxiale Rückstellfeder am Ankerstößel von 150+m bis 224)
-        $('pilotSpring').setAttribute('d', springPath(448, 150 + mDraw, 224, 9, 6));
-        $('pilotValveSpring').setAttribute('d', springPath(448, 381 + pilotLift, 454, 8, 5));
-        $('springL').setAttribute('d', springPath(664, 422 + g.ev, 480, 8, 4.5));
-        $('springR').setAttribute('d', springPath(736, 422 + g.ev, 480, 8, 4.5));
+        // Federn (Rückstellfeder oben, Überhubfeder an Sitz 4, Einlassfeder 1_int, Ventilfedern rechts)
+        $('pilotSpring').setAttribute('d', springPath(448, 150 + s.m, 226, 8, 6));
+        $('seat4Spring').setAttribute('d', springPath(448, 236 + s.m, 252 + seal4Drop, 3, 5));
+        $('pilotValveSpring').setAttribute('d', springPath(448, 401 + pilotLift, 452, 7, 5));
+        $('springL').setAttribute('d', springPath(664, 423.5 + g.ev, 473, 7, 4.5));
+        $('springR').setAttribute('d', springPath(736, 423.5 + g.ev, 473, 7, 4.5));
 
         // Mitgeführte Callout-Führungslinien
-        const offsets = { anker: mDraw, kolben: s.k, ventil: g.ev, feder: g.ev * 0.3 };
+        const offsets = { anker: s.m, seal4: seal4Drop, kolben: s.k, ventil: g.ev, feder: g.ev * 0.3 };
         anchors.forEach(function (el) {
           const y = Number(el.getAttribute('data-y')) + (offsets[el.getAttribute('data-anchor')] || 0);
           el.setAttribute(el.tagName.toLowerCase() === 'line' ? 'y2' : 'cy', y.toFixed(1));
@@ -1209,45 +1228,41 @@
         fillPressure($('fillDruckKammer'), s.pSteuer, steuerColor);
         fillPressure($('fillWork'), s.p2, 'var(--fluid-work)');
 
-        // Strömungen (nur wenn tatsächlich Luft strömt!)
+        // Strömungen (nur in echten Hohlräumen und nur wenn tatsächlich Luft strömt!)
         if (backupFlowing) {
-          $('flowBackup').setAttribute('d', 'M 262 462 H 286 V 260 H 416 Q 436 260 448 266 V 291 H 600');
+          $('flowBackup').setAttribute('d', s.p4 >= s.pSteuer
+            ? 'M 262 462 H 286 V 248 H 418 Q 422 248 422 256 V 264 H 438 V 291 H 604'
+            : 'M 604 291 H 438 V 264 H 422 V 256 Q 422 248 418 248 H 286 V 462 H 262');
         }
         if (pilotFillActive) {
-          $('flowPilotIn').setAttribute('d', 'M 618 443 H 448 V 366 Q 448 362 464 362 H 474 Q 482 362 482 348 V 291 H 604');
+          $('flowPilotIn').setAttribute('d', 'M 618 440 H 474 V 396 Q 474 385 466 385 H 456 Q 456 372 468 372 H 498 V 291 H 604');
         }
         if (pilotVentActive) {
-          $('flowPilotOut').setAttribute('d', 'M 588 291 H 460 Q 448 291 448 306 V 324 H 380 V 474');
-        }
-        if (steuerFlowing) {
-          const dir = s.pSteuer < (fb ? s.p4 : s.pSoll);
-          $('flowSteuer').setAttribute('stroke', steuerColor);
-          $('flowSteuer').setAttribute('d', dir ? 'M 480 291 H 612' : 'M 612 291 H 480');
+          $('flowPilotOut').setAttribute('d', 'M 604 291 H 470 V 322 Q 470 330 462 332 Q 457 334 457 341 Q 457 348 444 348 H 385 V 526 H 694 Q 700 526 700 538');
         }
         if (filling) {
           const y = (412 + g.ev / 2).toFixed(1);
-          $('flowInL').setAttribute('d', 'M 858 446 H 636 Q 626 446 626 436 V 426 Q 626 ' + y + ' 648 ' + y + ' H 662 Q 670 ' + y + ' 670 398 V 366 H 858');
-          $('flowInR').setAttribute('d', 'M 858 456 H 764 Q 754 456 754 446 V 426 Q 754 ' + y + ' 742 ' + y + ' H 736 Q 730 ' + y + ' 730 398 V 374 H 858');
+          $('flowInL').setAttribute('d', 'M 858 446 H 632 Q 624 446 624 436 V 426 Q 624 ' + y + ' 640 ' + y + ' H 669 V 366 Q 669 360 680 360 H 858');
+          $('flowInR').setAttribute('d', 'M 858 448 H 768 Q 758 448 758 438 V 426 Q 758 ' + y + ' 744 ' + y + ' H 731 V 372 Q 731 366 742 366 H 858');
         }
         const ya = ((408 + s.k + 412) / 2).toFixed(1);
         if (venting) {
-          $('flowOutR').setAttribute('d', 'M 856 366 H 742 Q 730 366 730 380 V 400 Q 730 ' + ya + ' 720 ' + ya + ' H 710 Q 700 ' + ya + ' 700 424 V 530');
-          $('flowOutL').setAttribute('d', 'M 622 366 H 658 Q 670 366 670 380 V 400 Q 670 ' + ya + ' 680 ' + ya + ' H 690 Q 700 ' + ya + ' 700 424');
+          $('flowOutR').setAttribute('d', 'M 856 366 H 742 Q 731 366 731 378 V 400 Q 731 ' + ya + ' 720 ' + ya + ' H 708 Q 700 ' + ya + ' 700 422 V 538');
+          $('flowOutL').setAttribute('d', 'M 622 366 H 658 Q 669 366 669 378 V 400 Q 669 ' + ya + ' 680 ' + ya + ' H 692 Q 700 ' + ya + ' 700 422');
         }
 
+        const anyVent = venting || pilotVentActive;
         setFlow($('flowBackup'), backupFlowing);
         setFlow($('flowPilotIn'), pilotFillActive);
         setFlow($('flowPilotOut'), pilotVentActive);
-        setFlow($('flowSteuer'), steuerFlowing && !backupFlowing && !pilotFillActive && !pilotVentActive);
         setFlow($('flowInL'), filling);
         setFlow($('flowInR'), filling);
         setFlow($('flowOutL'), venting);
         setFlow($('flowOutR'), venting);
-        mainPuffs.forEach(function (el) { setFlow(el, venting); });
-        pilotPuffs.forEach(function (el) { setFlow(el, pilotVentActive); });
+        mainPuffs.forEach(function (el) { setFlow(el, anyVent); });
 
-        $('flapL').setAttribute('d', venting ? 'M 658 556 L 692 565' : 'M 658 556 L 700 560');
-        $('flapR').setAttribute('d', venting ? 'M 742 556 L 708 565' : 'M 742 556 L 700 560');
+        $('flapL').setAttribute('d', venting ? 'M 658 564 L 692 573' : (pilotVentActive ? 'M 658 564 L 696 569' : 'M 658 564 L 700 568'));
+        $('flapR').setAttribute('d', venting ? 'M 742 564 L 708 573' : (pilotVentActive ? 'M 742 564 L 704 569' : 'M 742 564 L 700 568'));
 
         // Störungsmarkierungen
         show($('markPower'), s.fault === 'powerloss');
@@ -1262,9 +1277,10 @@
         $('warnLampText').setAttribute('fill', warnOn ? '#111827' : 'var(--text-muted)');
 
         // Live-Texte im Schnittbild & ECU
-        const lagText = fb ? '~0,35 s' : '~0,08 s';
-        const lagBarW = fb ? 185.5 : 42.4;
-        const lagColor = fb ? 'var(--status-err)' : 'var(--status-ok)';
+        const isStuck = s.fault === 'stuck';
+        const lagText = isStuck ? '---' : (fb ? '~0,35 s' : '~0,08 s');
+        const lagBarW = isStuck ? 0 : (fb ? 185.5 : 42.4);
+        const lagColor = (fb || isStuck) ? 'var(--status-err)' : 'var(--status-ok)';
 
         setText($('ecuPSoll'), fb ? '---' : bar(s.pSoll));
         setText($('ecuPIst'), s.fault === 'sensor' ? 'FEHLER' : bar(s.p2));
@@ -1326,7 +1342,7 @@
           case 'fbm': return 'Pedal = ' + Math.round(s.pedal) + ' %, p4 = ' + bar(s.p4);
           case 'pwm': return Math.round(s.pwm) + ' mA';
           case 'port4': return 'p4 = ' + bar(s.p4) + ((isFallback() || s.m < M_VENT - 1) ? ' (offen)' : ' (gesperrt)');
-          case 'backup':
+          case 'magnetventil':
           case 'anker': return isFallback() ? 'Rückfallebene (4 -> p_Steuer)' : (s.fault === 'stuck' ? 'klemmt' : 'p_Steuer = ' + bar(s.pSteuer));
           case 'steuerkanal':
           case 'druckkammer': return 'p_Steuer = ' + bar(s.pSteuer);
@@ -1347,12 +1363,12 @@
 
       function frame(now) {
         const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+        const sDt = dt * speed.getFactor();
         lastFrame = now;
         const before = snapshot();
-        step(dt);
+        step(sDt);
         render();
-        const activeDither = s.pwm >= I_HOLD_MIN && s.fault === 'none' && !s.paused && !REDUCED_MOTION;
-        rafId = s.playing || activeDither || snapshot() !== before ? window.requestAnimationFrame(frame) : null;
+        rafId = s.playing || snapshot() !== before ? window.requestAnimationFrame(frame) : null;
       }
 
       function stopLoop() {
@@ -1445,6 +1461,7 @@
           s.pSteuer = s.stuckP;
           s.p2 = s.stuckP;
           s.m = M_HOLD;
+          s.k = s.stuckP < 0.05 ? 0 : AV_STROKE;
         }
         showFault();
         update();
@@ -1462,6 +1479,11 @@
         labelOn: 'Abfrage'
       });
 
+      const speed = KfzViz.initSpeed({
+        button: $('btnSpeed'),
+        defaultMode: 'medium'
+      });
+
       const viewport = KfzViz.createViewport({
         svg: svg,
         viewportGroup: $('viewport'),
@@ -1470,8 +1492,8 @@
         viewBox: { w: 980, h: 640 },
         focusButtons: document.querySelectorAll('[data-focus]'),
         focusMap: {
-          magnet: { scale: 1.75, cx: 452, cy: 256 },
-          kolben: { scale: 1.55, cx: 716, cy: 374 },
+          magnet: { scale: 1.72, cx: 452, cy: 270 },
+          kolben: { scale: 1.5, cx: 716, cy: 392 },
           ebs: { scale: 1.32, cx: 300, cy: 276 }
         },
         zoomInBtn: $('btnZoomIn'),
@@ -1513,6 +1535,7 @@
       });
       $('btnReset').addEventListener('click', function () {
         stopLoop();
+        speed.reset();
         initState();
         showFault();
         quizMode.reset();

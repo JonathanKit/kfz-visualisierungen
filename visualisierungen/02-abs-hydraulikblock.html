@@ -220,7 +220,7 @@
 
     .playback-row {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: 6px;
     }
 
@@ -1004,10 +1004,13 @@
       <!-- Rechtes Steuerungs- & Telemetrie-Panel -->
       <aside class="control-card" aria-label="Steuerung und Live-Telemetrie">
         <!-- Prominenter Play-Button ganz oben im Steuerpanel -->
-        <button type="button" id="btnAutoAbs" class="btn btn-play" aria-pressed="false">
-          <span class="play-icon" aria-hidden="true">&#9654;</span>
-          <span class="play-label">Auto-ABS starten</span>
-        </button>
+        <div class="play-row">
+          <button type="button" id="btnAutoAbs" class="btn btn-play" aria-pressed="false">
+            <span class="play-icon" aria-hidden="true">&#9654;</span>
+            <span class="play-label">Auto-ABS starten</span>
+          </button>
+          <button id="btnSpeed" class="btn btn-speed" type="button">Tempo: Mittel</button>
+        </div>
 
         <!-- Einzeiliger Zustand (Erklaerung eingeklappt unter der Telemetrie) -->
         <div class="status-banner is-ok" id="statusBanner" aria-live="polite">
@@ -1045,7 +1048,7 @@
           </div>
         </div>
 
-        <!-- Sekundaere Steuerung eingeklappt: Stoerung, Reibwert, Pause/Zeitlupe -->
+        <!-- Sekundaere Steuerung eingeklappt: Stoerung, Reibwert, Pause -->
         <details class="control-details" id="controlDetails">
           <summary><span id="controlDetailsLabel">Störung simulieren &amp; Optionen</span></summary>
           <div class="control-details-body">
@@ -1079,7 +1082,6 @@
             <div class="control-group">
               <div class="playback-row">
                 <button type="button" id="btnPlayPause" class="btn btn-sm btn-play-secondary" aria-label="Simulation pausieren">Pause</button>
-                <button type="button" id="btnSlowMo" class="btn btn-sm" aria-pressed="false">Zeitlupe (0,25x)</button>
               </div>
             </div>
           </div>
@@ -1408,6 +1410,7 @@
   <script defer src="../shared/viewport.js"></script>
   <script defer src="../shared/hotspots.js"></script>
   <script defer src="../shared/quiz.js"></script>
+  <script defer src="../shared/speed.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
       'use strict';
@@ -1539,7 +1542,7 @@
       const btnAutoAbsLabel = btnAutoAbs.querySelector('.play-label');
       const btnPlayPause = document.getElementById('btnPlayPause');
       const fsBtnPlayPause = document.getElementById('fsBtnPlayPause');
-      const btnSlowMo = document.getElementById('btnSlowMo');
+      const btnSpeed = document.getElementById('btnSpeed');
       const pedalSlider = document.getElementById('pedalSlider');
       const pedalValDisplay = document.getElementById('pedalValDisplay');
       const fsPedalSlider = document.getElementById('fsPedalSlider');
@@ -1727,7 +1730,6 @@
           pumpToA: 0
         },
         running: !prefersReducedMotion,
-        slowMo: false,
         rotorAngle: 0,
         pumpAngle: 0,
         flowOffset: 0,
@@ -1808,6 +1810,10 @@
         questions: QUIZ_QUESTIONS,
         summaryEl: document.getElementById('quizScore'),
         resetBtn: document.getElementById('btnQuizReset')
+      });
+
+      const speed = window.KfzViz.initSpeed({
+        button: btnSpeed
       });
 
       // ---------------- HILFSFUNKTIONEN ----------------
@@ -1912,7 +1918,7 @@
       }
 
       function stepPhysics(rawDt) {
-        const dt = Math.min(rawDt, 0.05) * (state.slowMo ? 0.25 : 1.0);
+        const dt = Math.min(rawDt, 0.05);
         const subSteps = 6;
         const h = dt / subSteps;
         let didResetCycle = false;
@@ -2920,7 +2926,7 @@
 
       function tick(ts) {
         if (lastFrameTs === null) lastFrameTs = ts;
-        const dt = Math.min((ts - lastFrameTs) / 1000, 0.08);
+        const dt = Math.min((ts - lastFrameTs) / 1000, 0.05) * speed.getFactor();
         lastFrameTs = ts;
 
         if (state.running) {
@@ -3002,12 +3008,6 @@
       btnPlayPause.addEventListener('click', togglePlayPause);
       fsBtnPlayPause.addEventListener('click', togglePlayPause);
 
-      btnSlowMo.addEventListener('click', function () {
-        state.slowMo = !state.slowMo;
-        btnSlowMo.setAttribute('aria-pressed', state.slowMo ? 'true' : 'false');
-        btnSlowMo.classList.toggle('is-active', state.slowMo);
-      });
-
       // Pedaldruck-Slider (Seitenleiste & Vollbild-Dock synchron)
       function handlePedalInput(val) {
         state.pedalPressure = Number(val);
@@ -3087,7 +3087,6 @@
         state.avFaultDetectTimer = 0;
         state.avFaultDetected = false;
         state.brakeFaultLatched = false;
-        state.slowMo = false;
         state.autoTimer = 0;
         state.running = !prefersReducedMotion;
         state.lastBannerKey = '';
@@ -3100,8 +3099,7 @@
           b.classList.toggle('is-active', active);
           b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        btnSlowMo.setAttribute('aria-pressed', 'false');
-        btnSlowMo.classList.remove('is-active');
+        speed.reset();
         hotspots.clear();
         viewport.reset();
 
