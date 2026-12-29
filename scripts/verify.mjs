@@ -109,6 +109,32 @@ function checkSvgGeometry(html, errors, warnings) {
     return;
   }
 
+  // Strict SVG XML tag-stack check across all inline SVGs
+  for (let idx = 0; idx < svgMatches.length; idx++) {
+    const rawSvg = svgMatches[idx][0].replace(/<!--[\s\S]*?-->/g, '');
+    const tagStack = [];
+    const tagRe = /<\/?([a-zA-Z][\w:-]*)(?:\s+(?:"[^"]*"|'[^']*'|[^>"'])*)?>/g;
+    let tm;
+    while ((tm = tagRe.exec(rawSvg)) !== null) {
+      const full = tm[0];
+      const tag = tm[1];
+      if (full.endsWith('/>')) continue;
+      if (!full.startsWith('</')) {
+        tagStack.push(tag);
+      } else {
+        const top = tagStack.pop();
+        if (!top || top !== tag) {
+          errors.push(`SVG #${idx} Tag-Fehler: erwartet </${top || 'NONE'}>, gefunden </${tag}>`);
+          if (top) tagStack.push(top);
+          break;
+        }
+      }
+    }
+    if (tagStack.length > 0) {
+      errors.push(`SVG #${idx} ungeschlossene Tags: ${tagStack.join(', ')}`);
+    }
+  }
+
   const mainSvg = svgMatches.find((m) => /viewBox/i.test(m[1])) || svgMatches[0];
   const attrs = mainSvg[1];
   const body = mainSvg[2];
