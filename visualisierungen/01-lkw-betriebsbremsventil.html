@@ -1,0 +1,3492 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LKW Zweikreis-Betriebsbremsventil (Druckluftbremse)</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #eef2f6;
+      --grid: #e3e9f0;
+      --text: #141c24;
+      --text-muted: #4b5c6e;
+      --border: #d5dde6;
+      --accent: #0f4c81;
+      --accent-soft: #e0ecf7;
+
+      /* Einheitliche DIN-nahe Fachfarben */
+      --fluid-high: #d94826;   /* Hochdruck / Vorratsdruck */
+      --fluid-work: #d97706;   /* Arbeitsdruck / Steuerdruck */
+      --fluid-work-text: #b45309; /* Textvariante >= 4,5:1 Kontrast auf Weiss */
+      --fluid-low: #0284c7;    /* Niederdruck / Ruecklauf */
+      --fluid-vent: #64748b;   /* Entlueftung / Drucklos */
+      --status-ok: #15803d;    /* OK / Optimalbereich / Sicher */
+      --status-err: #b91c1c;   /* Stoerung / Warnung / Defekt */
+
+      /* Werkstofffarben */
+      --metal-body: #94a3b8;
+      --metal-hatch: #64748b;
+      --metal-moving: #cbd5e1;
+      --metal-stroke: #334155;
+      --cavity: #f8fafc;
+      --rubber: #374151;
+      --rubber-stroke: #0f172a;
+      --rubber-spring: #1f2937;
+      --copper: #b45309;
+      --fluid-high-fill: rgba(217, 72, 38, 0.24);
+      --fluid-work-fill: rgba(217, 119, 6, 0.24);
+      --fluid-vent-fill: rgba(100, 116, 139, 0.14);
+      --shadow-sm: 0 1px 2px rgba(20, 28, 36, 0.06);
+      --shadow-md: 0 4px 12px rgba(20, 28, 36, 0.08);
+      --radius: 10px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1720;
+      --surface: #172230;
+      --surface-alt: #1f2e40;
+      --grid: #223244;
+      --text: #eef3f8;
+      --text-muted: #9db0c4;
+      --border: #2a394a;
+      --accent: #60a5fa;
+      --accent-soft: #1b314a;
+
+      --metal-body: #475569;
+      --metal-hatch: #94a3b8;
+      --metal-moving: #cbd5e1;
+      --metal-stroke: #e2e8f0;
+      --cavity: #0b121a;
+      --rubber: #1e293b;
+      --rubber-stroke: #94a3b8;
+      --rubber-spring: #0f172a;
+      --fluid-work-text: #f59e0b;
+      --fluid-high-fill: rgba(217, 72, 38, 0.32);
+      --fluid-work-fill: rgba(217, 119, 6, 0.32);
+      --fluid-vent-fill: rgba(148, 163, 184, 0.18);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 12px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Kopfzeile */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      min-width: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      min-width: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.8vw, 1.4rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-lf {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      min-height: 36px;
+      padding: 6px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+
+    button.active, button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    [data-theme="dark"] button.active, [data-theme="dark"] button[aria-pressed="true"] {
+      color: #0b121a;
+    }
+
+    button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, [data-part]:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Hauptbereich: 2 Spalten ab 1024px */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      }
+    }
+
+    .stage-card, .control-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    /* Stage Toolbar */
+    .stage-toolbar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-btn {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      min-height: 36px;
+    }
+
+    .toolbar-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toolbar-check input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .zoom-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* SVG Buehne */
+    .svg-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 980 / 640;
+      background-color: var(--cavity);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .svg-stage.dragging {
+      cursor: grabbing;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Vollbild: Gesamter Arbeitsbereich (Buehne + Bedienpanel) */
+    .workspace:fullscreen,
+    .workspace.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      margin: 0;
+      padding: 10px 12px;
+      gap: 12px;
+      background: var(--bg);
+      overflow: auto;
+      align-items: stretch;
+    }
+
+    .stage-card:fullscreen,
+    .stage-card.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+    }
+
+    .stage-card:fullscreen .svg-stage,
+    .stage-card.is-pseudo-fullscreen .svg-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace:fullscreen,
+      .workspace.is-pseudo-fullscreen {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+        overflow: hidden;
+      }
+
+      .workspace:fullscreen .stage-card,
+      .workspace.is-pseudo-fullscreen .stage-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .workspace:fullscreen .stage-toolbar,
+      .workspace.is-pseudo-fullscreen .stage-toolbar,
+      .workspace:fullscreen .part-info-bar,
+      .workspace.is-pseudo-fullscreen .part-info-bar,
+      .workspace:fullscreen .legend,
+      .workspace.is-pseudo-fullscreen .legend {
+        flex-shrink: 0;
+      }
+
+      .workspace:fullscreen .svg-stage,
+      .workspace.is-pseudo-fullscreen .svg-stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        aspect-ratio: auto;
+      }
+
+      .workspace:fullscreen .control-card,
+      .workspace.is-pseudo-fullscreen .control-card {
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+      }
+    }
+
+    /* Abfrage-Modus */
+    .labels-hidden .svg-label,
+    .labels-hidden .focus-label-group {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .ports-hidden .svg-port-num {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-port-num {
+      transition: opacity 0.2s ease;
+    }
+
+    /* Fokus-Labels: nur in der jeweiligen Fokus-Ansicht aktiv */
+    .focus-label-group {
+      display: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #valveSvg[data-focus-view="k1"] #focusLabelsK1,
+    #valveSvg[data-focus-view="dsv"] #focusLabelsDsv,
+    #valveSvg[data-focus-view="k2"] #focusLabelsK2 {
+      display: inline;
+    }
+
+    #valveSvg[data-focus-view="k1"] .svg-label-outer,
+    #valveSvg[data-focus-view="dsv"] .svg-label-outer,
+    #valveSvg[data-focus-view="k2"] .svg-label-outer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .focus-pill {
+      fill: var(--surface);
+      fill-opacity: 0.94;
+      stroke: var(--border);
+      stroke-width: 1.1;
+    }
+
+    .svg-label {
+      transition: opacity 0.2s ease;
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .svg-label-sub {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .leader-line {
+      stroke: var(--text-muted);
+      stroke-width: 1.15;
+      fill: none;
+      opacity: 0.85;
+    }
+
+    .leader-dot {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.2;
+    }
+
+    /* Klickbare Bauteil-Hotspots */
+    [data-part] {
+      cursor: pointer;
+      outline: none;
+      transition: filter 0.12s ease;
+    }
+
+    [data-part]:hover {
+      filter: brightness(1.06) drop-shadow(0 0 4px rgba(15, 76, 129, 0.45));
+    }
+
+    [data-theme="dark"] [data-part]:hover {
+      filter: brightness(1.16) drop-shadow(0 0 4px rgba(96, 165, 250, 0.6));
+    }
+
+    [data-part].part-selected {
+      filter: drop-shadow(0 0 6px rgba(15, 76, 129, 0.72));
+    }
+
+    /* Stroemungsanimation (nur aktiv wenn Klasse flow-active gesetzt!) */
+    .flow-stream {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .flow-stream.flow-active {
+      opacity: 0.95;
+      animation: airFlow 0.72s linear infinite;
+    }
+
+    .flow-stream.flow-slow {
+      animation-duration: 1.45s;
+    }
+
+    .flow-stream.flow-reverse.flow-active {
+      animation-direction: reverse;
+    }
+
+    @keyframes airFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-stream.flow-active {
+        animation: none;
+        stroke-dasharray: 10 6;
+      }
+    }
+
+    /* Bauteil-Info-Leiste */
+    .part-info-bar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px 16px;
+      min-height: 76px;
+    }
+
+    @media (min-width: 680px) {
+      .part-info-bar {
+        grid-template-columns: 1.1fr 2fr;
+        align-items: center;
+      }
+    }
+
+    .part-info-head {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .part-info-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    .part-info-din {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .part-info-body {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .part-info-state {
+      display: inline-block;
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--status-ok);
+    }
+
+    /* Legende */
+    .legend {
+      padding: 8px 14px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(20, 28, 36, 0.25);
+      display: inline-block;
+    }
+
+    .legend-swatch.swatch-high { background: var(--fluid-high); }
+    .legend-swatch.swatch-work { background: var(--fluid-work); }
+    .legend-swatch.swatch-vent { background: var(--fluid-vent); }
+    .legend-swatch.swatch-metal {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--metal-body),
+        var(--metal-body) 2px,
+        var(--metal-hatch) 2px,
+        var(--metal-hatch) 4px
+      );
+    }
+    .legend-swatch.swatch-flow {
+      background: transparent;
+      border: none;
+      border-top: 3px dashed var(--fluid-high);
+      height: 0;
+      border-radius: 0;
+    }
+
+    /* Rechtes Steuerungs-Panel */
+    .control-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .status-banner.status-warn {
+      border-left-color: var(--status-err);
+      background: rgba(185, 28, 28, 0.11);
+    }
+
+    .status-banner.status-ok {
+      border-left-color: var(--status-ok);
+      background: rgba(21, 128, 61, 0.10);
+    }
+
+    .status-banner strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .control-label span.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-grid button {
+      font-size: 0.8rem;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .btn-slowmo {
+      width: 100%;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-slowmo:hover {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-slowmo:hover {
+      color: #0b121a;
+    }
+
+    .btn-slowmo.running {
+      background: var(--status-err);
+      border-color: var(--status-err);
+      color: #ffffff;
+    }
+
+    .fault-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fault-btn {
+      justify-content: flex-start;
+      text-align: left;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+
+    .fault-btn.fault-active,
+    .fault-btn.fault-active[aria-pressed="true"] {
+      background: var(--status-err);
+      border-color: var(--status-err);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .fault-btn.fault-active,
+    [data-theme="dark"] .fault-btn.fault-active[aria-pressed="true"] {
+      color: #ffffff;
+    }
+
+    .fault-warning {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--status-err);
+      background: rgba(185, 28, 28, 0.10);
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .fault-warning.visible {
+      display: block;
+    }
+
+    /* Telemetrie */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .telemetry-tile {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .telemetry-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .telemetry-tile.tile-wide {
+      grid-column: 1 / -1;
+    }
+
+    .telemetry-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(0.78rem, 0.92vw, 0.96rem);
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-val.val-high { color: var(--fluid-high); }
+    .telemetry-val.val-work { color: var(--fluid-work-text); }
+    .telemetry-val.val-ok { color: var(--status-ok); }
+    .telemetry-val.val-err { color: var(--status-err); }
+    .telemetry-val.val-muted { color: var(--fluid-vent); }
+
+    /* Aufklappfelder unten */
+    .details-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    details.detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    details.detail-panel summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 16px;
+      min-height: 44px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      transition: background 0.15s ease;
+    }
+
+    details.detail-panel summary:hover {
+      background: var(--surface-alt);
+    }
+
+    details.detail-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.detail-panel summary::after {
+      content: "+";
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    details.detail-panel[open] summary::after {
+      content: "-";
+    }
+
+    details.detail-panel[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .detail-body {
+      padding: 14px 16px 16px;
+      font-size: 0.9rem;
+    }
+
+    .detail-body p {
+      margin: 0 0 10px;
+    }
+
+    .detail-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.85rem;
+    }
+
+    .detail-table th, .detail-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .detail-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .two-col-info {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 820px) {
+      .two-col-info {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .info-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--accent);
+    }
+
+    .info-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .info-card li {
+      margin-bottom: 4px;
+    }
+
+    /* Selbstcheck Quiz */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .quiz-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .quiz-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-q {
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin: 0;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quiz-opt {
+      justify-content: flex-start;
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.82rem;
+      padding: 7px 10px;
+      background: var(--surface);
+    }
+
+    .quiz-opt.is-correct {
+      background: rgba(21, 128, 61, 0.14);
+      border-color: var(--status-ok);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .quiz-opt.is-wrong {
+      background: rgba(185, 28, 28, 0.14);
+      border-color: var(--status-err);
+      color: var(--text);
+    }
+
+    .quiz-feedback {
+      font-size: 0.8rem;
+      padding: 7px 9px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-feedback.ok {
+      background: rgba(21, 128, 61, 0.12);
+      border-left: 3px solid var(--status-ok);
+    }
+
+    .quiz-feedback.err {
+      background: rgba(185, 28, 28, 0.12);
+      border-left: 3px solid var(--status-err);
+    }
+
+    .quiz-summary {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Kopfzeile -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html">&larr; Alle Visualisierungen</a>
+        <div class="title-group">
+          <h1>LKW Zweikreis-Betriebsbremsventil (Druckluftbremse)</h1>
+          <span class="badge-lf">Nfz / LF 10 / DIN ISO 6786</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnToggleLabels" type="button" aria-pressed="false" title="Bauteilbeschriftungen und Fokus-Labels fuer die Abfrage ausblenden">Beschriftung ausblenden</button>
+        <button id="btnTheme" type="button" aria-pressed="false">Dunkel</button>
+        <button id="btnReset" type="button">Zuruecksetzen</button>
+      </div>
+    </header>
+
+    <!-- Hauptbereich -->
+    <main class="workspace" id="workspace">
+      <!-- Linke Buehne -->
+      <section class="stage-card" id="stageCard" aria-label="Interaktives Schnittbild Betriebsbremsventil">
+        <div class="stage-toolbar">
+          <div class="toolbar-group" role="group" aria-label="Fokus-Zoom">
+            <button class="toolbar-btn active" type="button" data-focus="all">Gesamtansicht</button>
+            <button class="toolbar-btn" type="button" data-focus="k1">Fokus: Kreis 1 &amp; Gummifeder</button>
+            <button class="toolbar-btn" type="button" data-focus="dsv">Fokus: Doppelsitzventil</button>
+            <button class="toolbar-btn" type="button" data-focus="k2">Fokus: Kreis 2 &amp; Notbetaetigung</button>
+          </div>
+          <div class="toolbar-group" role="group" aria-label="Zoom-Steuerung">
+            <label class="toolbar-check" title="DIN-Anschlussnummern (11, 21, 12, 22, 3) im Abfrage-Modus verdecken">
+              <input type="checkbox" id="chkHidePorts">
+              <span>Anschlussnr. aus</span>
+            </label>
+            <button class="toolbar-btn" id="btnZoomOut" type="button" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button class="toolbar-btn" id="btnZoomIn" type="button" aria-label="Hineinzoomen">+</button>
+            <button class="toolbar-btn" id="btnZoom100" type="button">100%</button>
+            <button class="toolbar-btn" id="btnFullscreen" type="button">Vollbild</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="valveSvg" viewBox="0 0 980 640" role="group" data-focus-view="all" aria-label="Interaktives Schnittbild eines LKW Zweikreis-Betriebsbremsventils mit den DIN-ISO-Anschluessen 11, 21, 12, 22 und 3">
+            <defs>
+              <!-- 45-Grad-Stahlschraffur fuer geschnittene Gehaeuseteile -->
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)"></rect>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="2.1"></line>
+              </pattern>
+              <!-- Feine Schraffur fuer bewegliche Kolben -->
+              <pattern id="hatchFine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="6" height="6" fill="var(--metal-moving)"></rect>
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="1"></line>
+              </pattern>
+              <!-- Muster fuer Schalldaempfer-Sinterfilter -->
+              <pattern id="sinter" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#475569"></rect>
+                <circle cx="2" cy="2" r="1" fill="#94a3b8"></circle>
+                <circle cx="5" cy="5" r="0.9" fill="#cbd5e1"></circle>
+              </pattern>
+            </defs>
+
+            <g id="viewport">
+              <!-- Dezente Mittelachse -->
+              <line x1="490" y1="14" x2="490" y2="626" stroke="var(--border)" stroke-width="1" stroke-dasharray="10 6"></line>
+
+              <!-- ======================== -->
+              <!-- PNEUMATIK-KAMMERN (FILL) -->
+              <!-- ======================== -->
+              <!-- Federraum oben (Atmosphaerendruck / belueftet) -->
+              <rect x="408" y="104" width="164" height="72" fill="var(--fluid-vent-fill)"></rect>
+
+              <!-- Kammer 21 (Ausgang Kreis 1 / unterhalb Wiegekolben) -->
+              <g id="chamber21Group">
+                <path id="chamber21Fill" d="M 408 166 L 572 166 L 572 248 L 520 248 L 520 260 L 460 260 L 460 248 L 408 248 Z" fill="var(--fluid-vent-fill)"></path>
+                <!-- Ausgangsrohr 21 rechts -->
+                <rect id="pipe21Fill" x="572" y="204" width="98" height="26" fill="var(--fluid-vent-fill)"></rect>
+              </g>
+
+              <!-- Steuerkanal K1 -> K2 (Bohrung in rechter Gehaeusewand) -->
+              <path id="controlChannelFill" d="M 594 230 L 606 230 L 606 344 L 572 344 L 572 328 L 594 328 Z" fill="var(--fluid-vent-fill)"></path>
+
+              <!-- Kammer 11 (Vorrat Kreis 1) -->
+              <g id="chamber11Group">
+                <rect id="pipe11Fill" x="310" y="268" width="98" height="26" fill="var(--fluid-high-fill)"></rect>
+                <rect id="chamber11Fill" x="408" y="260" width="164" height="44" fill="var(--fluid-high-fill)"></rect>
+              </g>
+
+              <!-- Steuerkammer K2 (oberhalb Relaiskolben Kreis 2) -->
+              <rect id="controlChamber2Fill" x="408" y="322" width="164" height="62" fill="var(--fluid-vent-fill)"></rect>
+
+              <!-- Kammer 22 (Ausgang Kreis 2 / unterhalb Relaiskolben) -->
+              <g id="chamber22Group">
+                <path id="chamber22Fill" d="M 408 380 L 572 380 L 572 442 L 520 442 L 520 452 L 460 452 L 460 442 L 408 442 Z" fill="var(--fluid-vent-fill)"></path>
+                <!-- Ausgangsrohr 22 rechts -->
+                <rect id="pipe22Fill" x="572" y="412" width="98" height="24" fill="var(--fluid-vent-fill)"></rect>
+              </g>
+
+              <!-- Kammer 12 (Vorrat Kreis 2) -->
+              <g id="chamber12Group">
+                <rect id="pipe12Fill" x="310" y="466" width="98" height="26" fill="var(--fluid-high-fill)"></rect>
+                <rect id="chamber12Fill" x="408" y="452" width="164" height="52" fill="var(--fluid-high-fill)"></rect>
+              </g>
+
+              <!-- Entlueftungskanal unten nach Anschluss 3 -->
+              <rect id="exhaustPipeFill" x="478" y="504" width="24" height="66" fill="var(--fluid-vent-fill)"></rect>
+
+              <!-- ============================== -->
+              <!-- GEHAEUSE-SCHNITTFLAECHEN (45°) -->
+              <!-- ============================== -->
+              <!-- Linke Gehaeusewand (mit Aussparungen fuer 11 und 12) -->
+              <path d="
+                M 426 86 L 450 86 L 450 104 L 408 104 L 408 202 L 408 248 L 460 248 L 460 260 L 408 260 L 408 268
+                L 310 268 L 310 256 L 354 256 L 354 104 L 426 104 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Linke mittlere Wand zwischen Port 11 und Port 12 -->
+              <path d="
+                M 310 294 L 408 294 L 408 304 L 468 304 L 468 322 L 408 322 L 408 442 L 460 442 L 460 452 L 408 452 L 408 466
+                L 310 466 L 310 454 L 354 454 L 354 306 L 310 306 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Linker unterer Gehaeuseboden bis Entlueftung 3 -->
+              <path d="
+                M 310 492 L 408 492 L 408 504 L 470 504 L 470 548 L 462 548 L 462 568 L 478 568 L 478 548 L 354 548 L 354 504 L 310 504 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Rechte Gehaeusewand oben (oberhalb Port 21) -->
+              <path d="
+                M 554 86 L 530 86 L 530 104 L 572 104 L 572 204 L 670 204 L 670 192 L 626 192 L 626 104 L 554 104 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Rechte mittlere Wand zwischen Port 21 und Port 22 (ausgespart fuer Steuerkanal x=594..606!) -->
+              <path d="
+                M 670 230 L 606 230 L 606 344 L 572 344 L 572 412 L 670 412 L 670 400 L 626 400 L 626 242 L 670 242 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+              <!-- Innerer Steg links vom Steuerkanal (zwischen Kammer 21/11/Steuerkammer 2 und Kanal) -->
+              <path d="
+                M 572 230 L 594 230 L 594 328 L 572 328 L 572 322 L 512 322 L 512 304 L 572 304 L 572 260 L 520 260 L 520 248 L 572 248 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Rechte untere Wand unterhalb Port 22 bis Entlueftung 3 -->
+              <path d="
+                M 670 436 L 572 436 L 572 442 L 520 442 L 520 452 L 572 452 L 572 504 L 510 504 L 510 548 L 518 548 L 518 568 L 502 568 L 502 548 L 626 548 L 626 448 L 670 448 Z" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linejoin="round"></path>
+
+              <!-- Gehaeuseschultern fuer Rueckholfedern (K1 bei y=202, K2 bei y=412) -->
+              <rect x="408" y="202" width="16" height="8" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+              <rect x="556" y="202" width="16" height="8" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+              <rect x="408" y="412" width="16" height="8" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+              <rect x="556" y="412" width="16" height="8" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.2"></rect>
+
+              <!-- Fuehrungsbuchsen / O-Ringe fuer Mitnehmer-Stangen in Trennwaenden -->
+              <rect x="429" y="248" width="12" height="12" fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+              <circle cx="431.5" cy="254" r="2.2" fill="var(--rubber)"></circle>
+              <circle cx="438.5" cy="254" r="2.2" fill="var(--rubber)"></circle>
+              <rect x="539" y="248" width="12" height="12" fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+              <circle cx="541.5" cy="254" r="2.2" fill="var(--rubber)"></circle>
+              <circle cx="548.5" cy="254" r="2.2" fill="var(--rubber)"></circle>
+
+              <rect x="429" y="304" width="12" height="18" fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+              <circle cx="431.5" cy="313" r="2.2" fill="var(--rubber)"></circle>
+              <circle cx="438.5" cy="313" r="2.2" fill="var(--rubber)"></circle>
+              <rect x="539" y="304" width="12" height="18" fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1"></rect>
+              <circle cx="541.5" cy="313" r="2.2" fill="var(--rubber)"></circle>
+              <circle cx="548.5" cy="313" r="2.2" fill="var(--rubber)"></circle>
+
+              <!-- Dichtringe an den festen Zwischenboeden fuer Ventilschaefte -->
+              <circle cx="468" cy="313" r="3" fill="var(--rubber)"></circle>
+              <circle cx="512" cy="313" r="3" fill="var(--rubber)"></circle>
+              <circle cx="470" cy="526" r="3" fill="var(--rubber)"></circle>
+              <circle cx="510" cy="526" r="3" fill="var(--rubber)"></circle>
+
+              <!-- Einlassventilsitze (feste metallische Gehaeusekanten) -->
+              <polygon points="454,260 462,260 458,255" fill="var(--metal-stroke)"></polygon>
+              <polygon points="518,260 526,260 522,255" fill="var(--metal-stroke)"></polygon>
+              <polygon points="454,452 462,452 458,447" fill="var(--metal-stroke)"></polygon>
+              <polygon points="518,452 526,452 522,447" fill="var(--metal-stroke)"></polygon>
+
+              <!-- ============================= -->
+              <!-- FESTER ENTUEFTUNGS-TELESKOP   -->
+              <!-- ============================= -->
+              <rect x="478" y="322" width="2.5" height="36" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="0.9"></rect>
+              <rect x="499.5" y="322" width="2.5" height="36" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="0.9"></rect>
+
+              <!-- ============================= -->
+              <!-- STATISCHE & DYNAMISCHE FEDERN -->
+              <!-- ============================= -->
+              <path id="returnSpringK1Left" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M 416 166 L 416 202"></path>
+              <path id="returnSpringK1Right" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M 564 166 L 564 202"></path>
+
+              <path id="valveSpringK1Left" fill="none" stroke="var(--metal-stroke)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M 464 268 L 464 304"></path>
+              <path id="valveSpringK1Right" fill="none" stroke="var(--metal-stroke)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M 516 268 L 516 304"></path>
+
+              <path id="returnSpringK2Left" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M 416 380 L 416 412"></path>
+              <path id="returnSpringK2Right" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M 564 380 L 564 412"></path>
+
+              <path id="valveSpringK2Left" fill="none" stroke="var(--metal-stroke)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M 464 460 L 464 504"></path>
+              <path id="valveSpringK2Right" fill="none" stroke="var(--metal-stroke)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M 516 460 L 516 504"></path>
+
+              <!-- ======================== -->
+              <!-- BEWEGLICHE BAUTEILE (JS) -->
+              <!-- ======================== -->
+
+              <!-- Relaiskolben Kreis 2 (bewegt sich um k2PistonY) -->
+              <g id="pistonK2Group" data-part="piston-k2" tabindex="0" role="button" aria-label="Relaiskolben Kreis 2 anklicken fuer Details">
+                <!-- Kolbenkrone -->
+                <path d="M 410 362 L 474 362 L 474 380 L 410 380 Z" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.6"></path>
+                <path d="M 506 362 L 570 362 L 570 380 L 506 380 Z" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.6"></path>
+                <!-- Mittlere Auslasssitz-Huelse (mit zentralem Entlueftungskanal x=478..502; endet bei y=443 -> AV2-Spitze y=448 -> 4 px Spalt zu y=452) -->
+                <rect x="468" y="346" width="10" height="97" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <rect x="502" y="346" width="10" height="97" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <!-- Auslasssitz-Lippen (AV2-Sitz, Spitze y=448: in Loesestellung 4 px offen!) -->
+                <polygon points="469,443 477,443 473,448" fill="var(--metal-stroke)"></polygon>
+                <polygon points="503,443 511,443 507,448" fill="var(--metal-stroke)"></polygon>
+                <!-- O-Ringe aussen und oben zentral -->
+                <ellipse cx="410" cy="371" rx="3.2" ry="4.5" fill="var(--rubber)"></ellipse>
+                <ellipse cx="570" cy="371" rx="3.2" ry="4.5" fill="var(--rubber)"></ellipse>
+                <circle cx="476.5" cy="354" r="2.2" fill="var(--rubber)"></circle>
+                <circle cx="503.5" cy="354" r="2.2" fill="var(--rubber)"></circle>
+                <!-- Anschlagflaechen fuer mechanischen Mitnehmer -->
+                <rect x="427" y="359" width="16" height="3.5" fill="#475569" stroke="var(--metal-stroke)" stroke-width="0.9"></rect>
+                <rect x="537" y="359" width="16" height="3.5" fill="#475569" stroke="var(--metal-stroke)" stroke-width="0.9"></rect>
+              </g>
+
+              <!-- Doppelsitzventil Kreis 2 (bewegt sich um dv2Y) -->
+              <g id="valveK2Group" data-part="valve-k2" tabindex="0" role="button" aria-label="Doppelsitzventil Kreis 2 anklicken fuer Details">
+                <!-- Vulkanisierte Dichtscheibe links & rechts -->
+                <rect x="450" y="452" width="28" height="8" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="502" y="452" width="28" height="8" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <!-- Hohler Ventilkoerper / Auslassrohr -->
+                <rect x="468" y="460" width="10" height="72" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="502" y="460" width="10" height="72" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+              </g>
+
+              <!-- Wiegekolben Kreis 1 inkl. Mitnehmer-Stangen (bewegt sich um k1PistonY) -->
+              <g id="pistonK1Group" data-part="piston-k1" tabindex="0" role="button" aria-label="Wiegekolben Kreis 1 anklicken fuer Details">
+                <!-- Kolbenkrone mit Mulde fuer Gummifeder -->
+                <path d="M 410 140 L 444 140 L 444 146 L 536 146 L 536 140 L 570 140 L 570 166 L 512 166 L 512 166 L 468 166 L 410 166 Z" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.6"></path>
+                <!-- O-Ringe -->
+                <ellipse cx="410" cy="153" rx="3.2" ry="4.6" fill="var(--rubber)"></ellipse>
+                <ellipse cx="570" cy="153" rx="3.2" ry="4.6" fill="var(--rubber)"></ellipse>
+                <!-- Auslasssitz-Huelsenelement K1 (endet bei y=251 -> AV1-Spitze y=256 -> 4 px Spalt zu y=260) -->
+                <rect x="468" y="166" width="10" height="85" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <rect x="502" y="166" width="10" height="85" fill="url(#hatchFine)" stroke="var(--metal-stroke)" stroke-width="1.5"></rect>
+                <!-- AV1-Dichtlippen (Spitze y=256: in Loesestellung 4 px offen!) -->
+                <polygon points="469,251 477,251 473,256" fill="var(--metal-stroke)"></polygon>
+                <polygon points="503,251 511,251 507,256" fill="var(--metal-stroke)"></polygon>
+              </g>
+
+              <!-- Mechanischer Mitnehmer / Notbetaetigung (bewegt sich mit k1PistonY!) -->
+              <g id="mitnehmerGroup" data-part="mitnehmer" tabindex="0" role="button" aria-label="Notbetaetigungsstoessel (Mitnehmer) anklicken fuer Details">
+                <rect x="432" y="166" width="6" height="181" fill="#64748b" stroke="var(--metal-stroke)" stroke-width="1.1"></rect>
+                <rect x="429" y="344" width="12" height="3" fill="var(--metal-stroke)"></rect>
+                <rect x="542" y="166" width="6" height="181" fill="#64748b" stroke="var(--metal-stroke)" stroke-width="1.1"></rect>
+                <rect x="539" y="344" width="12" height="3" fill="var(--metal-stroke)"></rect>
+              </g>
+
+              <!-- Doppelsitzventil Kreis 1 (bewegt sich um dv1Y) -->
+              <g id="valveK1Group" data-part="valve-k1" tabindex="0" role="button" aria-label="Doppelsitzventil Kreis 1 anklicken fuer Details">
+                <rect x="450" y="260" width="28" height="8" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <rect x="502" y="260" width="28" height="8" rx="1.5" fill="var(--rubber)" stroke="var(--rubber-stroke)" stroke-width="1.2"></rect>
+                <!-- Defekt-Markierung (nur sichtbar bei Fehler 'leak_ev1') -->
+                <path id="ev1DefectMark" d="M 455 259 L 462 259 L 459 266 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="0.9" opacity="0"></path>
+                <!-- Hohler Ventilkoerper / Auslassrohr -->
+                <rect x="468" y="268" width="10" height="60" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+                <rect x="502" y="268" width="10" height="60" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"></rect>
+              </g>
+
+              <!-- Gummifeder / Abstufungsfeder (dynamisch gestaucht & ausgebaucht per JS) -->
+              <g id="rubberSpringGroup" data-part="rubber-spring" tabindex="0" role="button" aria-label="Gummifeder (Abstufungsfeder) anklicken fuer Details">
+                <path id="rubberSpringPath" d="M 464 110 C 456 122 456 134 464 146 L 516 146 C 524 134 524 122 516 110 Z" fill="var(--rubber-spring)" stroke="#0f172a" stroke-width="1.5"></path>
+                <path id="rubberSpringRib1" d="M 462 122 L 518 122" stroke="#64748b" stroke-width="1.3"></path>
+                <path id="rubberSpringRib2" d="M 462 134 L 518 134" stroke="#64748b" stroke-width="1.3"></path>
+              </g>
+
+              <!-- Faltenbalg (dynamische Akkordeon-Form) -->
+              <g id="bellowsGroup" data-part="bellows" tabindex="0" role="button" aria-label="Faltenbalg und Betaetigungsstoessel anklicken fuer Details">
+                <path id="bellowsPath" d="" fill="var(--rubber)" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round" opacity="0.9"></path>
+              </g>
+
+              <!-- Trittplatte + Betaetigungsstoessel + Federteller (bewegt sich um pedalY) -->
+              <g id="plungerGroup" data-part="pedal" tabindex="0" role="button" aria-label="Trittplatte und Bremspedal anklicken fuer Details">
+                <!-- Stoessel -->
+                <rect x="482" y="28" width="16" height="76" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <!-- Federteller -->
+                <rect x="454" y="102" width="72" height="8" rx="2" fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <!-- Trittplatte -->
+                <rect x="424" y="18" width="132" height="11" rx="3" fill="#475569" stroke="var(--metal-stroke)" stroke-width="1.8"></rect>
+                <!-- Rutschfeste Rippen auf Trittplatte -->
+                <line x1="438" y1="18" x2="438" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <line x1="454" y1="18" x2="454" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <line x1="470" y1="18" x2="470" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <line x1="510" y1="18" x2="510" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <line x1="526" y1="18" x2="526" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <line x1="542" y1="18" x2="542" y2="23" stroke="#e2e8f0" stroke-width="2"></line>
+                <!-- Kraftpfeil (erscheint bei Betaetigung) -->
+                <g id="pedalForceArrow" opacity="0">
+                  <line x1="490" y1="-2" x2="490" y2="14" stroke="var(--accent)" stroke-width="3"></line>
+                  <polygon points="484,11 496,11 490,18" fill="var(--accent)"></polygon>
+                </g>
+              </g>
+
+              <!-- Schalldaempfer / Gummikappe unten an Anschluss 3 -->
+              <g id="port3Group" data-part="port-3" tabindex="0" role="button" aria-label="Anschluss 3 Entlueftung und Schalldaempfer anklicken fuer Details">
+                <rect x="466" y="568" width="48" height="22" rx="4" fill="url(#sinter)" stroke="var(--metal-stroke)" stroke-width="1.6"></rect>
+                <!-- Bewegliche Gummikappe / Flatterventil -->
+                <path id="rubberFlapLeft" d="M 468 590 L 490 594" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round"></path>
+                <path id="rubberFlapRight" d="M 512 590 L 490 594" stroke="var(--rubber)" stroke-width="4" stroke-linecap="round"></path>
+              </g>
+
+              <!-- ============================= -->
+              <!-- ANIMIERTE LUFTSTROEME (STILL  -->
+              <!-- WENN KEINE LUFT STROEMT!)     -->
+              <!-- ============================= -->
+              <!-- Aufbau K1: 11 -> EV1 -> 21 -->
+              <path id="flowK1InLeft" class="flow-stream" d="M 314 281 L 434 281 Q 444 281 444 271 Q 444 263 456 263 L 464 263 L 464 214 Q 464 196 444 196" stroke="var(--fluid-high)" stroke-width="3.0"></path>
+              <path id="flowK1InRight" class="flow-stream" d="M 434 281 L 528 281 Q 536 281 536 271 Q 536 263 522 263 L 516 263 L 516 226 Q 516 218 526 218 L 664 218" stroke="var(--fluid-high)" stroke-width="3.2"></path>
+
+              <!-- Steuerluft K1 -> Steuerkammer K2 -->
+              <path id="flowControl" class="flow-stream" d="M 600 222 L 600 336 L 560 336 L 534 348" stroke="var(--fluid-work)" stroke-width="3"></path>
+
+              <!-- Aufbau K2: 12 -> EV2 -> 22 -->
+              <path id="flowK2InLeft" class="flow-stream" d="M 314 479 L 434 479 Q 444 479 444 469 Q 444 456 456 456 L 464 456 L 464 414 Q 464 398 444 398" stroke="var(--fluid-high)" stroke-width="3.0"></path>
+              <path id="flowK2InRight" class="flow-stream" d="M 434 479 L 528 479 Q 536 479 536 469 Q 536 456 522 456 L 516 456 L 516 432 Q 516 424 526 424 L 664 424" stroke="var(--fluid-high)" stroke-width="3.2"></path>
+
+              <!-- Entlueften K1: 21 -> AV1 -> Zentralkanal -> 3 -->
+              <path id="flowK1Exhaust" class="flow-stream" d="M 660 218 L 526 218 Q 516 218 516 226 L 516 254 Q 516 258 506 258 L 490 258 L 490 592" stroke="var(--fluid-vent)" stroke-width="3.2"></path>
+
+              <!-- Entlueften K2: 22 -> AV2 -> Zentralkanal -> 3 -->
+              <path id="flowK2Exhaust" class="flow-stream" d="M 660 424 L 526 424 Q 516 424 516 432 L 516 446 Q 516 450 506 450 L 490 450 L 490 592" stroke="var(--fluid-vent)" stroke-width="3"></path>
+
+              <!-- Leckage bei defektem EV1: 11 -> EV1-Defekt -> AV1 -> 3 -->
+              <path id="flowLeakEV1" class="flow-stream" d="M 314 281 L 434 281 Q 444 281 446 271 Q 447 262 456 262 L 463 262 L 463 258 Q 463 257 478 258 L 490 258 L 490 618" stroke="var(--status-err)" stroke-width="3.2"></path>
+
+              <!-- Luftwolke / Ausblas-Pfeile an Anschluss 3 -->
+              <path id="flowExhaustOutLeft" class="flow-stream" d="M 484 590 L 468 622" stroke="var(--fluid-vent)" stroke-width="2.6"></path>
+              <path id="flowExhaustOutMid" class="flow-stream" d="M 490 592 L 490 626" stroke="var(--fluid-vent)" stroke-width="3"></path>
+              <path id="flowExhaustOutRight" class="flow-stream" d="M 496 590 L 512 622" stroke="var(--fluid-vent)" stroke-width="2.6"></path>
+
+              <!-- =============================== -->
+              <!-- KLICKBARE HOTSPOT-OVERLAYS      -->
+              <!-- =============================== -->
+              <g data-part="control-ch" tabindex="0" role="button" aria-label="Steuerkanal von Kreis 1 zu Kreis 2 anklicken fuer Details">
+                <rect x="588" y="226" width="22" height="122" fill="transparent"></rect>
+              </g>
+
+              <!-- ======================== -->
+              <!-- DIN-ISO-ANSCHLUSSPLAKETTEN -->
+              <!-- ======================== -->
+              <!-- 11 Vorrat K1 -->
+              <g data-part="port-11" tabindex="0" role="button" aria-label="Anschluss 11 Vorrat Kreis 1">
+                <rect x="274" y="266" width="36" height="30" rx="5" fill="var(--fluid-high)" stroke="#7c2d12" stroke-width="1.6"></rect>
+                <text class="svg-port-num" x="292" y="286" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="ui-monospace, monospace">11</text>
+              </g>
+              <text id="svgP11" x="292" y="313" text-anchor="middle" fill="var(--fluid-high)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">8,5 bar</text>
+
+              <!-- 21 Ausgang K1 -->
+              <g data-part="port-21" tabindex="0" role="button" aria-label="Anschluss 21 Bremsausgang Kreis 1">
+                <rect x="670" y="202" width="36" height="30" rx="5" fill="var(--fluid-work)" stroke="#78350f" stroke-width="1.6"></rect>
+                <text class="svg-port-num" x="688" y="222" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="ui-monospace, monospace">21</text>
+              </g>
+              <text id="svgP21" x="688" y="249" text-anchor="middle" fill="var(--fluid-vent)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">0,0 bar</text>
+
+              <!-- 12 Vorrat K2 -->
+              <g data-part="port-12" tabindex="0" role="button" aria-label="Anschluss 12 Vorrat Kreis 2">
+                <rect x="274" y="464" width="36" height="30" rx="5" fill="var(--fluid-high)" stroke="#7c2d12" stroke-width="1.6"></rect>
+                <text class="svg-port-num" x="292" y="484" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="ui-monospace, monospace">12</text>
+              </g>
+              <text id="svgP12" x="292" y="511" text-anchor="middle" fill="var(--fluid-high)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">8,5 bar</text>
+
+              <!-- 22 Ausgang K2 -->
+              <g data-part="port-22" tabindex="0" role="button" aria-label="Anschluss 22 Bremsausgang Kreis 2">
+                <rect x="670" y="409" width="36" height="30" rx="5" fill="var(--fluid-work)" stroke="#78350f" stroke-width="1.6"></rect>
+                <text class="svg-port-num" x="688" y="429" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="ui-monospace, monospace">22</text>
+              </g>
+              <text id="svgP22" x="688" y="456" text-anchor="middle" fill="var(--fluid-vent)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">0,0 bar</text>
+
+              <!-- 3 Entlueftung -->
+              <g data-part="port-3" tabindex="0" role="button" aria-label="Anschluss 3 Entlueftung ins Freie">
+                <rect x="412" y="566" width="32" height="28" rx="5" fill="var(--fluid-vent)" stroke="#334155" stroke-width="1.6"></rect>
+                <text class="svg-port-num" x="428" y="585" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="ui-monospace, monospace">3</text>
+              </g>
+
+              <!-- Kleine Notspiel-Anzeige bei K1-Ausfall -->
+              <g id="svgGapGroup" opacity="0">
+                <rect x="286" y="346" width="118" height="22" rx="4" fill="var(--surface)" stroke="var(--status-err)" stroke-width="1.3"></rect>
+                <text id="svgGapLabel" x="345" y="361" text-anchor="middle" fill="var(--status-err)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">Leerweg: 35 %</text>
+              </g>
+
+              <!-- =================================== -->
+              <!-- LINKE CALLOUT-SPALTE (x <= 246)     -->
+              <!-- =================================== -->
+              <g class="svg-label-group svg-label-outer">
+                <line class="leader-line" data-anchor="pedal-l" x1="252" y1="30" x2="424" y2="26"></line>
+                <circle class="leader-dot" data-anchor="pedal-l" cx="424" cy="26" r="3"></circle>
+                <text class="svg-label" x="246" y="34" text-anchor="end">Trittplatte / Bremspedal</text>
+
+                <line class="leader-line" data-anchor="bellows" x1="252" y1="70" x2="456" y2="61"></line>
+                <circle class="leader-dot" data-anchor="bellows" cx="456" cy="61" r="3"></circle>
+                <text class="svg-label" x="246" y="74" text-anchor="end">Faltenbalg (Staubschutz)</text>
+
+                <line class="leader-line" data-anchor="rubber" x1="252" y1="128" x2="460" y2="128"></line>
+                <circle class="leader-dot" data-anchor="rubber" cx="460" cy="128" r="3"></circle>
+                <text class="svg-label" x="246" y="132" text-anchor="end">Gummifeder (Abstufung)</text>
+
+                <line class="leader-line" data-anchor="k1" x1="252" y1="160" x2="414" y2="155"></line>
+                <circle class="leader-dot" data-anchor="k1" cx="414" cy="155" r="3"></circle>
+                <text class="svg-label" x="246" y="164" text-anchor="end">Wiegekolben Kreis 1</text>
+
+                <line class="leader-line" data-anchor="av1" x1="252" y1="216" x2="472" y2="251"></line>
+                <circle class="leader-dot" data-anchor="av1" cx="472" cy="251" r="3"></circle>
+                <text class="svg-label" x="246" y="220" text-anchor="end">Auslasssitz AV1</text>
+
+                <text class="svg-label" x="246" y="276" text-anchor="end">Vorrat Kreis 1</text>
+                <text class="svg-label svg-label-sub" x="246" y="293" text-anchor="end">(Hinterachse, 8,5 bar)</text>
+
+                <line class="leader-line" data-anchor="mitnehmer" x1="252" y1="336" x2="435" y2="315"></line>
+                <circle class="leader-dot" data-anchor="mitnehmer" cx="435" cy="315" r="3"></circle>
+                <text class="svg-label" x="246" y="340" text-anchor="end">Notbetaetigung (Mitnehmer)</text>
+
+                <line class="leader-line" data-anchor="k2" x1="252" y1="376" x2="414" y2="371"></line>
+                <circle class="leader-dot" data-anchor="k2" cx="414" cy="371" r="3"></circle>
+                <text class="svg-label" x="246" y="380" text-anchor="end">Relaiskolben Kreis 2</text>
+
+                <text class="svg-label" x="246" y="474" text-anchor="end">Vorrat Kreis 2</text>
+                <text class="svg-label svg-label-sub" x="246" y="491" text-anchor="end">(Vorderachse, 8,5 bar)</text>
+
+                <line class="leader-line" x1="252" y1="534" x2="486" y2="528"></line>
+                <circle class="leader-dot" cx="486" cy="528" r="3"></circle>
+                <text class="svg-label" x="246" y="538" text-anchor="end">Entlueftungskanal (Mitte)</text>
+              </g>
+
+              <!-- =================================== -->
+              <!-- RECHTE CALLOUT-SPALTE (x >= 734)    -->
+              <!-- =================================== -->
+              <g class="svg-label-group svg-label-outer">
+                <line class="leader-line" data-anchor="plunger" x1="728" y1="62" x2="498" y2="66"></line>
+                <circle class="leader-dot" data-anchor="plunger" cx="498" cy="66" r="3"></circle>
+                <text class="svg-label" x="734" y="66" text-anchor="start">Betaetigungsstoessel</text>
+
+                <line class="leader-line" data-anchor="plate" x1="728" y1="108" x2="524" y2="106"></line>
+                <circle class="leader-dot" data-anchor="plate" cx="524" cy="106" r="3"></circle>
+                <text class="svg-label" x="734" y="112" text-anchor="start">Federteller</text>
+
+                <line class="leader-line" data-anchor="springK1" x1="728" y1="176" x2="564" y2="184"></line>
+                <circle class="leader-dot" data-anchor="springK1" cx="564" cy="184" r="3"></circle>
+                <text class="svg-label" x="734" y="180" text-anchor="start">Rueckholfeder Kreis 1</text>
+
+                <text class="svg-label" x="734" y="213" text-anchor="start">Bremsausgang Kreis 1</text>
+                <text class="svg-label svg-label-sub" x="734" y="230" text-anchor="start">(HA / ALB / Anhaenger-Stv.)</text>
+
+                <line class="leader-line" data-anchor="dv1" x1="728" y1="264" x2="526" y2="264"></line>
+                <circle class="leader-dot" data-anchor="dv1" cx="526" cy="264" r="3"></circle>
+                <text class="svg-label" x="734" y="268" text-anchor="start">Doppelsitzventil K1 (EV/AV)</text>
+
+                <line class="leader-line" data-anchor="vspringK1" x1="728" y1="302" x2="517" y2="286"></line>
+                <circle class="leader-dot" data-anchor="vspringK1" cx="517" cy="286" r="3"></circle>
+                <text class="svg-label" x="734" y="306" text-anchor="start">Ventilfeder Kreis 1</text>
+
+                <line class="leader-line" x1="728" y1="340" x2="602" y2="334"></line>
+                <circle class="leader-dot" cx="602" cy="334" r="3"></circle>
+                <text class="svg-label" x="734" y="344" text-anchor="start">Steuerkanal (p21 zu K2)</text>
+
+                <text class="svg-label" x="734" y="420" text-anchor="start">Bremsausgang Kreis 2</text>
+                <text class="svg-label svg-label-sub" x="734" y="437" text-anchor="start">(VA / Anhaenger-Stv.)</text>
+
+                <line class="leader-line" data-anchor="dv2" x1="728" y1="470" x2="526" y2="456"></line>
+                <circle class="leader-dot" data-anchor="dv2" cx="526" cy="456" r="3"></circle>
+                <text class="svg-label" x="734" y="474" text-anchor="start">Doppelsitzventil K2 (EV/AV)</text>
+
+                <line class="leader-line" data-anchor="vspringK2" x1="728" y1="508" x2="517" y2="482"></line>
+                <circle class="leader-dot" data-anchor="vspringK2" cx="517" cy="482" r="3"></circle>
+                <text class="svg-label" x="734" y="512" text-anchor="start">Ventilfeder Kreis 2</text>
+
+                <line class="leader-line" x1="728" y1="582" x2="514" y2="580"></line>
+                <circle class="leader-dot" cx="514" cy="580" r="3"></circle>
+                <text class="svg-label" x="734" y="582" text-anchor="start">Entlueftung ins Freie</text>
+                <text class="svg-label svg-label-sub" x="734" y="599" text-anchor="start">(Schalldaempfer / Gummikappe)</text>
+              </g>
+
+              <!-- ========================================= -->
+              <!-- KOMPAKTE FOKUS-LABELS (pro Zoom-Preset)   -->
+              <!-- ========================================= -->
+              <g id="focusLabelsK1" class="focus-label-group">
+                <line class="leader-line" data-anchor="pedal-l" x1="340" y1="30" x2="424" y2="26"></line>
+                <circle class="leader-dot" data-anchor="pedal-l" cx="424" cy="26" r="3"></circle>
+                <rect class="focus-pill" x="256" y="19" width="84" height="20" rx="4"></rect>
+                <text class="svg-label" x="334" y="34" text-anchor="end">Trittplatte</text>
+
+                <line class="leader-line" data-anchor="bellows" x1="340" y1="72" x2="456" y2="61"></line>
+                <circle class="leader-dot" data-anchor="bellows" cx="456" cy="61" r="3"></circle>
+                <rect class="focus-pill" x="256" y="61" width="84" height="20" rx="4"></rect>
+                <text class="svg-label" x="334" y="76" text-anchor="end">Faltenbalg</text>
+
+                <line class="leader-line" data-anchor="rubber" x1="340" y1="126" x2="460" y2="128"></line>
+                <circle class="leader-dot" data-anchor="rubber" cx="460" cy="128" r="3"></circle>
+                <rect class="focus-pill" x="246" y="115" width="94" height="20" rx="4"></rect>
+                <text class="svg-label" x="334" y="130" text-anchor="end">Gummifeder</text>
+
+                <line class="leader-line" data-anchor="k1" x1="340" y1="168" x2="414" y2="155"></line>
+                <circle class="leader-dot" data-anchor="k1" cx="414" cy="155" r="3"></circle>
+                <rect class="focus-pill" x="226" y="157" width="114" height="20" rx="4"></rect>
+                <text class="svg-label" x="334" y="172" text-anchor="end">Wiegekolben K1</text>
+
+                <line class="leader-line" data-anchor="av1" x1="340" y1="220" x2="472" y2="251"></line>
+                <circle class="leader-dot" data-anchor="av1" cx="472" cy="251" r="3"></circle>
+                <rect class="focus-pill" x="226" y="209" width="114" height="20" rx="4"></rect>
+                <text class="svg-label" x="334" y="224" text-anchor="end">Auslasssitz AV1</text>
+
+                <line class="leader-line" data-anchor="plunger" x1="640" y1="62" x2="498" y2="66"></line>
+                <circle class="leader-dot" data-anchor="plunger" cx="498" cy="66" r="3"></circle>
+                <rect class="focus-pill" x="640" y="51" width="76" height="20" rx="4"></rect>
+                <text class="svg-label" x="646" y="66" text-anchor="start">Stoessel</text>
+
+                <line class="leader-line" data-anchor="plate" x1="640" y1="108" x2="524" y2="106"></line>
+                <circle class="leader-dot" data-anchor="plate" cx="524" cy="106" r="3"></circle>
+                <rect class="focus-pill" x="640" y="97" width="90" height="20" rx="4"></rect>
+                <text class="svg-label" x="646" y="112" text-anchor="start">Federteller</text>
+
+                <line class="leader-line" data-anchor="springK1" x1="640" y1="170" x2="564" y2="184"></line>
+                <circle class="leader-dot" data-anchor="springK1" cx="564" cy="184" r="3"></circle>
+                <rect class="focus-pill" x="640" y="159" width="126" height="20" rx="4"></rect>
+                <text class="svg-label" x="646" y="174" text-anchor="start">Rueckholfeder K1</text>
+
+                <line class="leader-line" data-anchor="dv1" x1="640" y1="268" x2="526" y2="264"></line>
+                <circle class="leader-dot" data-anchor="dv1" cx="526" cy="264" r="3"></circle>
+                <rect class="focus-pill" x="640" y="257" width="112" height="20" rx="4"></rect>
+                <text class="svg-label" x="646" y="272" text-anchor="start">EV1 / AV1 (K1)</text>
+
+                <line class="leader-line" data-anchor="vspringK1" x1="640" y1="306" x2="517" y2="286"></line>
+                <circle class="leader-dot" data-anchor="vspringK1" cx="517" cy="286" r="3"></circle>
+                <rect class="focus-pill" x="640" y="295" width="108" height="20" rx="4"></rect>
+                <text class="svg-label" x="646" y="310" text-anchor="start">Ventilfeder K1</text>
+              </g>
+
+              <g id="focusLabelsDsv" class="focus-label-group">
+                <line class="leader-line" data-anchor="k1" x1="352" y1="150" x2="414" y2="155"></line>
+                <circle class="leader-dot" data-anchor="k1" cx="414" cy="155" r="3"></circle>
+                <rect class="focus-pill" x="238" y="139" width="114" height="20" rx="4"></rect>
+                <text class="svg-label" x="346" y="154" text-anchor="end">Wiegekolben K1</text>
+
+                <line class="leader-line" data-anchor="av1" x1="352" y1="242" x2="472" y2="251"></line>
+                <circle class="leader-dot" data-anchor="av1" cx="472" cy="251" r="3"></circle>
+                <rect class="focus-pill" x="244" y="231" width="108" height="20" rx="4"></rect>
+                <text class="svg-label" x="346" y="246" text-anchor="end">AV1-Sitz (K1)</text>
+
+                <line class="leader-line" data-anchor="mitnehmer" x1="352" y1="330" x2="435" y2="315"></line>
+                <circle class="leader-dot" data-anchor="mitnehmer" cx="435" cy="315" r="3"></circle>
+                <rect class="focus-pill" x="240" y="319" width="112" height="20" rx="4"></rect>
+                <text class="svg-label" x="346" y="334" text-anchor="end">Mitnehmer-Stab</text>
+
+                <line class="leader-line" data-anchor="k2" x1="352" y1="388" x2="414" y2="371"></line>
+                <circle class="leader-dot" data-anchor="k2" cx="414" cy="371" r="3"></circle>
+                <rect class="focus-pill" x="236" y="377" width="116" height="20" rx="4"></rect>
+                <text class="svg-label" x="346" y="392" text-anchor="end">Relaiskolben K2</text>
+
+                <line class="leader-line" x1="628" y1="190" x2="556" y2="180"></line>
+                <circle class="leader-dot" cx="556" cy="180" r="3"></circle>
+                <rect class="focus-pill" x="628" y="179" width="94" height="20" rx="4"></rect>
+                <text class="svg-label" x="634" y="194" text-anchor="start">Kammer 21</text>
+
+                <line class="leader-line" data-anchor="dv1" x1="628" y1="286" x2="526" y2="264"></line>
+                <circle class="leader-dot" data-anchor="dv1" cx="526" cy="264" r="3"></circle>
+                <rect class="focus-pill" x="628" y="275" width="112" height="20" rx="4"></rect>
+                <text class="svg-label" x="634" y="290" text-anchor="start">EV1 / AV1 (K1)</text>
+
+                <line class="leader-line" data-anchor="vspringK1" x1="628" y1="324" x2="517" y2="286"></line>
+                <circle class="leader-dot" data-anchor="vspringK1" cx="517" cy="286" r="3"></circle>
+                <rect class="focus-pill" x="628" y="313" width="108" height="20" rx="4"></rect>
+                <text class="svg-label" x="634" y="328" text-anchor="start">Ventilfeder K1</text>
+
+                <line class="leader-line" x1="628" y1="358" x2="602" y2="334"></line>
+                <circle class="leader-dot" cx="602" cy="334" r="3"></circle>
+                <rect class="focus-pill" x="628" y="347" width="98" height="20" rx="4"></rect>
+                <text class="svg-label" x="634" y="362" text-anchor="start">Steuerkanal</text>
+              </g>
+
+              <g id="focusLabelsK2" class="focus-label-group">
+                <line class="leader-line" data-anchor="mitnehmer" x1="346" y1="312" x2="435" y2="315"></line>
+                <circle class="leader-dot" data-anchor="mitnehmer" cx="435" cy="315" r="3"></circle>
+                <rect class="focus-pill" x="248" y="301" width="98" height="20" rx="4"></rect>
+                <text class="svg-label" x="340" y="316" text-anchor="end">Mitnehmer</text>
+
+                <line class="leader-line" data-anchor="k2" x1="346" y1="406" x2="414" y2="371"></line>
+                <circle class="leader-dot" data-anchor="k2" cx="414" cy="371" r="3"></circle>
+                <rect class="focus-pill" x="230" y="395" width="116" height="20" rx="4"></rect>
+                <text class="svg-label" x="340" y="410" text-anchor="end">Relaiskolben K2</text>
+
+                <line class="leader-line" data-anchor="av2" x1="346" y1="436" x2="472" y2="443"></line>
+                <circle class="leader-dot" data-anchor="av2" cx="472" cy="443" r="3"></circle>
+                <rect class="focus-pill" x="246" y="425" width="100" height="20" rx="4"></rect>
+                <text class="svg-label" x="340" y="440" text-anchor="end">AV2-Sitz (K2)</text>
+
+                <line class="leader-line" x1="346" y1="538" x2="486" y2="528"></line>
+                <circle class="leader-dot" cx="486" cy="528" r="3"></circle>
+                <rect class="focus-pill" x="234" y="527" width="112" height="20" rx="4"></rect>
+                <text class="svg-label" x="340" y="542" text-anchor="end">Mittelkanal (3)</text>
+
+                <line class="leader-line" x1="632" y1="336" x2="602" y2="334"></line>
+                <circle class="leader-dot" cx="602" cy="334" r="3"></circle>
+                <rect class="focus-pill" x="632" y="325" width="122" height="20" rx="4"></rect>
+                <text class="svg-label" x="638" y="340" text-anchor="start">Steuerkanal p21</text>
+
+                <line class="leader-line" data-anchor="springK2" x1="632" y1="382" x2="564" y2="396"></line>
+                <circle class="leader-dot" data-anchor="springK2" cx="564" cy="396" r="3"></circle>
+                <rect class="focus-pill" x="632" y="371" width="126" height="20" rx="4"></rect>
+                <text class="svg-label" x="638" y="386" text-anchor="start">Rueckholfeder K2</text>
+
+                <line class="leader-line" data-anchor="dv2" x1="632" y1="478" x2="526" y2="456"></line>
+                <circle class="leader-dot" data-anchor="dv2" cx="526" cy="456" r="3"></circle>
+                <rect class="focus-pill" x="632" y="467" width="112" height="20" rx="4"></rect>
+                <text class="svg-label" x="638" y="482" text-anchor="start">EV2 / AV2 (K2)</text>
+
+                <line class="leader-line" data-anchor="vspringK2" x1="632" y1="516" x2="517" y2="482"></line>
+                <circle class="leader-dot" data-anchor="vspringK2" cx="517" cy="482" r="3"></circle>
+                <rect class="focus-pill" x="632" y="505" width="108" height="20" rx="4"></rect>
+                <text class="svg-label" x="638" y="520" text-anchor="start">Ventilfeder K2</text>
+
+                <line class="leader-line" x1="632" y1="582" x2="514" y2="580"></line>
+                <circle class="leader-dot" cx="514" cy="580" r="3"></circle>
+                <rect class="focus-pill" x="632" y="571" width="108" height="20" rx="4"></rect>
+                <text class="svg-label" x="638" y="586" text-anchor="start">Entlueftung 3</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bauteil-Info-Leiste -->
+        <div class="part-info-bar" id="partInfoBar" aria-live="polite">
+          <div class="part-info-head">
+            <span class="part-info-name" id="partName">Bauteil anklicken fuer Details</span>
+            <span class="part-info-din" id="partDin">DIN ISO 6786 - Interaktives Schnittbild</span>
+          </div>
+          <div class="part-info-body">
+            <span id="partDesc">Klicke oder tippe im Schnittbild auf ein Bauteil oder eine Anschlussplakette (11, 21, 12, 22, 3), um Aufbau, Funktion und aktuellen Live-Zustand anzuzeigen.</span>
+            <div class="part-info-state" id="partState"></div>
+          </div>
+        </div>
+
+        <!-- Legende -->
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-high"></span>Vorrat / Hochdruck (bis 8,5 bar)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-work"></span>Bremsdruck / Steuerdruck (variabel)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-vent"></span>Drucklos / Entlueftung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-flow"></span>Animierte Luftstroemung (nur bei Fluss)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-metal"></span>Gehaeuse-Schnittflaeche (45°)</span>
+        </div>
+      </section>
+
+      <!-- Rechtes Steuerungs- & Telemetrie-Panel -->
+      <aside class="control-card" aria-label="Steuerung und Live-Telemetrie">
+        <div class="status-banner status-ok" id="statusBanner" aria-live="polite">
+          <strong id="statusTitle">Loesestellung (Ruhezustand)</strong>
+          <span id="statusText">Auslassventile AV1 und AV2 sind offen, Einlassventile geschlossen. Beide Bremskreise sind drucklos entlueftet.</span>
+        </div>
+
+        <div class="control-section">
+          <label class="control-label" for="pedalSlider">
+            <span>Bremspedal-Betaetigung (0 % - 100 %)</span>
+            <span class="mono" id="pedalValue">0 %</span>
+          </label>
+          <input id="pedalSlider" type="range" min="0" max="100" step="1" value="0">
+          <div class="btn-grid">
+            <button type="button" class="phase-btn active" data-preset="0">Loesestellung (0 %)</button>
+            <button type="button" class="phase-btn" data-preset="35">Teilbremsung (35 %)</button>
+            <button type="button" class="phase-btn" data-preset="50">Teilbremsung (50 %)</button>
+            <button type="button" class="phase-btn" data-preset="100">Vollbremsung (100 %)</button>
+          </div>
+          <button type="button" id="btnSlowMo" class="btn-slowmo">Zeitlupe: Aufbau -&gt; Abschluss</button>
+        </div>
+
+        <div class="control-section">
+          <span class="control-label">Werkstatt-Stoerung simulieren</span>
+          <div class="fault-list" role="group" aria-label="Fehlersimulation">
+            <button type="button" class="fault-btn active" data-fault="none" aria-pressed="true">Normalbetrieb (p11 = 8,5 bar, p12 = 8,5 bar)</button>
+            <button type="button" class="fault-btn" data-fault="fail_k1" aria-pressed="false">Ausfall Kreis 1 (p11 = 0 bar)</button>
+            <button type="button" class="fault-btn" data-fault="fail_k2" aria-pressed="false">Ausfall Kreis 2 (p12 = 0 bar)</button>
+            <button type="button" class="fault-btn" data-fault="leak_ev1" aria-pressed="false">Undichtes Einlassventil Kreis 1</button>
+          </div>
+          <div class="fault-warning" id="faultWarning" role="alert"></div>
+        </div>
+
+        <div class="control-section">
+          <span class="control-label">Live-Telemetrie</span>
+          <div class="telemetry-grid">
+            <div class="telemetry-tile">
+              <span class="telemetry-title">Vorrat 11</span>
+              <span class="telemetry-val val-high" id="telP11">8,5 bar</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-title">Bremsdruck 21</span>
+              <span class="telemetry-val val-muted" id="telP21">0,0 bar</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-title">Vorrat 12</span>
+              <span class="telemetry-val val-high" id="telP12">8,5 bar</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-title">Bremsdruck 22</span>
+              <span class="telemetry-val val-muted" id="telP22">0,0 bar</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-title">EV / AV Kreis 1</span>
+              <span class="telemetry-val" id="telValvesK1">ZU / OFFEN</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-title">EV / AV Kreis 2</span>
+              <span class="telemetry-val" id="telValvesK2">ZU / OFFEN</span>
+            </div>
+            <div class="telemetry-tile tile-wide">
+              <span class="telemetry-title">Betriebsphase</span>
+              <span class="telemetry-val val-ok" id="telPhase">LOESEN</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Aufklappbare Wissens-Panels (alle standardmaessig eingeklappt) -->
+    <section class="details-stack" aria-label="Vertiefungswissen und Selbstcheck">
+      <!-- 1. Aufbau & Bauteile -->
+      <details class="detail-panel">
+        <summary>1. Aufbau &amp; Bauteile (DIN-ISO-Anschluesse 11, 12, 21, 22, 3)</summary>
+        <div class="detail-body">
+          <p>Das Zweikreis-Betriebsbremsventil (oft auch Fussbremsventil oder Motorwagenbremsventil) teilt die Druckluft-Betriebsbremse gemaess EU-Vorschrift in zwei voneinander unabhaengige Bremskreise auf. Die Nummerierung folgt streng der <strong>DIN ISO 6786</strong>:</p>
+          <p><strong>Systematik:</strong> <code>1</code> = Energieeingang (Vorrat), <code>2</code> = Energieausgang (Arbeitsleitung), <code>3</code> = Entlueftung ins Freie, <code>4</code> = Steueranschluss (Signaleingang, z. B. an Relais- oder Anhaengersteuerventilen; am Zweikreis-Betriebsbremsventil selbst nicht belegt, da die Steuerung intern von <code>21</code> nach K2 erfolgt). Zweistellige Ziffern benennen bei Zweikreisgeraeten den jeweiligen Kreis (zweite Ziffer <code>1</code> = Kreis 1, <code>2</code> = Kreis 2).</p>
+          <div style="overflow-x:auto">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Anschluss / Bauteil</th>
+                <th>Bezeichnung (DIN ISO)</th>
+                <th>Aufgabe im Fahrzeug</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>11</strong></td>
+                <td>Vorrat Kreis 1 (Energieeingang)</td>
+                <td>Dauerhafte Versorgung (ca. 8,5 bar) aus Druckluftbehaelter Kreis 1 (meist Hinterachse).</td>
+              </tr>
+              <tr>
+                <td><strong>21</strong></td>
+                <td>Bremsausgang Kreis 1 (Arbeitsleitung)</td>
+                <td>Gesteuerter Bremsdruck zum ALB-Regler / Relaisventil / Hinterachszylinder, interner Steuerkanal auf Kolben K2 sowie erste Steuerleitung zum Anhaengersteuerventil.</td>
+              </tr>
+              <tr>
+                <td><strong>12</strong></td>
+                <td>Vorrat Kreis 2 (Energieeingang)</td>
+                <td>Dauerhafte Versorgung (ca. 8,5 bar) aus Druckluftbehaelter Kreis 2 (nur Vorderachse; die Anhaengerversorgung erfolgt ueblicherweise aus Kreis 3).</td>
+              </tr>
+              <tr>
+                <td><strong>22</strong></td>
+                <td>Bremsausgang Kreis 2 (Arbeitsleitung)</td>
+                <td>Gesteuerter Bremsdruck zu den Vorderachsbremszylindern und als zweite Steuerleitung (neben <code>21</code>) zum Anhaengersteuerventil.</td>
+              </tr>
+              <tr>
+                <td><strong>3</strong></td>
+                <td>Entlueftung ins Freie</td>
+                <td>Zentraler Auslass ueber Schalldaempfer / Gummikappe (Schutz gegen Spritzwasser und Schmutz).</td>
+              </tr>
+              <tr>
+                <td><strong>Gummifeder</strong></td>
+                <td>Abstufungsfeder (Elastomer)</td>
+                <td>Erzeugt den feinfuehligen Pedalgegendruck und setzt den Pedalweg proportional in Steuerdruck um (Kraftabstufung).</td>
+              </tr>
+              <tr>
+                <td><strong>Wiegekolben K1 &amp; Relaiskolben K2</strong></td>
+                <td>Reaktionskolben</td>
+                <td>Beide Kolben balancieren Eingangskraft (Kolbenkraft aus Pedal bzw. Steuerdruck p21) gegen Ausgangsdruck (p21 bzw. p22).</td>
+              </tr>
+              <tr>
+                <td><strong>Doppelsitzventil K1 / K2</strong></td>
+                <td>3/2-Wege-Sitzventil</td>
+                <td>Vereint Einlassventil (EV) und Auslassventil (AV) in einer vulkanisierten Dichtscheibe mit hohlem Auslassrohr.</td>
+              </tr>
+              <tr>
+                <td><strong>Mitnehmer</strong></td>
+                <td>Notbetaetigungsstoessel</td>
+                <td>Mechanischer Durchgriff mit kleinem Spiel (Notspiel): betaetigt Kreis 2 rein mechanisch, falls Kreis 1 ausfaellt.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. Funktionsphasen -->
+      <details class="detail-panel">
+        <summary>2. Funktionsphasen Schritt fuer Schritt</summary>
+        <div class="detail-body">
+          <div class="two-col-info">
+            <div class="info-card">
+              <h3>1. Loesestellung (0 %)</h3>
+              <ul>
+                <li>Keine Pedalkraft vorhanden; Rueckholfedern halten beide Kolben in oberer Endlage.</li>
+                <li>Einlassventile EV1 und EV2 liegen durch Ventilfedern und Vorratsdruck dicht an den Gehaeusesitzen an (<strong>ZU</strong>).</li>
+                <li>Auslassventile AV1 und AV2 sind abgehoben (<strong>OFFEN</strong>). Kammern 21 und 22 sind ueber den zentralen Kanal nach <code>3</code> drucklos.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h3>2. Druckaufbau (Teilbremsung)</h3>
+              <ul>
+                <li>Trittplatte drueckt den Stoessel nach unten und staucht die Gummifeder.</li>
+                <li>Wiegekolben K1 faehrt nach unten: zuerst schliesst AV1 vollstaendig, danach hebt der Auslasssitz das Doppelsitzventil vom Sitz ab (<strong>EV1 OFFEN</strong>).</li>
+                <li>Vorratsluft stroemt von <code>11</code> nach <code>21</code> und parallel ueber den Steuerkanal auf den Relaiskolben K2, der EV2 oeffnet (<code>12 -&gt; 22</code>).</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h3>3. Abschlussstellung (Kraeftegleichgewicht)</h3>
+              <ul>
+                <li>Der steigende Bremsdruck <code>p21</code> wirkt von unten gegen den Wiegekolben K1.</li>
+                <li>Sobald die pneumatische Gegenkraft der Kolbenkraft entspricht (<strong>F_Kolben = p21 * A_Kolben</strong>, mit <strong>F_Fuss = F_Kolben / i</strong>), bewegt sich K1 minimal nach oben.</li>
+                <li>EV1 schliesst wieder, AV1 bleibt geschlossen: <strong>beide Ventile ZU!</strong> Der Druck bleibt exakt konstant, keine Luft stroemt. Dasselbe Gleichgewicht stellt sich in Kreis 2 (<code>p21 = p22</code>) ein. Die Abschlussstellung kann bei jeder Teilbremsstellung erreicht werden.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h3>4. Vollbremsung (100 %) &amp; 5. Entlueften</h3>
+              <ul>
+                <li><strong>Vollbremsung:</strong> Die Gummifeder wird maximal gestaucht (ggf. bis auf mechanischen Anschlag). EV1 und EV2 bleiben offen, bis in 21 und 22 voller Vorratsdruck (8,5 bar) anliegt.</li>
+                <li><strong>Entlueften:</strong> Beim Zuruecknehmen des Pedals sinkt die Federkraft. Der Kammerdruck <code>p21</code> drueckt Wiegekolben K1 nach oben, AV1 oeffnet.</li>
+                <li>Bremsluft stroemt ueber die hohlen Ventile nach unten zum Anschluss <code>3</code> ins Freie ("Zischen" beim Loesen).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. Pruefwerte, Formeln & Tabellenbuch -->
+      <details class="detail-panel">
+        <summary>3. Pruefwerte, Formeln &amp; Tabellenbuch-Wissen</summary>
+        <div class="detail-body">
+          <div class="two-col-info">
+            <div class="info-card">
+              <h3>Typische Betriebsdruecke (Nfz)</h3>
+              <ul>
+                <li>Klassische Zweikreis-Anlagen (z. B. Ausbildungsstandard): Abschaltdruck <strong>8,5 bar</strong> (Einschaltdruck ca. 7,3 - 7,5 bar).</li>
+                <li>Neuere schwere Nutzfahrzeuge (EBS / APU): Systemdruck bis <strong>10 bar</strong>, teilweise Vorratsdruck bis <strong>12,5 bar</strong> (druckgeregelt).</li>
+                <li>Kreis-Unterschied (Sollwert in Stellung Abschluss): Differenz zwischen <code>p21</code> und <code>p22</code> max. ca. <strong>0,2 - 0,3 bar</strong> (oft leichte Voreilung Anhaenger ueber das Anhaengersteuerventil).</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h3>ECE-R13: Hilfs- vs. Restbremswirkung</h3>
+              <ul>
+                <li><strong>Restbremswirkung der Betriebsbremse:</strong> Bei Ausfall eines einzelnen Bremskreises (z. B. Leitungsriss in Kreis 1 oder 2) muss der intakte zweite Betriebsbremskreis eine vorgeschriebene Restbremswirkung sicherstellen.</li>
+                <li><strong>Hilfsbremswirkung:</strong> Erfordert eine unabhaengige Hilfsbremsanlage (meist abgestuft betaetigte Federspeicher-Feststellbremse aus Kreis 3) bzw. deren Wirkung bei Ausfall der Uebertragungseinrichtung.</li>
+                <li>Im Zweikreis-Betriebsbremsventil uebernimmt bei <code>p11 = 0 bar</code> der mechanische Mitnehmer nach groesserem Leerweg (Notspiel) direkt die Betaetigung von Kreis 2; bei <code>p12 = 0 bar</code> bleibt Kreis 1 pneumatisch voll funktionsfaehig.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="formula-box">
+            Kraeftegleichgewicht in Abschlussstellung (vereinfacht, ohne Rueckholfeder):<br>
+            F_Kolben = p21 * A_Kolben     (mit 1 bar = 10^5 Pa = 10 N/cm^2)<br>
+            F_Fuss   = F_Kolben / i       (mit Pedaluebersetzung i)<br><br>
+            Rechenbeispiel fuer die Klassenarbeit:<br>
+            Gegeben: Kolbendurchmesser d = 80 mm (r = 4 cm), Bremsdruck p21 = 4,25 bar, i = 4<br>
+            Kolbenflaeche: A_Kolben = pi * r^2 = pi * (4 cm)^2 = 50,27 cm^2<br>
+            Druck als Kraft pro Flaeche: p21 = 4,25 bar = 42,5 N/cm^2<br>
+            Kolbenkraft: F_Kolben = 42,5 N/cm^2 * 50,27 cm^2 = 2.136 N (ca. 2,14 kN)<br>
+            Fusskraft am Pedal: F_Fuss = F_Kolben / i = 2.136 N / 4 = 534 N
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. Typische Stoerungen & Werkstatt-Diagnose -->
+      <details class="detail-panel">
+        <summary>4. Typische Stoerungen &amp; Werkstatt-Diagnose</summary>
+        <div class="detail-body">
+          <div style="overflow-x:auto">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Symptombild</th>
+                <th>Wahrscheinliche Ursache</th>
+                <th>Systematische Werkstatt-Pruefung</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Staendiges Zischen an Anschluss 3 in Loesestellung</strong></td>
+                <td>Einlassventil EV1 oder EV2 schliesst nicht dicht (Dichtscheibe verhaertet, Schmutz, Rostpartikel oder gebrochene Ventilfeder).</td>
+                <td>Manometer an <code>11</code> und <code>12</code> anschliessen: Welcher Vorratskreis verliert Druck? Danach Pruefanschluss <code>21</code> / <code>22</code> abfragen und Gummikappe mit Lecksuchspray pruefen. (Hinweis: In Teilbremsung kriecht der Ausgangsdruck hoch und AV1 regelt nach!)</td>
+              </tr>
+              <tr>
+                <td><strong>Zischen an Anschluss 3 nur bei getretenem Pedal</strong></td>
+                <td>Auslassventil (AV1 oder AV2) undicht oder Wiegekolben/O-Ring im Mittelkanal defekt.</td>
+                <td>Bremse auf Abschlussstellung (z. B. 4 bar) halten und Ausgangsdruck beobachten. Lecksuchspray am Schalldaempfer pruefen.</td>
+              </tr>
+              <tr>
+                <td><strong>Deutlich langer Pedalweg (Leerweg)</strong></td>
+                <td>Ausfall von Kreis 1 (<code>p11 = 0 bar</code>), sodass erst das Notspiel bis zum mechanischen Mitnehmer ueberbrueckt wird - oder ausgeschlagenes Pedalgestaenge.</td>
+                <td>Manometer / Kombiinstrument (Kreis-1-Druckanzeige) und Warnleuchte pruefen. Leitungen, Vierkreisschutzventil und Behaelter K1 auf Lecks abdruecken.</td>
+              </tr>
+              <tr>
+                <td><strong>Fehlende Abstufbarkeit (bremst sofort ruckartig)</strong></td>
+                <td>Gummifeder verhaertet/gebrochen, Wiegekolben schwergaengig (Korrosion, fehlende Schmierung) oder Entlueftungskanal verstopft.</td>
+                <td>Zwei kalibrierte Pruefmanometer an Messanschluesse <code>21</code> und <code>22</code> haengen; Pedal langsam durchtreten und Druckanstieg (stufenlos!) vergleichen. Ventil bei innerer Korrosion komplett erneuern (sicherheitsrelevantes Bauteil!).</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. Selbstcheck: 3 Pruefungsfragen -->
+      <details class="detail-panel" id="quizDetails">
+        <summary>5. Selbstcheck: 3 Pruefungsfragen (Multiple-Choice)</summary>
+        <div class="detail-body">
+          <div class="quiz-grid" id="quizGrid">
+            <!-- Frage 1 -->
+            <div class="quiz-card" data-question="0" data-answer="1">
+              <p class="quiz-q">1. Welcher Zustand herrscht am Doppelsitzventil Kreis 1 in der Abschlussstellung (Pedalstellung konstant gehalten, z. B. 50 %)?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" data-opt="0">EV1 ist offen, AV1 ist geschlossen.</button>
+                <button type="button" class="quiz-opt" data-opt="1">EV1 und AV1 sind beide geschlossen.</button>
+                <button type="button" class="quiz-opt" data-opt="2">EV1 ist geschlossen, AV1 ist leicht offen.</button>
+              </div>
+              <div class="quiz-feedback" aria-live="polite"></div>
+            </div>
+
+            <!-- Frage 2 -->
+            <div class="quiz-card" data-question="1" data-answer="2">
+              <p class="quiz-q">2. In der Loesestellung zischt ununterbrochen Druckluft aus Anschluss 3. Welche Ursache passt am besten?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" data-opt="0">Der Schalldaempfer an Anschluss 3 ist verstopft.</button>
+                <button type="button" class="quiz-opt" data-opt="1">Der Steuerkanal zwischen Kreis 1 und Kreis 2 ist zu.</button>
+                <button type="button" class="quiz-opt" data-opt="2">Ein Einlassventil (EV1 oder EV2) ist undicht, sodass Vorratsluft ueber das offene AV entweicht.</button>
+              </div>
+              <div class="quiz-feedback" aria-live="polite"></div>
+            </div>
+
+            <!-- Frage 3 -->
+            <div class="quiz-card" data-question="2" data-answer="0">
+              <p class="quiz-q">3. Wie wird Kreis 2 betaetigt, wenn Kreis 1 komplett ausfaellt (p11 = 0 bar)?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" data-opt="0">Nach groesserem Pedal-Leerweg drueckt der mechanische Mitnehmer den Relaiskolben K2 direkt nach unten.</button>
+                <button type="button" class="quiz-opt" data-opt="1">Kreis 2 faellt sofort mit aus, da der pneumatische Steuerdruck p21 fehlt.</button>
+                <button type="button" class="quiz-opt" data-opt="2">Ueber den Rueckdruck aus dem Schalldaempfer 3 baut sich automatisch Notdruck auf.</button>
+              </div>
+              <div class="quiz-feedback" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="quiz-summary">
+            <span id="quizScore">Ergebnis: 0 von 3 Fragen richtig beantwortet.</span>
+            <button type="button" id="btnQuizReset">Selbstcheck zuruecksetzen</button>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const STORAGE_THEME_KEY = 'kfz-viz-theme';
+
+      // Bauteil-Datenbank fuer anklickbare Hotspots
+      const PARTS = {
+        pedal: {
+          name: 'Trittplatte / Bremspedal',
+          din: 'Betaetigungseinrichtung',
+          desc: 'Uebertraegt die Fusskraft des Fahrers ueber den Stoessel und Federteller nach unten auf die Gummifeder. Je staerker getreten wird, desto hoeher der eingesteuerte Bremsdruck.'
+        },
+        bellows: {
+          name: 'Faltenbalg & Betaetigungsstoessel',
+          din: 'Staubschutz / Kraftuebertragung',
+          desc: 'Der Faltenbalg schuetzt die obere Fuehrung vor Spritzwasser, Staub und Streusalz. Der Stoessel leitet die Pedalbewegung spielfrei auf den Federteller.'
+        },
+        'rubber-spring': {
+          name: 'Gummifeder (Abstufungsfeder)',
+          din: 'Elastomer-Reaktionsfeder',
+          desc: 'Ermoeglicht die feinfuehlige Druckabstufung: Sie staucht sich proportional zur Pedalkraft und uebertraegt die Kraft elastisch auf den Wiegekolben Kreis 1.'
+        },
+        'piston-k1': {
+          name: 'Wiegekolben Kreis 1',
+          din: 'Reaktionskolben K1 (traegt AV1-Sitz)',
+          desc: 'Steuert das Doppelsitzventil K1 und fuehrt den Auslasssitz. Der Gegendruck p21 drueckt von unten dagegen, bis Kraeftegleichgewicht (Abschlussstellung) erreicht ist.'
+        },
+        'valve-k1': {
+          name: 'Doppelsitzventil Kreis 1 (EV1 / AV1)',
+          din: '3/2-Wege-Sitzventil K1',
+          desc: 'Die vulkanisierte Dichtscheibe trennt Vorrat 11 von Ausgang 21 (Einlassventil EV1) und dichtet in Bremsstellung den zentralen Entlueftungskanal ab (Auslassventil AV1).'
+        },
+        mitnehmer: {
+          name: 'Notbetaetigungsstoessel (Mitnehmer)',
+          din: 'Mechanische Durchgriffssicherung',
+          desc: 'Im Normalbetrieb bleibt zwischen Mitnehmer und Relaiskolben K2 ein kleines Notspiel. Faellt Kreis 1 aus (p11 = 0 bar), drueckt er K2 nach groesserem Leerweg direkt mechanisch an.'
+        },
+        'control-ch': {
+          name: 'Interner Steuerkanal (K1 -> K2)',
+          din: 'Pneumatische Vorsteuerung',
+          desc: 'Leitet den Ausgangsdruck p21 aus Kreis 1 auf die Oberseite des Relaiskolbens K2. So steuert Kreis 2 im Normalbetrieb synchron zu Kreis 1 aus.'
+        },
+        'piston-k2': {
+          name: 'Relaiskolben Kreis 2',
+          din: 'Reaktionskolben K2 (traegt AV2-Sitz)',
+          desc: 'Wird normal pneumatisch durch p21 (oder im Notfall mechanisch ueber den Mitnehmer) nach unten gedrueckt. Von unten wirkt der Gegendruck p22.'
+        },
+        'valve-k2': {
+          name: 'Doppelsitzventil Kreis 2 (EV2 / AV2)',
+          din: '3/2-Wege-Sitzventil K2',
+          desc: 'Schaltet den Vorratsdruck aus 12 nach 22 (EV2) bzw. entlueftet Kammer 22 ueber das hohle Ventilrohr nach unten zu Anschluss 3 (AV2).'
+        },
+        'port-11': {
+          name: 'Anschluss 11 - Vorrat Kreis 1',
+          din: 'DIN ISO 6786: 1 = Energieeingang, Kreis 1',
+          desc: 'Permanente Druckluftversorgung aus dem Druckluftbehaelter Kreis 1 (Hinterachse), Nenn-Vorrat ca. 8,5 bar.'
+        },
+        'port-21': {
+          name: 'Anschluss 21 - Ausgang Kreis 1',
+          din: 'DIN ISO 6786: 2 = Energieausgang, Kreis 1',
+          desc: 'Fuehrt den geregelten Bremsdruck zur Hinterachse (z. B. ueber ALB-Regler), intern in die Steuerkammer von Kreis 2 und als eine der beiden Steuerleitungen zum Anhaengersteuerventil.'
+        },
+        'port-12': {
+          name: 'Anschluss 12 - Vorrat Kreis 2',
+          din: 'DIN ISO 6786: 1 = Energieeingang, Kreis 2',
+          desc: 'Permanente Druckluftversorgung aus dem Druckluftbehaelter Kreis 2 (nur Vorderachse), Nenn-Vorrat ca. 8,5 bar. Die Anhaengerversorgung erfolgt ueblicherweise aus Kreis 3.'
+        },
+        'port-22': {
+          name: 'Anschluss 22 - Ausgang Kreis 2',
+          din: 'DIN ISO 6786: 2 = Energieausgang, Kreis 2',
+          desc: 'Steuert die Bremszylinder der Vorderachse sowie - gemeinsam mit Kreis 1 (Anschluss 21) - das Anhaengersteuerventil an.'
+        },
+        'port-3': {
+          name: 'Anschluss 3 - Entlueftung',
+          din: 'DIN ISO 6786: 3 = Entlueftung ins Freie',
+          desc: 'Alle entluefteten Kammern blasen hier ueber Schalldaempfer und Gummikappe ins Freie ab. Dauergeraeusch in Loesestellung weist auf ein undichtes EV hin.'
+        }
+      };
+
+      const QUIZ_EXPLANATIONS = [
+        'Richtig! Sobald F_Kolben = p21 * A_Kolben erreicht ist (Fusskraft am Pedal: F_Fuss = F_Kolben / i), hebt der Gegendruck den Wiegekolben leicht an, sodass EV1 schliesst und AV1 geschlossen bleibt. Der Druck bleibt konstant.',
+        'Richtig! In Loesestellung ist AV offen. Wenn EV1 oder EV2 nicht dicht schliesst, stroemt Vorratsluft dauerhaft an der Dichtscheibe vorbei und entweicht ueber AV nach Anschluss 3.',
+        'Richtig! Durch den fehlenden Gegendruck in K1 legt der Fahrer zunaechst das Notspiel als Leerweg zurueck; dann betaetigt der mechanische Mitnehmer Relaiskolben K2 direkt.'
+      ];
+
+      const QUIZ_WRONG_TEXT = [
+        'Nicht ganz. In der Abschlussstellung sind beide Ventile (EV1 und AV1) geschlossen, damit weder neue Luft einstroemt noch Bremsluft entweicht.',
+        'Nicht ganz. Ein verstopfter Schalldaempfer wuerde das Entlueften verzoegern; ein Dauergeraeusch in Loesestellung entsteht durch Vorratsluft hinter einem undichten EV.',
+        'Nicht ganz. Genau fuer diesen Notfall hat das Zweikreis-Betriebsbremsventil den mechanischen Mitnehmer: Kreis 2 bleibt steuerbar, wenn auch mit groesserem Leerweg.'
+      ];
+
+      const MAX_PEDAL_Y = 34;     // Max. schematischer Pedalweg (px)
+      const AV_CLOSE_Y = 4;       // Hub bis AV vollstaendig schliesst (px)
+      const NOTSPIEL_Y = 12;      // Notspiel zwischen Mitnehmer und K2 (px)
+      const LEAK_FLOOR_BAR = 4.6; // Gleichgewichtsdruck: Kompressor foerdert nach
+
+      const FOCUS_PRESETS = {
+        all: { scale: 1.0, tx: 0, ty: 0 },
+        k1:  { scale: 1.65, fx: 490, fy: 168 },
+        dsv: { scale: 1.85, fx: 490, fy: 268 },
+        k2:  { scale: 1.60, fx: 490, fy: 448 }
+      };
+
+      // Simulationszustand
+      const state = {
+        pedal: 0,          // 0..100 %
+        fault: 'none',     // 'none' | 'fail_k1' | 'fail_k2' | 'leak_ev1'
+        p11: 8.5,          // Vorratsdruck Kreis 1 (bar)
+        p12: 8.5,          // Vorratsdruck Kreis 2 (bar)
+        p21: 0.0,          // Ist-Bremsdruck Kreis 1 (bar)
+        p22: 0.0,          // Ist-Bremsdruck Kreis 2 (bar)
+        k1Y: 0.0,          // Hub Wiegekolben K1 (px)
+        k2Y: 0.0,          // Hub Relaiskolben K2 (px)
+        selectedPart: null,
+        labelsHidden: false,
+        portsHidden: false,
+        focusView: 'all',
+        zoom: { scale: 1.0, tx: 0, ty: 0 },
+        slowMo: { active: false, phase: 'idle', startTime: 0 },
+        leakSimClock: 0,
+        leakCreep: 0,      // 0..1 langsames Hochkriechen in Teilbremsung bei leak_ev1
+        lastFrameTime: 0,
+        rafId: null,
+        zoomRafId: null
+      };
+
+      // DOM-Referenzen
+      const el = {
+        html: document.documentElement,
+        workspace: document.getElementById('workspace'),
+        stageCard: document.getElementById('stageCard'),
+        svgStage: document.getElementById('svgStage'),
+        valveSvg: document.getElementById('valveSvg'),
+        viewport: document.getElementById('viewport'),
+        btnToggleLabels: document.getElementById('btnToggleLabels'),
+        chkHidePorts: document.getElementById('chkHidePorts'),
+        btnTheme: document.getElementById('btnTheme'),
+        btnReset: document.getElementById('btnReset'),
+        btnZoomOut: document.getElementById('btnZoomOut'),
+        btnZoomIn: document.getElementById('btnZoomIn'),
+        btnZoom100: document.getElementById('btnZoom100'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        zoomReadout: document.getElementById('zoomReadout'),
+        pedalSlider: document.getElementById('pedalSlider'),
+        pedalValue: document.getElementById('pedalValue'),
+        btnSlowMo: document.getElementById('btnSlowMo'),
+        faultWarning: document.getElementById('faultWarning'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusTitle: document.getElementById('statusTitle'),
+        statusText: document.getElementById('statusText'),
+        telP11: document.getElementById('telP11'),
+        telP21: document.getElementById('telP21'),
+        telP12: document.getElementById('telP12'),
+        telP22: document.getElementById('telP22'),
+        telValvesK1: document.getElementById('telValvesK1'),
+        telValvesK2: document.getElementById('telValvesK2'),
+        telPhase: document.getElementById('telPhase'),
+        partName: document.getElementById('partName'),
+        partDin: document.getElementById('partDin'),
+        partDesc: document.getElementById('partDesc'),
+        partState: document.getElementById('partState'),
+        // SVG Dynamik
+        chamber21Fill: document.getElementById('chamber21Fill'),
+        pipe21Fill: document.getElementById('pipe21Fill'),
+        controlChannelFill: document.getElementById('controlChannelFill'),
+        controlChamber2Fill: document.getElementById('controlChamber2Fill'),
+        chamber11Fill: document.getElementById('chamber11Fill'),
+        pipe11Fill: document.getElementById('pipe11Fill'),
+        chamber22Fill: document.getElementById('chamber22Fill'),
+        pipe22Fill: document.getElementById('pipe22Fill'),
+        chamber12Fill: document.getElementById('chamber12Fill'),
+        pipe12Fill: document.getElementById('pipe12Fill'),
+        exhaustPipeFill: document.getElementById('exhaustPipeFill'),
+        pistonK1Group: document.getElementById('pistonK1Group'),
+        mitnehmerGroup: document.getElementById('mitnehmerGroup'),
+        valveK1Group: document.getElementById('valveK1Group'),
+        pistonK2Group: document.getElementById('pistonK2Group'),
+        valveK2Group: document.getElementById('valveK2Group'),
+        plungerGroup: document.getElementById('plungerGroup'),
+        pedalForceArrow: document.getElementById('pedalForceArrow'),
+        rubberSpringPath: document.getElementById('rubberSpringPath'),
+        rubberSpringRib1: document.getElementById('rubberSpringRib1'),
+        rubberSpringRib2: document.getElementById('rubberSpringRib2'),
+        bellowsPath: document.getElementById('bellowsPath'),
+        returnSpringK1Left: document.getElementById('returnSpringK1Left'),
+        returnSpringK1Right: document.getElementById('returnSpringK1Right'),
+        valveSpringK1Left: document.getElementById('valveSpringK1Left'),
+        valveSpringK1Right: document.getElementById('valveSpringK1Right'),
+        returnSpringK2Left: document.getElementById('returnSpringK2Left'),
+        returnSpringK2Right: document.getElementById('returnSpringK2Right'),
+        valveSpringK2Left: document.getElementById('valveSpringK2Left'),
+        valveSpringK2Right: document.getElementById('valveSpringK2Right'),
+        ev1DefectMark: document.getElementById('ev1DefectMark'),
+        rubberFlapLeft: document.getElementById('rubberFlapLeft'),
+        rubberFlapRight: document.getElementById('rubberFlapRight'),
+        flowK1InLeft: document.getElementById('flowK1InLeft'),
+        flowK1InRight: document.getElementById('flowK1InRight'),
+        flowControl: document.getElementById('flowControl'),
+        flowK2InLeft: document.getElementById('flowK2InLeft'),
+        flowK2InRight: document.getElementById('flowK2InRight'),
+        flowK1Exhaust: document.getElementById('flowK1Exhaust'),
+        flowK2Exhaust: document.getElementById('flowK2Exhaust'),
+        flowLeakEV1: document.getElementById('flowLeakEV1'),
+        flowExhaustOutLeft: document.getElementById('flowExhaustOutLeft'),
+        flowExhaustOutMid: document.getElementById('flowExhaustOutMid'),
+        flowExhaustOutRight: document.getElementById('flowExhaustOutRight'),
+        svgP11: document.getElementById('svgP11'),
+        svgP21: document.getElementById('svgP21'),
+        svgP12: document.getElementById('svgP12'),
+        svgP22: document.getElementById('svgP22'),
+        svgGapGroup: document.getElementById('svgGapGroup'),
+        svgGapLabel: document.getElementById('svgGapLabel'),
+        quizScore: document.getElementById('quizScore'),
+        btnQuizReset: document.getElementById('btnQuizReset')
+      };
+
+      const phaseBtns = Array.from(document.querySelectorAll('.phase-btn'));
+      const faultBtns = Array.from(document.querySelectorAll('.fault-btn'));
+      const focusBtns = Array.from(document.querySelectorAll('[data-focus]'));
+      const partEls = Array.from(document.querySelectorAll('[data-part]'));
+      const anchorEls = Array.from(document.querySelectorAll('[data-anchor]'));
+
+      // Helfer: Zahlen mit Komma (deutsche Schreibweise)
+      function fmtBar(v) {
+        return v.toFixed(1).replace('.', ',') + ' bar';
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      // Helfer: Spiralfeder-Zickzack-Pfad berechnen
+      function buildCoilSpring(x, yTop, yBottom, halfW, coils) {
+        const h = Math.max(6, yBottom - yTop);
+        const step = h / (coils * 2);
+        let d = `M ${x} ${yTop.toFixed(1)}`;
+        for (let i = 0; i < coils * 2; i++) {
+          const yy = yTop + step * (i + 0.5);
+          const xx = x + (i % 2 === 0 ? halfW : -halfW);
+          d += ` L ${xx.toFixed(1)} ${yy.toFixed(1)}`;
+        }
+        d += ` L ${x} ${yBottom.toFixed(1)}`;
+        return d;
+      }
+
+      // Helfer: Faltenbalg-Pfad (dynamisch gestaucht)
+      function buildBellows(yTop, yBottom) {
+        const h = Math.max(12, yBottom - yTop);
+        const folds = 3;
+        const step = h / (folds * 2);
+        const xInL = 478;
+        const xOutL = 456;
+        const xInR = 502;
+        const xOutR = 524;
+        let d = `M ${xInL + 4} ${yTop.toFixed(1)}`;
+        for (let i = 0; i < folds * 2; i++) {
+          const yy = yTop + step * (i + 1);
+          const xl = i % 2 === 0 ? xOutL : xInL + 4;
+          d += ` L ${xl} ${yy.toFixed(1)}`;
+        }
+        d += ` L ${xInR - 4} ${yBottom.toFixed(1)}`;
+        for (let i = folds * 2 - 1; i >= 0; i--) {
+          const yy = yTop + step * i;
+          const xr = i % 2 === 1 ? xOutR : xInR - 4;
+          d += ` L ${xr} ${yy.toFixed(1)}`;
+        }
+        d += ' Z';
+        return d;
+      }
+
+      // Druck-Fillfarbe (fließender Uebergang drucklos -> Arbeitsdruck -> Vorrat)
+      function pressureFill(bar) {
+        if (bar <= 0.15) return 'var(--fluid-vent-fill)';
+        if (bar >= 7.6) return 'var(--fluid-high-fill)';
+        const t = clamp(bar / 8.5, 0, 1);
+        // Orange (217, 119, 6) zu Rot-Orange (217, 72, 38)
+        const g = Math.round(145 - t * 73);
+        const b = Math.round(20 + t * 18);
+        const alpha = (0.14 + t * 0.20).toFixed(2);
+        return `rgba(217, ${g}, ${b}, ${alpha})`;
+      }
+
+      function pressureStrokeText(bar) {
+        if (bar <= 0.15) return 'var(--fluid-vent)';
+        if (bar >= 7.6) return 'var(--fluid-high)';
+        return 'var(--fluid-work-text)';
+      }
+
+      function getPedalY() {
+        return (state.pedal / 100) * MAX_PEDAL_Y;
+      }
+
+      // Zielwerte berechnen (physikalische Abhaengigkeit inkl. Fehlerfaelle)
+      function computeTargets() {
+        const pedalY = getPedalY();
+        const p11Base = state.fault === 'fail_k1'
+          ? 0.0
+          : (state.fault === 'leak_ev1' ? Math.max(LEAK_FLOOR_BAR, 8.5 - state.leakSimClock * 0.18) : 8.5);
+        const p12Base = state.fault === 'fail_k2' ? 0.0 : 8.5;
+
+        // Soll-Bremsdruck aus Pedalvorgabe bezogen auf Nenn-Vorrat 8,5 bar, begrenzt durch aktuellen Vorrat
+        const pNormK1 = clamp((pedalY - AV_CLOSE_Y) / (MAX_PEDAL_Y - AV_CLOSE_Y), 0, 1);
+        const pSet = Math.min(pNormK1 * 8.5, p11Base);
+
+        let p21Target = 0;
+        let p22Target = 0;
+
+        if (state.fault === 'fail_k1') {
+          // Kein pneumatischer Steuerdruck aus K1: Notspiel (12 px) + AV2-Schliesshub (4 px) = 16 px Leerweg
+          p21Target = 0;
+          const pNormK2 = clamp((pedalY - (NOTSPIEL_Y + AV_CLOSE_Y)) / (MAX_PEDAL_Y - (NOTSPIEL_Y + AV_CLOSE_Y)), 0, 1);
+          p22Target = Math.min(pNormK2 * 8.5, p12Base);
+        } else if (state.fault === 'leak_ev1') {
+          if (state.pedal === 0 || pedalY <= AV_CLOSE_Y) {
+            p21Target = 0;
+          } else if (state.pedal >= 99.5) {
+            p21Target = p11Base;
+          } else {
+            // In Teilbremsung kriecht der Druck ueber den Sollwert hoch; AV1 regelt gegen
+            const maxCreep = Math.max(0, Math.min(p11Base - pSet, 1.35));
+            p21Target = clamp(pSet + maxCreep * state.leakCreep, 0, p11Base);
+          }
+          p22Target = Math.min(p21Target, p12Base);
+        } else {
+          // Normalbetrieb oder Ausfall K2
+          p21Target = clamp(pSet, 0, p11Base);
+          p22Target = state.fault === 'fail_k2' ? 0 : Math.min(p21Target, p12Base);
+        }
+
+        return { pedalY, p11Base, p12Base, pSet, p21Target, p22Target };
+      }
+
+      // Pruefen, ob am undichten EV1 gerade aktiv Leckluft stroemt (Druckdifferenz + offener Abfluss)
+      function isEv1LeakFlowing(targets) {
+        if (state.fault !== 'leak_ev1' || state.p11 <= 0.2) return false;
+        if (state.pedal >= 99.5) return false; // Vollbremsung: EV1 ohnehin offen, p21 == p11
+        if (targets.pedalY <= AV_CLOSE_Y) return true; // Loesestellung / Ansprech-Leerweg: 11 -> EV1 -> AV1 -> 3
+        return (state.p11 - targets.pSet) > 0.08;
+      }
+
+      // Kolben-Kinematik aus Pedalkraft & aktuellem Ist-Druck ableiten (k1Y <= pedalY erzwungen!)
+      function computeKinematics(p11, p12, p21, p22, targets) {
+        const pedalY = targets.pedalY;
+        const pSet = targets.pSet;
+        const p21Target = targets.p21Target;
+        const p22Target = targets.p22Target;
+        let k1Y = 0;
+        let k2Y = 0;
+        let dv1Y = 0;
+        let dv2Y = 0;
+        let ev1CreepRegulating = false;
+
+        if (state.fault === 'fail_k1') {
+          // Ohne Gegendruck faellt K1 direkt um den Pedalweg bis zum Mitnehmer-Kontakt (12 px)
+          if (pedalY <= NOTSPIEL_Y) {
+            k1Y = pedalY;
+            k2Y = 0;
+          } else {
+            const diff2 = p22Target - p22;
+            let k2Wanted = 0;
+            if (state.pedal >= 99.5) {
+              k2Wanted = 9;
+            } else if (pedalY <= NOTSPIEL_Y + AV_CLOSE_Y) {
+              k2Wanted = pedalY - NOTSPIEL_Y;
+            } else if (diff2 > 0.12) {
+              k2Wanted = AV_CLOSE_Y + clamp(diff2 * 2.2, 0.8, 5.0);
+            } else if (diff2 < -0.12) {
+              k2Wanted = clamp(AV_CLOSE_Y + diff2 * 2.5, 0, 3.2);
+            } else {
+              k2Wanted = AV_CLOSE_Y; // Abschlussstellung mechanisch gehalten
+            }
+            // Mechanisch gekoppelt und niemals weiter als das Pedal: Gummifeder wird nie gedehnt
+            k1Y = Math.min(NOTSPIEL_Y + k2Wanted, pedalY);
+            k2Y = Math.max(0, k1Y - NOTSPIEL_Y);
+          }
+          dv1Y = Math.max(0, k1Y - AV_CLOSE_Y);
+          dv2Y = Math.max(0, k2Y - AV_CLOSE_Y);
+        } else {
+          // Normal / fail_k2 / leak_ev1
+          const diff1 = p21Target - p21;
+          const partialLeak = state.fault === 'leak_ev1' && state.pedal > 0 && state.pedal < 99.5 && pedalY > AV_CLOSE_Y && (p11 - pSet) > 0.08;
+          if (state.pedal === 0) {
+            k1Y = 0;
+          } else if (state.pedal >= 99.5) {
+            k1Y = 9;
+          } else if (pedalY <= AV_CLOSE_Y) {
+            k1Y = pedalY; // Ansprech-Leerweg: AV1 schliesst bis y=4
+          } else if (partialLeak && p21 >= pSet + 0.08) {
+            // Druck ist ueber Sollwert gekrochen -> Wiegekolben hebt leicht ab, AV1 regelt nach!
+            k1Y = 2.7;
+            ev1CreepRegulating = true;
+          } else if (diff1 > 0.12) {
+            k1Y = AV_CLOSE_Y + clamp(diff1 * 2.4, 0.8, 5.0);
+          } else if (diff1 < -0.12) {
+            k1Y = clamp(AV_CLOSE_Y + diff1 * 2.6, 0, 3.1);
+          } else {
+            k1Y = AV_CLOSE_Y; // Abschlussstellung: EV1 & AV1 geschlossen
+          }
+
+          // Strikt erzwingen: Kolben eilt dem Pedal niemals voraus (keine Dehnung der Gummifeder!)
+          k1Y = clamp(k1Y, 0, pedalY);
+          dv1Y = Math.max(0, k1Y - AV_CLOSE_Y);
+
+          // Kreis 2 folgt pneumatisch aus p21
+          if (state.pedal === 0 && p21 < 0.12) {
+            k2Y = 0;
+          } else if (state.fault === 'fail_k2') {
+            // Kein Gegendruck in K2 -> K2 geht weit auf sobald p21 anliegt
+            k2Y = p21 > 0.3 ? clamp(AV_CLOSE_Y + p21 * 0.65, 4.5, 9) : 0;
+          } else if (state.pedal >= 99.5) {
+            k2Y = 9;
+          } else {
+            const diff2 = p22Target - p22;
+            if (diff2 > 0.12) {
+              k2Y = AV_CLOSE_Y + clamp(diff2 * 2.4, 0.8, 5.0);
+            } else if (diff2 < -0.12) {
+              k2Y = clamp(AV_CLOSE_Y + diff2 * 2.6, 0, 3.1);
+            } else if (p22Target > 0.08) {
+              k2Y = AV_CLOSE_Y; // Abschlussstellung K2
+            } else {
+              k2Y = 0;
+            }
+          }
+          dv2Y = Math.max(0, k2Y - AV_CLOSE_Y);
+        }
+
+        // Ventilspalte in px (4 px offen in Loesestellung, 0 px geschlossen)
+        const ev1Gap = dv1Y > 0.1 ? dv1Y : (state.fault === 'leak_ev1' && p11 > 0.2 ? 1.4 : 0);
+        const av1Gap = Math.max(0, AV_CLOSE_Y - k1Y);
+        const ev2Gap = dv2Y > 0.1 ? dv2Y : 0;
+        const av2Gap = Math.max(0, AV_CLOSE_Y - k2Y);
+
+        return { pedalY, k1Y, k2Y, dv1Y, dv2Y, ev1Gap, av1Gap, ev2Gap, av2Gap, ev1CreepRegulating };
+      }
+
+      // Dynamische Callout-Fuehrungslinien und Ankerpunkte mitfuehren
+      function updateDynamicLeaders(kin, rubberLeftX, rubberMidY) {
+        const coords = {
+          'pedal-l':   { y: 26 + kin.pedalY },
+          bellows:     { y: 61 + kin.pedalY * 0.5 },
+          rubber:      { x: rubberLeftX, y: rubberMidY },
+          k1:          { y: 155 + kin.k1Y },
+          av1:         { y: 251 + kin.k1Y },
+          mitnehmer:   { y: 315 + kin.k1Y },
+          k2:          { y: 371 + kin.k2Y },
+          av2:         { y: 443 + kin.k2Y },
+          plunger:     { y: 66 + kin.pedalY },
+          plate:       { y: 106 + kin.pedalY },
+          springK1:    { y: 184 + kin.k1Y * 0.5 },
+          dv1:         { y: 264 + kin.dv1Y },
+          vspringK1:   { y: 286 + kin.dv1Y * 0.5 },
+          springK2:    { y: 396 + kin.k2Y * 0.5 },
+          dv2:         { y: 456 + kin.dv2Y },
+          vspringK2:   { y: 482 + kin.dv2Y * 0.5 }
+        };
+        anchorEls.forEach((node) => {
+          const c = coords[node.getAttribute('data-anchor')];
+          if (!c) return;
+          if (node.tagName.toLowerCase() === 'line') {
+            if (c.x !== undefined) node.setAttribute('x2', c.x.toFixed(1));
+            node.setAttribute('y2', c.y.toFixed(1));
+          } else {
+            if (c.x !== undefined) node.setAttribute('cx', c.x.toFixed(1));
+            node.setAttribute('cy', c.y.toFixed(1));
+          }
+        });
+      }
+
+      // Zustand in SVG + DOM rendern
+      function render() {
+        const targets = computeTargets();
+        const kin = computeKinematics(state.p11, state.p12, state.p21, state.p22, targets);
+
+        // 1. Bewegliche SVG-Gruppen transformieren
+        el.plungerGroup.setAttribute('transform', `translate(0 ${kin.pedalY.toFixed(2)})`);
+        el.pistonK1Group.setAttribute('transform', `translate(0 ${kin.k1Y.toFixed(2)})`);
+        el.mitnehmerGroup.setAttribute('transform', `translate(0 ${kin.k1Y.toFixed(2)})`);
+        el.valveK1Group.setAttribute('transform', `translate(0 ${kin.dv1Y.toFixed(2)})`);
+        el.pistonK2Group.setAttribute('transform', `translate(0 ${kin.k2Y.toFixed(2)})`);
+        el.valveK2Group.setAttribute('transform', `translate(0 ${kin.dv2Y.toFixed(2)})`);
+
+        el.pedalForceArrow.setAttribute('opacity', state.pedal > 2 ? '1' : '0');
+
+        // 2. Gummifeder dynamisch stauchen & seitlich ausbauchen (nie gedehnt!)
+        const sprTop = 110 + kin.pedalY;
+        const sprBot = 146 + kin.k1Y;
+        const sprH = clamp(sprBot - sprTop, 10, 36);
+        const compRatio = clamp((36 - sprH) / 26, 0, 1); // 0 entspannt -> 1 maximal gestaucht
+        const bulge = 6 + compRatio * 14;
+        const baseHalf = 25 + compRatio * 4;
+        el.rubberSpringPath.setAttribute(
+          'd',
+          `M ${490 - baseHalf} ${sprTop.toFixed(1)} ` +
+          `C ${490 - baseHalf - bulge} ${(sprTop + sprH * 0.35).toFixed(1)} ${490 - baseHalf - bulge} ${(sprBot - sprH * 0.35).toFixed(1)} ${490 - baseHalf} ${sprBot.toFixed(1)} ` +
+          `L ${490 + baseHalf} ${sprBot.toFixed(1)} ` +
+          `C ${490 + baseHalf + bulge} ${(sprBot - sprH * 0.35).toFixed(1)} ${490 + baseHalf + bulge} ${(sprTop + sprH * 0.35).toFixed(1)} ${490 + baseHalf} ${sprTop.toFixed(1)} Z`
+        );
+        const ribW = baseHalf + bulge * 0.65;
+        el.rubberSpringRib1.setAttribute('d', `M ${(490 - ribW).toFixed(1)} ${(sprTop + sprH * 0.34).toFixed(1)} L ${(490 + ribW).toFixed(1)} ${(sprTop + sprH * 0.34).toFixed(1)}`);
+        el.rubberSpringRib2.setAttribute('d', `M ${(490 - ribW).toFixed(1)} ${(sprTop + sprH * 0.67).toFixed(1)} L ${(490 + ribW).toFixed(1)} ${(sprTop + sprH * 0.67).toFixed(1)}`);
+
+        // Dynamische Callout-Fuehrungslinien mitfuehren
+        updateDynamicLeaders(kin, 490 - baseHalf - bulge * 0.72, sprTop + sprH * 0.5);
+
+        // 3. Faltenbalg anpassen
+        el.bellowsPath.setAttribute('d', buildBellows(36 + kin.pedalY, 86));
+
+        // 4. Metall-Schraubenfedern anpassen
+        el.returnSpringK1Left.setAttribute('d', buildCoilSpring(416, 166 + kin.k1Y, 202, 5.5, 4));
+        el.returnSpringK1Right.setAttribute('d', buildCoilSpring(564, 166 + kin.k1Y, 202, 5.5, 4));
+        el.valveSpringK1Left.setAttribute('d', buildCoilSpring(463, 268 + kin.dv1Y, 304, 4, 4));
+        el.valveSpringK1Right.setAttribute('d', buildCoilSpring(517, 268 + kin.dv1Y, 304, 4, 4));
+
+        el.returnSpringK2Left.setAttribute('d', buildCoilSpring(416, 380 + kin.k2Y, 412, 5.5, 4));
+        el.returnSpringK2Right.setAttribute('d', buildCoilSpring(564, 380 + kin.k2Y, 412, 5.5, 4));
+        el.valveSpringK2Left.setAttribute('d', buildCoilSpring(463, 460 + kin.dv2Y, 504, 4, 4));
+        el.valveSpringK2Right.setAttribute('d', buildCoilSpring(517, 460 + kin.dv2Y, 504, 4, 4));
+
+        // 5. Defekt-Markierung an EV1
+        el.ev1DefectMark.setAttribute('opacity', state.fault === 'leak_ev1' ? '1' : '0');
+
+        // 6. Kammerfarben nach aktuellem Druck
+        el.chamber11Fill.setAttribute('fill', pressureFill(state.p11));
+        el.pipe11Fill.setAttribute('fill', pressureFill(state.p11));
+        el.chamber21Fill.setAttribute('fill', pressureFill(state.p21));
+        el.pipe21Fill.setAttribute('fill', pressureFill(state.p21));
+        el.controlChannelFill.setAttribute('fill', pressureFill(state.p21));
+        el.controlChamber2Fill.setAttribute('fill', pressureFill(state.p21));
+        el.chamber12Fill.setAttribute('fill', pressureFill(state.p12));
+        el.pipe12Fill.setAttribute('fill', pressureFill(state.p12));
+        el.chamber22Fill.setAttribute('fill', pressureFill(state.p22));
+        el.pipe22Fill.setAttribute('fill', pressureFill(state.p22));
+
+        // 7. Luftstroeme: NUR animieren wenn wirklich Medium fliesst!
+        const k1Filling = state.fault !== 'fail_k1' && kin.dv1Y > 0.1 && (state.p11 - state.p21) > 0.14;
+        const k2Filling = state.fault !== 'fail_k2' && kin.dv2Y > 0.1 && (state.p12 - state.p22) > 0.14;
+        const k1Exhausting = kin.av1Gap > 0.2 && state.p21 > 0.12;
+        const k2Exhausting = kin.av2Gap > 0.2 && state.p22 > 0.12;
+        const ev1LeakAtRest = state.fault === 'leak_ev1' && targets.pedalY <= AV_CLOSE_Y && state.p11 > 0.2;
+        const ev1LeakPartial = state.fault === 'leak_ev1' && targets.pedalY > AV_CLOSE_Y && state.pedal < 99.5 && (state.p11 - targets.pSet) > 0.08 && kin.ev1CreepRegulating;
+        const ev1Leaking = ev1LeakAtRest || ev1LeakPartial;
+        const exhaustingAny = k1Exhausting || k2Exhausting || ev1Leaking;
+
+        setFlow(el.flowK1InLeft, k1Filling);
+        setFlow(el.flowK1InRight, k1Filling);
+        setFlow(el.flowControl, k1Filling || (k1Exhausting && !ev1LeakPartial && state.fault !== 'fail_k1'));
+        if (k1Exhausting && !k1Filling) {
+          el.flowControl.classList.add('flow-reverse');
+          el.flowControl.setAttribute('stroke', 'var(--fluid-vent)');
+        } else {
+          el.flowControl.classList.remove('flow-reverse');
+          el.flowControl.setAttribute('stroke', 'var(--fluid-work)');
+        }
+
+        setFlow(el.flowK2InLeft, k2Filling);
+        setFlow(el.flowK2InRight, k2Filling);
+        setFlow(el.flowK1Exhaust, k1Exhausting);
+        setFlow(el.flowK2Exhaust, k2Exhausting);
+        setFlow(el.flowLeakEV1, ev1Leaking, true);
+        setFlow(el.flowExhaustOutLeft, exhaustingAny, ev1Leaking && !k2Exhausting);
+        setFlow(el.flowExhaustOutMid, exhaustingAny, ev1Leaking && !k2Exhausting);
+        setFlow(el.flowExhaustOutRight, exhaustingAny, ev1Leaking && !k2Exhausting);
+
+        el.exhaustPipeFill.setAttribute('fill', exhaustingAny ? 'rgba(100, 116, 139, 0.34)' : 'var(--fluid-vent-fill)');
+
+        // Gummikappe unten an Anschluss 3 oeffnet bei Ausblasen leicht nach aussen
+        const flap = exhaustingAny ? 5 : 0;
+        el.rubberFlapLeft.setAttribute('d', `M 468 590 L ${490 - flap} ${594 + flap * 0.6}`);
+        el.rubberFlapRight.setAttribute('d', `M 512 590 L ${490 + flap} ${594 + flap * 0.6}`);
+
+        // 8. Notspiel-Anzeige bei K1-Ausfall (in % statt Scheingenauigkeit in mm)
+        const showNotspiel = state.fault === 'fail_k1';
+        el.svgGapGroup.setAttribute('opacity', showNotspiel ? '1' : '0');
+        const gapPx = Math.max(0, NOTSPIEL_Y + kin.k2Y - kin.k1Y);
+        const gapPct = Math.round((gapPx / MAX_PEDAL_Y) * 100);
+        el.svgGapLabel.textContent = gapPx > 0.2 ? `Leerweg: ${gapPct} %` : 'Notkontakt!';
+
+        // 9. SVG-Live-Druckwerte
+        el.svgP11.textContent = fmtBar(state.p11);
+        el.svgP11.setAttribute('fill', pressureStrokeText(state.p11));
+        el.svgP21.textContent = fmtBar(state.p21);
+        el.svgP21.setAttribute('fill', pressureStrokeText(state.p21));
+        el.svgP12.textContent = fmtBar(state.p12);
+        el.svgP12.setAttribute('fill', pressureStrokeText(state.p12));
+        el.svgP22.textContent = fmtBar(state.p22);
+        el.svgP22.setAttribute('fill', pressureStrokeText(state.p22));
+
+        // 10. Betriebsphase & Banner bestimmen
+        const phase = classifyPhase(kin, targets, k1Filling, k2Filling, k1Exhausting, k2Exhausting, ev1LeakAtRest, ev1LeakPartial);
+        updatePanel(phase, kin);
+        updatePartInfoLive(kin);
+      }
+
+      function setFlow(node, active, slow) {
+        if (active) {
+          node.classList.add('flow-active');
+          node.classList.toggle('flow-slow', Boolean(slow));
+        } else {
+          node.classList.remove('flow-active', 'flow-slow');
+        }
+      }
+
+      function classifyPhase(kin, targets, k1Filling, k2Filling, k1Exhausting, k2Exhausting, ev1LeakAtRest, ev1LeakPartial) {
+        const floorNote = state.p11 <= LEAK_FLOOR_BAR + 0.08
+          ? ' (Vorrat bei ca. 4,6 bar: Kompressor foerdert nach.)'
+          : '';
+
+        if (ev1LeakAtRest) {
+          return {
+            code: 'LECKAGE!',
+            cls: 'val-err',
+            bannerCls: 'status-warn',
+            title: 'Stoerung: Undichtes Einlassventil K1 - Zischen an 3!',
+            text: 'AV1 ist offen. Vorratsluft aus 11 stroemt staendig am beschaedigten EV1 vorbei nach unten zu Anschluss 3 (Druckverlust im Vorrat K1).' + floorNote
+          };
+        }
+        if (ev1LeakPartial) {
+          return {
+            code: 'EV1 UNDICHT',
+            cls: 'val-err',
+            bannerCls: 'status-warn',
+            title: 'Stoerung: Druck kriecht hoch, AV1 regelt nach',
+            text: `Ueber das undichte EV1 stroemt weiter Vorratsluft in Kammer 21. Der Druck steigt ueber den Sollwert (${fmtBar(targets.pSet)}); der Wiegekolben hebt leicht ab und AV1 blaesst Ueberschussluft an Anschluss 3 ab.` + floorNote
+          };
+        }
+        if (state.fault === 'fail_k1') {
+          // Zuerst pruefen, ob noch Luft aus K2 entweicht!
+          if (k2Exhausting) {
+            return {
+              code: 'NOT-ENTLUEFTEN',
+              cls: 'val-muted',
+              bannerCls: 'status-warn',
+              title: 'Notbetrieb Kreis 2: Entlueften (Druckabbau)',
+              text: 'Die Pedalkraft wurde verringert. Der Kammerdruck p22 drueckt Relaiskolben K2 nach oben, AV2 oeffnet und Luft stroemt zu Anschluss 3 ins Freie. Kreis 1 bleibt drucklos (0,0 bar).'
+            };
+          }
+          if (targets.pedalY <= NOTSPIEL_Y + AV_CLOSE_Y) {
+            return {
+              code: 'LEERWEG K1',
+              cls: 'val-err',
+              bannerCls: 'status-warn',
+              title: 'Ausfall Kreis 1: Groesserer Pedal-Leerweg',
+              text: 'Kreis 1 ist drucklos (0,0 bar). Erst nach groesserem Leerweg (ca. 35 % bis Mitnehmer-Kontakt, ab ca. 47 % Druckaufbau nach Schliessen von AV2) steuert Kreis 2 ueber den Mitnehmer ein.'
+            };
+          }
+          if (k2Filling) {
+            return {
+              code: 'NOT-AUFBAU',
+              cls: 'val-work',
+              bannerCls: 'status-warn',
+              title: 'Notbremsung Kreis 2 (mechanischer Druckaufbau)',
+              text: 'Der Mitnehmer drueckt Relaiskolben K2 direkt mechanisch nach unten. EV2 ist offen, Luft stroemt von 12 nach 22.'
+            };
+          }
+          if (state.pedal >= 99.5) {
+            return {
+              code: 'NOTBREMSUNG',
+              cls: 'val-err',
+              bannerCls: 'status-warn',
+              title: 'Notbremsung Vollanschlag (nur Kreis 2 aktiv)',
+              text: 'Kreis 1 bleibt drucklos (0,0 bar). Ueber den mechanischen Durchgriff steuert Kreis 2 volle 8,5 bar aus.'
+            };
+          }
+          return {
+            code: 'NOT-HALTEN',
+            cls: 'val-work',
+            bannerCls: 'status-warn',
+            title: 'Notbremsung: Abschlussstellung ueber Kreis 2',
+            text: 'Mechanische Kolbenkraft und Gegendruck p22 stehen im Gleichgewicht. EV2 und AV2 sind geschlossen.'
+          };
+        }
+
+        if (k1Exhausting || k2Exhausting) {
+          if (state.fault === 'fail_k2') {
+            return {
+              code: 'ENTLUEFTEN',
+              cls: 'val-muted',
+              bannerCls: 'status-warn',
+              title: 'Entlueften Kreis 1 (Kreis 2 ausgefallen!)',
+              text: 'Die Pedalkraft wurde verringert. Kreis 1 entlueftet ueber AV1 nach Anschluss 3. Kreis 2 ist wegen Ausfall p12 bereits drucklos (0,0 bar).'
+            };
+          }
+          return {
+            code: 'ENTLUEFTEN',
+            cls: 'val-muted',
+            bannerCls: state.fault === 'leak_ev1' ? 'status-warn' : '',
+            title: 'Entlueften (Druckabbau)',
+            text: 'Die Pedalkraft wurde verringert. Der Kammerdruck drueckt die Kolben nach oben, AV1/AV2 oeffnen und Luft stroemt zu Anschluss 3 ins Freie.'
+          };
+        }
+        if (k1Filling || k2Filling) {
+          if (state.fault === 'fail_k2') {
+            return {
+              code: 'AUFBAU',
+              cls: 'val-work',
+              bannerCls: 'status-warn',
+              title: 'Druckaufbau Kreis 1 (Kreis 2 ausgefallen!)',
+              text: 'EV1 oeffnet, Luft stroemt von 11->21 und ueber den Steuerkanal zu K2. Anschluss 12 ist drucklos (0,0 bar), daher erfolgt in Kreis 2 kein Druckaufbau.'
+            };
+          }
+          return {
+            code: 'AUFBAU',
+            cls: 'val-work',
+            bannerCls: state.fault === 'leak_ev1' ? 'status-warn' : '',
+            title: state.fault === 'leak_ev1'
+              ? 'Druckaufbau (EV1 beschaedigt!)'
+              : 'Druckaufbau (Einlassventil OFFEN)',
+            text: 'Pedal drueckt die Gummifeder nach unten: AV schliesst, EV oeffnet. Luft stroemt aus 11->21, ueber den Steuerkanal zu K2 und aus 12->22.'
+          };
+        }
+        if (state.pedal === 0) {
+          return {
+            code: 'LOESEN',
+            cls: 'val-ok',
+            bannerCls: state.fault === 'fail_k2' ? 'status-warn' : 'status-ok',
+            title: state.fault === 'fail_k2'
+              ? 'Loesestellung (Kreis 2 ausgefallen!)'
+              : 'Loesestellung (Ruhezustand)',
+            text: state.fault === 'fail_k2'
+              ? 'AV1 und AV2 sind offen, EV1 und EV2 geschlossen. Beide Kreise sind drucklos; Vorrat 12 ist ausgefallen (0,0 bar).'
+              : 'Auslassventile AV1 und AV2 sind offen, Einlassventile geschlossen. Beide Bremskreise sind drucklos entlueftet (keine Luftstroemung).'
+          };
+        }
+        if (targets.pedalY <= AV_CLOSE_Y) {
+          return {
+            code: 'LEERWEG',
+            cls: 'val-muted',
+            bannerCls: state.fault === 'fail_k2' || state.fault === 'leak_ev1' ? 'status-warn' : '',
+            title: 'Ansprech-Leerweg (AV1 schliesst)',
+            text: 'In den ersten ca. 12 % Pedalweg faehrt Wiegekolben K1 nach unten, bis Auslassventil AV1 dicht anliegt. Erst danach oeffnet EV1 und baut Bremsdruck auf.'
+          };
+        }
+        if (state.pedal >= 99.5) {
+          if (state.fault === 'leak_ev1') {
+            return {
+              code: 'VOLLBREMSE',
+              cls: 'val-err',
+              bannerCls: 'status-warn',
+              title: 'Vollbremsung (EV1 beschaedigt)',
+              text: `Bei Vollanschlag ist EV1 ohnehin offen; p21 und p22 erreichen den aktuellen Vorratsdruck (${fmtBar(state.p11)}).` + floorNote
+            };
+          }
+          return {
+            code: 'VOLLBREMSE',
+            cls: 'val-high',
+            bannerCls: state.fault === 'fail_k2' ? 'status-warn' : '',
+            title: state.fault === 'fail_k2' ? 'Vollbremsung (nur Kreis 1 aktiv!)' : 'Vollbremsung (Maximaldruck)',
+            text: state.fault === 'fail_k2'
+              ? 'Kreis 2 ist ausgefallen (0,0 bar). Kreis 1 steuert vollen Vorratsdruck (8,5 bar) an Anschluss 21 aus.'
+              : 'Gummifeder maximal gestaucht. In beiden Kreisen steht voller Vorratsdruck an; bei Druckausgleich ruht die Luftstroemung.'
+          };
+        }
+        if (state.fault === 'leak_ev1') {
+          return {
+            code: 'EV1 UNDICHT',
+            cls: 'val-err',
+            bannerCls: 'status-warn',
+            title: 'Teilbremsung (EV1 undicht - Vorrat begrenzt)',
+            text: `Kammer 21 ist bereits auf den abgesunkenen Vorratsdruck (${fmtBar(state.p11)}) angestiegen, daher ist keine weitere Druckdifferenz an EV1 vorhanden.` + floorNote
+          };
+        }
+        return {
+          code: 'ABSCHLUSS',
+          cls: 'val-ok',
+          bannerCls: state.fault === 'fail_k2' ? 'status-warn' : 'status-ok',
+          title: 'Abschlussstellung (Kraeftegleichgewicht)',
+          text: state.fault === 'fail_k2'
+            ? 'Kreis 1 haelt seinen Druck stabil (EV1 & AV1 ZU). Kreis 2 ist wegen Ausfall p12 drucklos.'
+            : 'Der Gegendruck hat die Kolben leicht angehoben: Beide Ventile (EV & AV) sind ZU! Der Bremsdruck bleibt konstant, die Luftstroemung steht still.'
+        };
+      }
+
+      function updatePanel(phase, kin) {
+        el.pedalValue.textContent = `${Math.round(state.pedal)} %`;
+        el.pedalSlider.value = String(Math.round(state.pedal));
+
+        el.telP11.textContent = fmtBar(state.p11);
+        el.telP11.className = 'telemetry-val ' + (state.p11 <= 0.2 ? 'val-err' : (state.p11 < 7.5 ? 'val-work' : 'val-high'));
+        el.telP21.textContent = fmtBar(state.p21);
+        el.telP21.className = 'telemetry-val ' + (state.p21 <= 0.15 ? 'val-muted' : (state.p21 >= 7.6 ? 'val-high' : 'val-work'));
+        el.telP12.textContent = fmtBar(state.p12);
+        el.telP12.className = 'telemetry-val ' + (state.p12 <= 0.2 ? 'val-err' : 'val-high');
+        el.telP22.textContent = fmtBar(state.p22);
+        el.telP22.className = 'telemetry-val ' + (state.p22 <= 0.15 ? 'val-muted' : (state.p22 >= 7.6 ? 'val-high' : 'val-work'));
+
+        const ev1Txt = kin.dv1Y > 0.1 ? 'OFFEN' : (state.fault === 'leak_ev1' ? 'UNDICHT' : 'ZU');
+        const av1Txt = kin.av1Gap > 0.2 ? (kin.ev1CreepRegulating ? 'AUF' : 'OFFEN') : 'ZU';
+        el.telValvesK1.textContent = `${ev1Txt} / ${av1Txt}`;
+        el.telValvesK1.className = 'telemetry-val ' + (ev1Txt === 'UNDICHT' ? 'val-err' : (ev1Txt === 'OFFEN' || kin.av1Gap > 0.2 ? 'val-work' : 'val-ok'));
+
+        const ev2Txt = kin.dv2Y > 0.1 ? 'OFFEN' : 'ZU';
+        const av2Txt = kin.av2Gap > 0.2 ? 'OFFEN' : 'ZU';
+        el.telValvesK2.textContent = `${ev2Txt} / ${av2Txt}`;
+        el.telValvesK2.className = 'telemetry-val ' + (ev2Txt === 'OFFEN' || av2Txt === 'OFFEN' ? 'val-work' : 'val-ok');
+
+        el.telPhase.textContent = phase.code;
+        el.telPhase.className = 'telemetry-val ' + phase.cls;
+
+        el.statusTitle.textContent = phase.title;
+        el.statusText.textContent = phase.text;
+        el.statusBanner.className = 'status-banner' + (phase.bannerCls ? ' ' + phase.bannerCls : '');
+
+        // Aktive Preset-Buttons markieren
+        phaseBtns.forEach((btn) => {
+          const val = Number(btn.getAttribute('data-preset'));
+          btn.classList.toggle('active', Math.abs(state.pedal - val) < 1 && !state.slowMo.active);
+        });
+
+        // Stoerungs-Warnbox aktualisieren
+        if (state.fault === 'fail_k1') {
+          el.faultWarning.textContent = 'Warnung: Vorrat Kreis 1 ausgefallen (p11 = 0,0 bar). Kammer 11 & 21 drucklos. Kreis 2 wird ueber den mechanischen Mitnehmer notbetaetigt (groesserer Pedal-Leerweg!).';
+          el.faultWarning.classList.add('visible');
+        } else if (state.fault === 'fail_k2') {
+          el.faultWarning.textContent = 'Warnung: Vorrat Kreis 2 ausgefallen (p12 = 0,0 bar). Kammer 12 & 22 drucklos. Kreis 1 (Hinterachse) bremst normal weiter (Restbremswirkung der Betriebsbremse).';
+          el.faultWarning.classList.add('visible');
+        } else if (state.fault === 'leak_ev1') {
+          el.faultWarning.textContent = 'Warnung: Einlassventil EV1 undicht! In Loesestellung zischt es an Anschluss 3; in Teilbremsung kriecht p21 hoch und AV1 regelt nach. Vorrat 11 sinkt bis ca. 4,6 bar (Kompressor foerdert nach).';
+          el.faultWarning.classList.add('visible');
+        } else {
+          el.faultWarning.classList.remove('visible');
+        }
+      }
+
+      function updatePartInfoLive(kin) {
+        if (!state.selectedPart || !PARTS[state.selectedPart]) return;
+        const p = PARTS[state.selectedPart];
+        let live = '';
+        switch (state.selectedPart) {
+          case 'port-11':
+            live = `Live-Zustand: ${fmtBar(state.p11)}` +
+              (state.fault === 'fail_k1' ? ' (AUSFALL!)' : (state.fault === 'leak_ev1' && state.p11 <= LEAK_FLOOR_BAR + 0.08 ? ' (Kompressor foerdert nach)' : ''));
+            break;
+          case 'port-21':
+            live = `Live-Zustand: ${fmtBar(state.p21)}`;
+            break;
+          case 'port-12':
+            live = `Live-Zustand: ${fmtBar(state.p12)}` + (state.fault === 'fail_k2' ? ' (AUSFALL!)' : '');
+            break;
+          case 'port-22':
+            live = `Live-Zustand: ${fmtBar(state.p22)}`;
+            break;
+          case 'valve-k1':
+            live = `EV1: ${kin.dv1Y > 0.1 ? 'OFFEN' : (state.fault === 'leak_ev1' ? 'UNDICHT' : 'ZU')} | AV1: ${kin.av1Gap > 0.2 ? (kin.ev1CreepRegulating ? 'REGELT NACH (OFFEN)' : 'OFFEN') : 'ZU'}`;
+            break;
+          case 'valve-k2':
+            live = `EV2: ${kin.dv2Y > 0.1 ? 'OFFEN' : 'ZU'} | AV2: ${kin.av2Gap > 0.2 ? 'OFFEN' : 'ZU'}`;
+            break;
+          case 'rubber-spring': {
+            const compPct = Math.round(clamp((kin.pedalY - kin.k1Y) / 25, 0, 1) * 100);
+            live = `Einfederung: ${compPct} % (schematisch, nicht massstaeblich)`;
+            break;
+          }
+          case 'mitnehmer': {
+            const gap = Math.max(0, NOTSPIEL_Y + kin.k2Y - kin.k1Y);
+            const gapPct = Math.round((gap / MAX_PEDAL_Y) * 100);
+            live = gap > 0.2
+              ? `Notspiel offen: ca. ${gapPct} % Pedalweg (schematisch, nicht massstaeblich)`
+              : 'Mechanischer Notkontakt aktiv!';
+            break;
+          }
+          case 'port-3':
+            live = (kin.av1Gap > 0.2 && state.p21 > 0.12) || (kin.av2Gap > 0.2 && state.p22 > 0.12) || (state.fault === 'leak_ev1' && state.pedal < 99.5)
+              ? 'Live-Zustand: Luft stroemt ins Freie!'
+              : 'Live-Zustand: Keine Luftstroemung';
+            break;
+          default:
+            live = `Pedalstellung: ${Math.round(state.pedal)} %`;
+        }
+        el.partName.textContent = p.name;
+        el.partDin.textContent = p.din;
+        el.partDesc.textContent = p.desc;
+        el.partState.textContent = live;
+      }
+
+      // Animations-Loop (laeuft nur wenn Druck sich angleicht, Zeitlupe laeuft oder Leckage-Uhr tickt)
+      function startSimLoop() {
+        if (state.rafId !== null) return;
+        state.lastFrameTime = performance.now();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function stopSimLoop() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+
+        let needsMore = false;
+
+        // Zeitlupe: Aufbau -> Abschluss
+        if (state.slowMo.active) {
+          const elapsed = (now - state.slowMo.startTime) / 1000;
+          if (elapsed < 1.2) {
+            state.pedal = (elapsed / 1.2) * 50;
+          } else {
+            state.pedal = 50;
+          }
+          needsMore = true;
+          const slowTargets = computeTargets();
+          // Stopp nach Abschlussstellung + Haltezeit (oder Sicherheitslimit 10 s)
+          if ((elapsed > 5.8 && Math.abs(state.p21 - slowTargets.p21Target) < 0.05 && Math.abs(state.p22 - slowTargets.p22Target) < 0.05) || elapsed > 10.0) {
+            stopSlowMo();
+          }
+        }
+
+        // Vorab-Ziele fuer Leckpruefung
+        let targets = computeTargets();
+
+        // Leckage-Druckabfall NUR solange wirklich Leckluft stroemt!
+        if (state.fault === 'leak_ev1') {
+          const leakingNow = isEv1LeakFlowing(targets);
+          if (leakingNow && state.p11 > LEAK_FLOOR_BAR) {
+            state.leakSimClock += dt;
+            needsMore = true;
+          }
+          if (targets.pedalY > AV_CLOSE_Y && state.pedal < 99.5 && (state.p11 - targets.pSet) > 0.08 && state.leakCreep < 1) {
+            state.leakCreep = clamp(state.leakCreep + dt * 0.55, 0, 1);
+            needsMore = true;
+          } else if (targets.pedalY <= AV_CLOSE_Y) {
+            state.leakCreep = 0;
+          }
+          targets = computeTargets();
+        } else {
+          state.leakSimClock = 0;
+          state.leakCreep = 0;
+        }
+
+        state.p11 = targets.p11Base;
+        state.p12 = targets.p12Base;
+
+        // Realistische pneumatische Rate (in Zeitlupe deutlich langsamer!)
+        const rateUp = state.slowMo.active ? 1.45 : (REDUCED_MOTION ? 60 : 5.8);
+        const rateDown = state.slowMo.active ? 2.1 : (REDUCED_MOTION ? 60 : 6.4);
+
+        const moveVal = (cur, tgt, up, down) => {
+          const d = tgt - cur;
+          if (Math.abs(d) < 0.02) return tgt;
+          const step = (d > 0 ? up : down) * dt;
+          if (Math.abs(d) <= step) return tgt;
+          return cur + Math.sign(d) * step;
+        };
+
+        const nextP21 = moveVal(state.p21, targets.p21Target, rateUp, rateDown);
+        // K2 folgt leicht verzoegert hinter K1 (authentisch!)
+        const nextP22 = moveVal(state.p22, targets.p22Target, rateUp * 0.92, rateDown * 0.95);
+
+        if (nextP21 !== state.p21 || nextP22 !== state.p22) {
+          state.p21 = nextP21;
+          state.p22 = nextP22;
+          needsMore = true;
+        }
+
+        render();
+
+        if (needsMore) {
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          state.rafId = null;
+        }
+      }
+
+      function updateFaultButtons(faultKey) {
+        faultBtns.forEach((b) => {
+          const key = b.getAttribute('data-fault');
+          const selected = key === faultKey;
+          b.classList.toggle('active', selected && key === 'none');
+          b.classList.toggle('fault-active', selected && key !== 'none');
+          b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+      }
+
+      function startSlowMo() {
+        if (state.slowMo.active) {
+          stopSlowMo();
+          return;
+        }
+        if (state.fault === 'fail_k1' || state.fault === 'leak_ev1') {
+          setFault('none');
+        }
+        state.p21 = 0;
+        state.p22 = 0;
+        state.pedal = 0;
+        state.slowMo.active = true;
+        state.slowMo.startTime = performance.now();
+        el.btnSlowMo.classList.add('running');
+        el.btnSlowMo.textContent = 'Zeitlupe stoppen';
+        if (REDUCED_MOTION) {
+          // Bei reduzierter Bewegung direkt Abschlussstellung zeigen
+          state.pedal = 50;
+          const t = computeTargets();
+          state.p21 = t.p21Target;
+          state.p22 = t.p22Target;
+          stopSlowMo();
+          render();
+          return;
+        }
+        startSimLoop();
+      }
+
+      function stopSlowMo() {
+        state.slowMo.active = false;
+        el.btnSlowMo.classList.remove('running');
+        el.btnSlowMo.textContent = 'Zeitlupe: Aufbau -> Abschluss';
+      }
+
+      function setPedal(val, instant) {
+        stopSlowMo();
+        const nextPedal = clamp(Number(val), 0, 100);
+        if (Math.abs(nextPedal - state.pedal) > 1 && state.fault === 'leak_ev1') {
+          state.leakCreep = REDUCED_MOTION ? 1 : 0;
+        }
+        state.pedal = nextPedal;
+        if (instant || REDUCED_MOTION) {
+          if (state.fault === 'leak_ev1' && state.pedal > 0 && state.pedal < 99.5) {
+            state.leakCreep = 1;
+          }
+          const t = computeTargets();
+          state.p11 = t.p11Base;
+          state.p12 = t.p12Base;
+          state.p21 = t.p21Target;
+          state.p22 = t.p22Target;
+          render();
+          if (state.fault === 'leak_ev1' && isEv1LeakFlowing(t) && state.p11 > LEAK_FLOOR_BAR) startSimLoop();
+          return;
+        }
+        startSimLoop();
+      }
+
+      function setFault(faultKey) {
+        stopSlowMo();
+        state.fault = faultKey;
+        state.leakSimClock = 0;
+        state.leakCreep = REDUCED_MOTION && faultKey === 'leak_ev1' ? 1 : 0;
+        updateFaultButtons(faultKey);
+        const t = computeTargets();
+        state.p11 = t.p11Base;
+        state.p12 = t.p12Base;
+        if (faultKey === 'fail_k1') state.p21 = 0;
+        if (faultKey === 'fail_k2') state.p22 = 0;
+        startSimLoop();
+      }
+
+      // ========================
+      // ZOOM & PAN (POINTER/PINCH/RAD)
+      // ========================
+      function clampPan(scale, tx, ty) {
+        const w = 980 * scale;
+        const h = 640 * scale;
+        const marginX = 240;
+        const marginY = 180;
+        const minTx = Math.min(490 - w / 2, 980 - w - marginX);
+        const maxTx = Math.max(490 - w / 2, marginX);
+        const minTy = Math.min(320 - h / 2, 640 - h - marginY);
+        const maxTy = Math.max(320 - h / 2, marginY);
+        return {
+          tx: clamp(tx, minTx, maxTx),
+          ty: clamp(ty, minTy, maxTy)
+        };
+      }
+
+      function setFocusViewAttr(view) {
+        state.focusView = view;
+        el.valveSvg.setAttribute('data-focus-view', view);
+      }
+
+      function cancelZoomAnimation() {
+        if (state.zoomRafId !== null) {
+          cancelAnimationFrame(state.zoomRafId);
+          state.zoomRafId = null;
+        }
+      }
+
+      function applyZoom() {
+        const z = state.zoom;
+        const clamped = clampPan(z.scale, z.tx, z.ty);
+        z.tx = clamped.tx;
+        z.ty = clamped.ty;
+        el.viewport.setAttribute('transform', `translate(${z.tx.toFixed(1)} ${z.ty.toFixed(1)}) scale(${z.scale.toFixed(3)})`);
+        el.zoomReadout.textContent = `${Math.round(z.scale * 100)}%`;
+      }
+
+      function animateZoomTo(targetScale, targetTx, targetTy) {
+        cancelZoomAnimation();
+        const s0 = state.zoom.scale;
+        const x0 = state.zoom.tx;
+        const y0 = state.zoom.ty;
+        targetScale = clamp(targetScale, 0.75, 3.5);
+        const clampedTarget = clampPan(targetScale, targetTx, targetTy);
+        targetTx = clampedTarget.tx;
+        targetTy = clampedTarget.ty;
+        if (REDUCED_MOTION) {
+          state.zoom = { scale: targetScale, tx: targetTx, ty: targetTy };
+          applyZoom();
+          return;
+        }
+        const start = performance.now();
+        const dur = 260;
+        function step(now) {
+          const p = clamp((now - start) / dur, 0, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          state.zoom.scale = s0 + (targetScale - s0) * ease;
+          state.zoom.tx = x0 + (targetTx - x0) * ease;
+          state.zoom.ty = y0 + (targetTy - y0) * ease;
+          applyZoom();
+          if (p < 1) {
+            state.zoomRafId = requestAnimationFrame(step);
+          } else {
+            state.zoomRafId = null;
+          }
+        }
+        state.zoomRafId = requestAnimationFrame(step);
+      }
+
+      function setFocus(key) {
+        focusBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-focus') === key));
+        const preset = FOCUS_PRESETS[key] || FOCUS_PRESETS.all;
+        setFocusViewAttr(key in FOCUS_PRESETS ? key : 'all');
+        if (key === 'all') {
+          animateZoomTo(1.0, 0, 0);
+        } else {
+          const tx = 490 - preset.fx * preset.scale;
+          const ty = 320 - preset.fy * preset.scale;
+          animateZoomTo(preset.scale, tx, ty);
+        }
+      }
+
+      function zoomAroundCenter(factor) {
+        const nextScale = clamp(state.zoom.scale * factor, 0.75, 3.5);
+        const ratio = nextScale / state.zoom.scale;
+        const cx = 490;
+        const cy = 320;
+        const nextTx = cx - (cx - state.zoom.tx) * ratio;
+        const nextTy = cy - (cy - state.zoom.ty) * ratio;
+        focusBtns.forEach((b) => b.classList.remove('active'));
+        if (nextScale < 1.25) setFocusViewAttr('all');
+        animateZoomTo(nextScale, nextTx, nextTy);
+      }
+
+      // Exakte Koordinatenumrechnung ueber getScreenCTM().inverse() (vollbild- & letterbox-sicher!)
+      function clientToSvgPoint(clientX, clientY) {
+        const ctm = el.valveSvg.getScreenCTM();
+        if (ctm && el.valveSvg.createSVGPoint) {
+          const pt = el.valveSvg.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const svgPt = pt.matrixTransform(ctm.inverse());
+          return { x: svgPt.x, y: svgPt.y };
+        }
+        const rect = el.valveSvg.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * 980,
+          y: ((clientY - rect.top) / rect.height) * 640
+        };
+      }
+
+      // Pointer-Tracking per pointerId: 1-Finger-Pan (Schwelle > 5 px) + 2-Finger-Pinch-Zoom
+      const activePointers = new Map();
+      let panState = null;
+      let pinchState = null;
+      let gestureSuppressClick = false;
+
+      function getTwoPointers() {
+        const vals = Array.from(activePointers.values());
+        return vals.length >= 2 ? [vals[0], vals[1]] : null;
+      }
+
+      el.svgStage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+        if (activePointers.size === 1) {
+          gestureSuppressClick = false;
+          panState = {
+            id: e.pointerId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            startTx: state.zoom.tx,
+            startTy: state.zoom.ty,
+            moved: false
+          };
+          pinchState = null;
+        } else if (activePointers.size === 2) {
+          cancelZoomAnimation();
+          gestureSuppressClick = true;
+          panState = null;
+          el.svgStage.classList.add('dragging');
+          const pair = getTwoPointers();
+          const p1 = pair[0];
+          const p2 = pair[1];
+          const midClientX = (p1.clientX + p2.clientX) * 0.5;
+          const midClientY = (p1.clientY + p2.clientY) * 0.5;
+          pinchState = {
+            lastDist: Math.max(10, Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY)),
+            lastMidSvg: clientToSvgPoint(midClientX, midClientY)
+          };
+          if (el.svgStage.setPointerCapture) {
+            try { el.svgStage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+          }
+        }
+      });
+
+      el.svgStage.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+        if (activePointers.size >= 2 && pinchState) {
+          cancelZoomAnimation();
+          const pair = getTwoPointers();
+          const p1 = pair[0];
+          const p2 = pair[1];
+          const dist = Math.max(10, Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY));
+          const midClientX = (p1.clientX + p2.clientX) * 0.5;
+          const midClientY = (p1.clientY + p2.clientY) * 0.5;
+          const curMidSvg = clientToSvgPoint(midClientX, midClientY);
+
+          const nextScale = clamp(state.zoom.scale * (dist / pinchState.lastDist), 0.75, 3.5);
+          const ratio = nextScale / state.zoom.scale;
+          const dxMid = curMidSvg.x - pinchState.lastMidSvg.x;
+          const dyMid = curMidSvg.y - pinchState.lastMidSvg.y;
+
+          state.zoom.tx = curMidSvg.x - (pinchState.lastMidSvg.x - state.zoom.tx) * ratio;
+          state.zoom.ty = curMidSvg.y - (pinchState.lastMidSvg.y - state.zoom.ty) * ratio;
+          if (Math.abs(ratio - 1) < 0.001) {
+            state.zoom.tx += dxMid;
+            state.zoom.ty += dyMid;
+          }
+          state.zoom.scale = nextScale;
+
+          pinchState.lastDist = dist;
+          pinchState.lastMidSvg = curMidSvg;
+          focusBtns.forEach((b) => b.classList.remove('active'));
+          if (nextScale < 1.25) setFocusViewAttr('all');
+          applyZoom();
+          return;
+        }
+
+        if (panState && e.pointerId === panState.id) {
+          const dxClient = e.clientX - panState.startClientX;
+          const dyClient = e.clientY - panState.startClientY;
+          if (!panState.moved && Math.hypot(dxClient, dyClient) > 5) {
+            cancelZoomAnimation();
+            panState.moved = true;
+            gestureSuppressClick = true;
+            el.svgStage.classList.add('dragging');
+            if (el.svgStage.setPointerCapture) {
+              try { el.svgStage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            }
+          }
+          if (panState.moved) {
+            const startSvg = clientToSvgPoint(panState.startClientX, panState.startClientY);
+            const curSvg = clientToSvgPoint(e.clientX, e.clientY);
+            const clamped = clampPan(
+              state.zoom.scale,
+              panState.startTx + (curSvg.x - startSvg.x),
+              panState.startTy + (curSvg.y - startSvg.y)
+            );
+            state.zoom.tx = clamped.tx;
+            state.zoom.ty = clamped.ty;
+            focusBtns.forEach((b) => b.classList.remove('active'));
+            applyZoom();
+          }
+        }
+      });
+
+      function endPointer(e) {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+
+        if (activePointers.size === 1) {
+          // Nach 2-Finger-Pinch nahtlos mit verbleibendem Finger weiterfuehren
+          const entry = activePointers.entries().next().value;
+          pinchState = null;
+          panState = {
+            id: entry[0],
+            startClientX: entry[1].clientX,
+            startClientY: entry[1].clientY,
+            startTx: state.zoom.tx,
+            startTy: state.zoom.ty,
+            moved: true
+          };
+          return;
+        }
+
+        if (activePointers.size === 0) {
+          const wasSuppressed = gestureSuppressClick;
+          panState = null;
+          pinchState = null;
+          gestureSuppressClick = false;
+          el.svgStage.classList.remove('dragging');
+          if (wasSuppressed) {
+            // Nach echtem Drag/Pinch den darauffolgenden Click auf ein Hotspot unterbinden
+            el.svgStage.dataset.suppressClick = '1';
+            window.setTimeout(() => { delete el.svgStage.dataset.suppressClick; }, 60);
+          }
+        }
+      }
+
+      el.svgStage.addEventListener('pointerup', endPointer);
+      el.svgStage.addEventListener('pointercancel', endPointer);
+
+      // Mausrad / Strg+Scroll Zoom
+      el.svgStage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        cancelZoomAnimation();
+        const pt = clientToSvgPoint(e.clientX, e.clientY);
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        const nextScale = clamp(state.zoom.scale * factor, 0.75, 3.5);
+        const ratio = nextScale / state.zoom.scale;
+        state.zoom.tx = pt.x - (pt.x - state.zoom.tx) * ratio;
+        state.zoom.ty = pt.y - (pt.y - state.zoom.ty) * ratio;
+        state.zoom.scale = nextScale;
+        focusBtns.forEach((b) => b.classList.remove('active'));
+        if (nextScale < 1.25) setFocusViewAttr('all');
+        applyZoom();
+      }, { passive: false });
+
+      // Bauteil-Hotspots (Klick & Tastatur)
+      function selectPart(partId) {
+        if (!PARTS[partId]) return;
+        state.selectedPart = partId;
+        partEls.forEach((node) => {
+          node.classList.toggle('part-selected', node.getAttribute('data-part') === partId);
+        });
+        const t = computeTargets();
+        const kin = computeKinematics(state.p11, state.p12, state.p21, state.p22, t);
+        updatePartInfoLive(kin);
+      }
+
+      partEls.forEach((node) => {
+        node.addEventListener('click', (e) => {
+          if (el.svgStage.dataset.suppressClick === '1') return;
+          e.stopPropagation();
+          selectPart(node.getAttribute('data-part'));
+        });
+        node.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectPart(node.getAttribute('data-part'));
+          }
+        });
+      });
+
+      // Vollbild: Gesamter Arbeitsbereich (.workspace), damit Regler/Phasen/Fehler nutzbar bleiben!
+      function toggleFullscreen() {
+        const isNativeFs = Boolean(document.fullscreenElement);
+        const isPseudoFs = el.workspace.classList.contains('is-pseudo-fullscreen');
+        if (isNativeFs) {
+          document.exitFullscreen().catch(() => {});
+          return;
+        }
+        if (isPseudoFs) {
+          el.workspace.classList.remove('is-pseudo-fullscreen');
+          el.btnFullscreen.textContent = 'Vollbild';
+          return;
+        }
+        if (el.workspace.requestFullscreen) {
+          el.workspace.requestFullscreen().catch(() => {
+            el.workspace.classList.add('is-pseudo-fullscreen');
+            el.btnFullscreen.textContent = 'Schliessen';
+          });
+        } else {
+          el.workspace.classList.add('is-pseudo-fullscreen');
+          el.btnFullscreen.textContent = 'Schliessen';
+        }
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        el.btnFullscreen.textContent = document.fullscreenElement ? 'Schliessen' : 'Vollbild';
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el.workspace.classList.contains('is-pseudo-fullscreen')) {
+          el.workspace.classList.remove('is-pseudo-fullscreen');
+          el.btnFullscreen.textContent = 'Vollbild';
+        }
+      });
+
+      // Theme-Toggle (Light Mode Standard, localStorage immer in try/catch!)
+      function applyTheme(dark) {
+        if (dark) {
+          el.html.setAttribute('data-theme', 'dark');
+          el.btnTheme.textContent = 'Hell';
+          el.btnTheme.setAttribute('aria-pressed', 'true');
+        } else {
+          el.html.removeAttribute('data-theme');
+          el.btnTheme.textContent = 'Dunkel';
+          el.btnTheme.setAttribute('aria-pressed', 'false');
+        }
+        try {
+          window.localStorage.setItem(STORAGE_THEME_KEY, dark ? 'dark' : 'light');
+        } catch (_) {
+          // file:// oder blockierter Speicher: sauber ignorieren
+        }
+      }
+
+      try {
+        if (window.localStorage.getItem(STORAGE_THEME_KEY) === 'dark') {
+          applyTheme(true);
+        }
+      } catch (_) {
+        // Light Mode Standard bleibt aktiv
+      }
+
+      // Event Listener UI
+      el.btnTheme.addEventListener('click', () => {
+        applyTheme(el.html.getAttribute('data-theme') !== 'dark');
+      });
+
+      el.btnToggleLabels.addEventListener('click', () => {
+        state.labelsHidden = !state.labelsHidden;
+        el.valveSvg.classList.toggle('labels-hidden', state.labelsHidden);
+        el.btnToggleLabels.textContent = state.labelsHidden ? 'Beschriftung einblenden' : 'Beschriftung ausblenden';
+        el.btnToggleLabels.setAttribute('aria-pressed', state.labelsHidden ? 'true' : 'false');
+      });
+
+      el.chkHidePorts.addEventListener('change', (e) => {
+        state.portsHidden = Boolean(e.target.checked);
+        el.valveSvg.classList.toggle('ports-hidden', state.portsHidden);
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        stopSlowMo();
+        stopSimLoop();
+        state.pedal = 0;
+        state.fault = 'none';
+        state.p11 = 8.5;
+        state.p12 = 8.5;
+        state.p21 = 0.0;
+        state.p22 = 0.0;
+        state.leakSimClock = 0;
+        state.leakCreep = 0;
+        state.selectedPart = null;
+        partEls.forEach((n) => n.classList.remove('part-selected'));
+        updateFaultButtons('none');
+        el.partName.textContent = 'Bauteil anklicken fuer Details';
+        el.partDin.textContent = 'DIN ISO 6786 - Interaktives Schnittbild';
+        el.partDesc.textContent = 'Klicke oder tippe im Schnittbild auf ein Bauteil oder eine Anschlussplakette (11, 21, 12, 22, 3), um Aufbau, Funktion und aktuellen Live-Zustand anzuzeigen.';
+        el.partState.textContent = '';
+        setFocus('all');
+        render();
+      });
+
+      el.pedalSlider.addEventListener('input', (e) => setPedal(e.target.value, false));
+      phaseBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setPedal(btn.getAttribute('data-preset'), false));
+      });
+      faultBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setFault(btn.getAttribute('data-fault')));
+      });
+      focusBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setFocus(btn.getAttribute('data-focus')));
+      });
+      el.btnSlowMo.addEventListener('click', startSlowMo);
+      el.btnZoomIn.addEventListener('click', () => zoomAroundCenter(1.25));
+      el.btnZoomOut.addEventListener('click', () => zoomAroundCenter(1 / 1.25));
+      el.btnZoom100.addEventListener('click', () => setFocus('all'));
+      el.btnFullscreen.addEventListener('click', toggleFullscreen);
+
+      // ========================
+      // SELBSTCHECK (QUIZ)
+      // ========================
+      const quizCards = Array.from(document.querySelectorAll('.quiz-card'));
+      const quizState = [null, null, null];
+
+      function updateQuizScore() {
+        const correct = quizState.filter((v) => v === true).length;
+        el.quizScore.textContent = `Ergebnis: ${correct} von 3 Fragen richtig beantwortet.`;
+      }
+
+      quizCards.forEach((card) => {
+        const qIdx = Number(card.getAttribute('data-question'));
+        const correctIdx = Number(card.getAttribute('data-answer'));
+        const opts = Array.from(card.querySelectorAll('.quiz-opt'));
+        const fb = card.querySelector('.quiz-feedback');
+        opts.forEach((optBtn) => {
+          optBtn.addEventListener('click', () => {
+            const chosen = Number(optBtn.getAttribute('data-opt'));
+            opts.forEach((b) => b.classList.remove('is-correct', 'is-wrong'));
+            if (chosen === correctIdx) {
+              optBtn.classList.add('is-correct');
+              fb.textContent = QUIZ_EXPLANATIONS[qIdx];
+              fb.className = 'quiz-feedback show ok';
+              quizState[qIdx] = true;
+            } else {
+              optBtn.classList.add('is-wrong');
+              opts[correctIdx].classList.add('is-correct');
+              fb.textContent = QUIZ_WRONG_TEXT[qIdx];
+              fb.className = 'quiz-feedback show err';
+              quizState[qIdx] = false;
+            }
+            updateQuizScore();
+          });
+        });
+      });
+
+      el.btnQuizReset.addEventListener('click', () => {
+        quizCards.forEach((card, i) => {
+          quizState[i] = null;
+          card.querySelectorAll('.quiz-opt').forEach((b) => b.classList.remove('is-correct', 'is-wrong'));
+          const fb = card.querySelector('.quiz-feedback');
+          fb.textContent = '';
+          fb.className = 'quiz-feedback';
+        });
+        updateQuizScore();
+      });
+
+      // Initialer Render
+      applyZoom();
+      render();
+    })();
+  </script>
+</body>
+</html>

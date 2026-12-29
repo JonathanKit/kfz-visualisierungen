@@ -1,0 +1,3716 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4-Takt-Ottomotor &amp; Steuerzeitendiagramm</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #eef2f6;
+      --grid: #e3e9f0;
+      --text: #141c24;
+      --text-muted: #4b5c6e;
+      --border: #d5dde6;
+      --accent: #0f4c81;
+      --accent-soft: #e0ecf7;
+
+      /* Einheitliche DIN-nahe Fachfarben */
+      --fluid-high: #d94826;   /* Hochdruck / Heiß / Verbrennung */
+      --fluid-high-text: #b91c1c;
+      --fluid-work: #d97706;   /* Verdichtung / Warm / Arbeitsdruck */
+      --fluid-work-text: #a14707; /* Textvariante >= 4,5:1 Kontrast */
+      --fluid-low: #0284c7;    /* Frischgas / Kalt / Niederdruck */
+      --fluid-low-text: #0369a1;
+      --fluid-vent: #64748b;   /* Abgas / Entlüftung / Drucklos */
+      --overlap: #7c3aed;      /* Ventilüberschneidung */
+      --status-ok: #15803d;    /* OK / Optimalbereich */
+      --status-err: #b91c1c;   /* Störung / Warnung / Defekt */
+
+      /* Werkstofffarben */
+      --metal-body: #94a3b8;
+      --metal-body-soft: #cbd5e1;
+      --metal-hatch: #64748b;
+      --metal-moving: #cbd5e1;
+      --metal-moving-dark: #94a3b8;
+      --metal-stroke: #334155;
+      --cavity: #f8fafc;
+      --coolant: rgba(2, 132, 199, 0.22);
+      --coolant-stroke: rgba(2, 132, 199, 0.55);
+      --bronze: #b45309;
+      --shadow-sm: 0 1px 2px rgba(20, 28, 36, 0.06);
+      --shadow-md: 0 4px 12px rgba(20, 28, 36, 0.08);
+      --radius: 10px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1720;
+      --surface: #172230;
+      --surface-alt: #1f2e40;
+      --grid: #223244;
+      --text: #eef3f8;
+      --text-muted: #9db0c4;
+      --border: #2a394a;
+      --accent: #60a5fa;
+      --accent-soft: #1b314a;
+
+      --fluid-high-text: #f87171;
+      --fluid-work-text: #fbbf24;
+      --fluid-low-text: #38bdf8;
+      --overlap: #a78bfa;
+      --metal-body: #475569;
+      --metal-body-soft: #334155;
+      --metal-hatch: #94a3b8;
+      --metal-moving: #cbd5e1;
+      --metal-moving-dark: #64748b;
+      --metal-stroke: #e2e8f0;
+      --cavity: #0b121a;
+      --coolant: rgba(56, 189, 248, 0.20);
+      --coolant-stroke: rgba(56, 189, 248, 0.55);
+      --bronze: #d97706;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 12px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Kopfzeile */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      min-width: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      min-width: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.8vw, 1.38rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-lf {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      min-height: 36px;
+      padding: 6px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+
+    button.active, button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    [data-theme="dark"] button.active, [data-theme="dark"] button[aria-pressed="true"] {
+      color: #0b121a;
+    }
+
+    button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, [data-part]:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Hauptbereich: 2 Spalten ab 1024px */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      }
+    }
+
+    .stage-card, .control-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    /* Stage Toolbar */
+    .stage-toolbar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-btn {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      min-height: 36px;
+    }
+
+    .zoom-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    /* SVG Buehne */
+    .svg-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 980 / 640;
+      background-color: var(--cavity);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .svg-stage.dragging {
+      cursor: grabbing;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .workspace:fullscreen,
+    .workspace.is-pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      overflow-y: auto;
+      align-items: stretch;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace:fullscreen,
+      .workspace.is-pseudo-fullscreen {
+        grid-template-columns: minmax(0, 1.95fr) minmax(300px, 1fr);
+        overflow: hidden;
+      }
+
+      .workspace:fullscreen .stage-card,
+      .workspace.is-pseudo-fullscreen .stage-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .workspace:fullscreen .svg-stage,
+      .workspace.is-pseudo-fullscreen .svg-stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        aspect-ratio: auto;
+      }
+
+      .workspace:fullscreen .control-card,
+      .workspace.is-pseudo-fullscreen .control-card {
+        height: 100%;
+        overflow-y: auto;
+      }
+    }
+
+    /* Abfrage-Modus */
+    .labels-hidden .svg-label {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .svg-label {
+      transition: opacity 0.2s ease;
+      fill: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .svg-label-sub {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .svg-heading {
+      fill: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .svg-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .leader-line {
+      stroke: var(--text-muted);
+      stroke-width: 1.2;
+      fill: none;
+      opacity: 0.9;
+    }
+
+    .spiral-leader-halo {
+      stroke: var(--surface);
+      stroke-width: 3.4;
+      fill: none;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .leader-dot {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.2;
+    }
+
+    /* Klickbare Bauteil-Hotspots */
+    [data-part] {
+      cursor: pointer;
+      outline: none;
+      transition: filter 0.12s ease;
+    }
+
+    [data-part]:hover {
+      filter: brightness(1.06) drop-shadow(0 0 4px rgba(15, 76, 129, 0.45));
+    }
+
+    [data-theme="dark"] [data-part]:hover {
+      filter: brightness(1.16) drop-shadow(0 0 4px rgba(96, 165, 250, 0.6));
+    }
+
+    [data-part].part-selected {
+      filter: drop-shadow(0 0 6px rgba(15, 76, 129, 0.75));
+    }
+
+    /* Gasstroemung - nur aktiv wenn Klasse flow-active gesetzt ist! */
+    .flow-stream {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 8 9;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .flow-stream.flow-active {
+      opacity: 0.95;
+      animation: gasFlow 0.68s linear infinite;
+    }
+
+    .flow-stream.flow-slow {
+      animation-duration: 1.25s;
+    }
+
+    .flow-stream.flow-reverse.flow-active {
+      animation-direction: reverse;
+    }
+
+    @keyframes gasFlow {
+      from { stroke-dashoffset: 34; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Warnpuls bei Kolben-Ventil-Kontaktgefahr */
+    .collision-ring {
+      fill: none;
+      stroke: var(--status-err);
+      stroke-width: 3;
+      opacity: 0;
+      pointer-events: none;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .collision-ring.active {
+      opacity: 1;
+      animation: pulseWarn 0.75s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { stroke-opacity: 0.45; transform: scale(0.95); }
+      to { stroke-opacity: 1; transform: scale(1.08); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-stream.flow-active {
+        animation: none;
+        stroke-dasharray: 10 5;
+      }
+      .collision-ring.active {
+        animation: none;
+      }
+    }
+
+    /* Bauteil-Info-Leiste */
+    .part-info-bar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px 16px;
+      min-height: 78px;
+    }
+
+    @media (min-width: 680px) {
+      .part-info-bar {
+        grid-template-columns: 1.15fr 2fr;
+        align-items: center;
+      }
+    }
+
+    .part-info-head {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .part-info-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    .part-info-din {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .part-info-body {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .part-info-state {
+      display: inline-block;
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--status-ok);
+    }
+
+    .part-info-state.is-warn {
+      color: var(--status-err);
+    }
+
+    /* Legende */
+    .legend {
+      padding: 8px 14px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(20, 28, 36, 0.25);
+      display: inline-block;
+    }
+
+    .swatch-intake { background: var(--fluid-low); }
+    .swatch-comp { background: var(--fluid-work); }
+    .swatch-power { background: var(--fluid-high); }
+    .swatch-exhaust { background: var(--fluid-vent); }
+    .swatch-overlap { background: var(--overlap); }
+    .swatch-coolant { background: rgba(2, 132, 199, 0.35); border-color: var(--fluid-low); }
+    .swatch-metal {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--metal-body),
+        var(--metal-body) 2px,
+        var(--metal-hatch) 2px,
+        var(--metal-hatch) 4px
+      );
+    }
+
+    /* Rechtes Steuerungs-Panel */
+    .control-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 0.87rem;
+      color: var(--text);
+    }
+
+    .status-banner.status-intake {
+      border-left-color: var(--fluid-low);
+      background: rgba(2, 132, 199, 0.11);
+    }
+
+    .status-banner.status-comp {
+      border-left-color: var(--fluid-work);
+      background: rgba(217, 119, 6, 0.11);
+    }
+
+    .status-banner.status-power {
+      border-left-color: var(--fluid-high);
+      background: rgba(217, 72, 38, 0.12);
+    }
+
+    .status-banner.status-exhaust {
+      border-left-color: var(--fluid-vent);
+      background: rgba(100, 116, 139, 0.13);
+    }
+
+    .status-banner.status-warn {
+      border-left-color: var(--status-err);
+      background: rgba(185, 28, 28, 0.12);
+    }
+
+    .status-banner strong {
+      display: block;
+      font-size: 0.93rem;
+      margin-bottom: 2px;
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .control-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .control-label span.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.93rem;
+      color: var(--accent);
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: -4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .play-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-play {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+      min-height: 38px;
+    }
+
+    .btn-play:hover {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-play:hover {
+      color: #0b121a;
+    }
+
+    .btn-play.running {
+      background: var(--status-err);
+      border-color: var(--status-err);
+      color: #ffffff;
+    }
+
+    .speed-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .speed-box label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    .speed-box input[type="range"] {
+      height: 24px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-grid button {
+      font-size: 0.78rem;
+      padding: 6px 8px;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .fault-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fault-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-size: 0.82rem;
+      min-height: 38px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .fault-option:hover {
+      border-color: var(--accent);
+    }
+
+    .fault-option.selected-ok {
+      border-color: var(--status-ok);
+      background: rgba(21, 128, 61, 0.08);
+    }
+
+    .fault-option.selected-err {
+      border-color: var(--status-err);
+      background: rgba(185, 28, 28, 0.09);
+    }
+
+    .fault-option input[type="radio"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .fault-text strong {
+      display: block;
+      font-size: 0.83rem;
+    }
+
+    .fault-text span {
+      color: var(--text-muted);
+      font-size: 0.77rem;
+    }
+
+    .fault-warning {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--status-err);
+      background: rgba(185, 28, 28, 0.10);
+      color: var(--status-err);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.38;
+    }
+
+    .fault-warning.visible {
+      display: block;
+    }
+
+    /* 6 Telemetrie-Kacheln */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .telemetry-tile {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .telemetry-label {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .telemetry-value.val-low { color: var(--fluid-low-text); }
+    .telemetry-value.val-work { color: var(--fluid-work-text); }
+    .telemetry-value.val-high { color: var(--fluid-high-text); }
+    .telemetry-value.val-err { color: var(--status-err); }
+    .telemetry-value.val-ok { color: var(--status-ok); }
+
+    /* Aufklappfelder (Progressive Disclosure) */
+    .details-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    details.detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    details.detail-panel > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 16px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      transition: background 0.15s ease;
+    }
+
+    details.detail-panel > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.detail-panel > summary::after {
+      content: "+";
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    details.detail-panel[open] > summary {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    details.detail-panel[open] > summary::after {
+      content: "-";
+    }
+
+    .detail-content {
+      padding: 14px 18px 18px;
+      font-size: 0.91rem;
+      color: var(--text);
+    }
+
+    .detail-content p {
+      margin: 0 0 10px;
+    }
+
+    .detail-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-content ul, .detail-content ol {
+      margin: 0 0 10px;
+      padding-left: 20px;
+    }
+
+    .detail-content li + li {
+      margin-top: 5px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 6px 0 8px;
+    }
+
+    .data-table th, .data-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .data-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+
+    .formula-box {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+    }
+
+    .formula-box strong {
+      display: block;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+
+    .formula-box code {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .formula-box span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .mono-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      background: var(--surface-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* Selbstcheck Quiz */
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quiz-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+    }
+
+    .quiz-question {
+      font-weight: 700;
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quiz-option {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 8px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .quiz-option[aria-disabled="true"] {
+      cursor: default;
+      opacity: 0.72;
+    }
+
+    .quiz-option[aria-disabled="true"]:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .quiz-option.correct,
+    .quiz-option.correct[aria-disabled="true"],
+    .quiz-option.correct[aria-disabled="true"]:hover {
+      border-color: var(--status-ok);
+      background: rgba(21, 128, 61, 0.14);
+      color: var(--text);
+      font-weight: 600;
+      opacity: 1;
+    }
+
+    .quiz-option.wrong,
+    .quiz-option.wrong[aria-disabled="true"],
+    .quiz-option.wrong[aria-disabled="true"]:hover {
+      border-color: var(--status-err);
+      background: rgba(185, 28, 28, 0.12);
+      color: var(--text);
+      opacity: 1;
+    }
+
+    .quiz-feedback {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-feedback.ok {
+      background: rgba(21, 128, 61, 0.11);
+      border-left: 3px solid var(--status-ok);
+    }
+
+    .quiz-feedback.err {
+      background: rgba(185, 28, 28, 0.10);
+      border-left: 3px solid var(--status-err);
+    }
+
+    .quiz-footer {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quiz-score {
+      margin-top: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .app-shell { padding: 8px 10px 28px; }
+      .topbar { padding: 10px 12px; }
+      .play-row { grid-template-columns: 1fr; }
+      .btn-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Kopfzeile -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../index.html" aria-label="Zurück zur Modulübersicht">&larr; Alle Visualisierungen</a>
+        <div class="title-group">
+          <h1>4-Takt-Ottomotor &amp; Steuerzeitendiagramm</h1>
+          <span class="badge-lf">Motormechanik / LF 5 &amp; LF 8</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="toggleLabelsBtn" aria-pressed="false">Beschriftung ausblenden</button>
+        <button type="button" id="themeToggleBtn" aria-pressed="false">Dunkelmodus</button>
+        <button type="button" id="resetBtn">Zurücksetzen</button>
+      </div>
+    </header>
+
+    <!-- Hauptbereich: 2 Spalten -->
+    <main class="workspace" id="workspaceEl">
+      <!-- Linke Spalte: Interaktive Schnittbild-Bühne -->
+      <section class="stage-card" id="stageCard" aria-label="Interaktives Schnittbild und Steuerzeitendiagramm">
+        <div class="stage-toolbar">
+          <div class="toolbar-group" role="group" aria-label="Zoom-Steuerung">
+            <button type="button" class="toolbar-btn" id="zoomOutBtn" aria-label="Herauszoomen">-</button>
+            <span class="zoom-readout" id="zoomReadout">100%</span>
+            <button type="button" class="toolbar-btn" id="zoomInBtn" aria-label="Hineinzoomen">+</button>
+            <button type="button" class="toolbar-btn" id="zoomResetBtn">100%</button>
+            <button type="button" class="toolbar-btn" id="fullscreenBtn" aria-pressed="false">Vollbild</button>
+          </div>
+          <div class="toolbar-group" role="group" aria-label="Fokus-Zoom-Ansichten">
+            <button type="button" class="toolbar-btn active" data-focus="all">Gesamtansicht</button>
+            <button type="button" class="toolbar-btn" data-focus="valvetrain">Ventiltrieb</button>
+            <button type="button" class="toolbar-btn" data-focus="crank">Kurbeltrieb</button>
+            <button type="button" class="toolbar-btn" data-focus="spiral">Steuerdiagramm</button>
+            <button type="button" class="toolbar-btn" data-focus="chart">Druckdiagramm</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage" title="Zoom mit Strg + Mausrad, im Vollbild per Mausrad oder per 2-Finger-Pinch">
+          <svg id="engineSvg" viewBox="0 0 980 640" role="group" aria-label="Interaktives Schnittbild eines 4-Takt-Ottomotors mit exakter Pleuelkinematik, 2:1-Nockenwellen und synchronisiertem 720-Grad-Steuerzeitendiagramm">
+            <defs>
+              <!-- 45-Grad-Stahlschraffur für Motorblock & Zylinderkopf -->
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="var(--metal-body)" fill-opacity="0.34"/>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="var(--metal-hatch)" stroke-width="1.35"/>
+              </pattern>
+              <pattern id="hatch-head" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="7" height="7" fill="var(--metal-body-soft)" fill-opacity="0.45"/>
+                <line x1="0" y1="0" x2="0" y2="7" stroke="var(--metal-hatch)" stroke-width="1.1"/>
+              </pattern>
+              <pattern id="hatch-overlap" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="var(--overlap)" stroke-width="1.8" stroke-opacity="0.72"/>
+              </pattern>
+
+              <!-- Richtungspfeile für aktive Gasströmungen -->
+              <marker id="arrowIn" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fluid-low)"/>
+              </marker>
+              <marker id="arrowInBack" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fluid-work)"/>
+              </marker>
+              <marker id="arrowEx" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto">
+                <path id="arrowExPath" d="M 0 1 L 10 5 L 0 9 z" fill="var(--fluid-vent)"/>
+              </marker>
+              <marker id="arrowExBack" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fluid-vent)"/>
+              </marker>
+
+              <!-- Clip-Pfad für den Brennraum (Dachbrennraum angepasst an +-18,28° Ventilwinkel) -->
+              <clipPath id="boreClip">
+                <path d="M 241 440 L 241 252.1 L 274 241.2 L 280 238 L 300 238 L 306 241.2 L 339 252.1 L 339 440 Z"/>
+              </clipPath>
+
+              <!-- Metallische Verlauffarben -->
+              <linearGradient id="pistonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#94a3b8"/>
+                <stop offset="28%" stop-color="#e2e8f0"/>
+                <stop offset="72%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+
+              <linearGradient id="rodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#64748b"/>
+                <stop offset="50%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#475569"/>
+              </linearGradient>
+
+              <radialGradient id="flameGrad" cx="50%" cy="18%" r="72%">
+                <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.98"/>
+                <stop offset="32%" stop-color="#fb923c" stop-opacity="0.92"/>
+                <stop offset="70%" stop-color="#d94826" stop-opacity="0.82"/>
+                <stop offset="100%" stop-color="#991b1b" stop-opacity="0.58"/>
+              </radialGradient>
+            </defs>
+
+            <g id="viewport">
+              <!-- Trennlinie zwischen Schnittbild und Steuerzeitendiagramm -->
+              <line x1="546" y1="22" x2="546" y2="618" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+              <!-- Überschriften -->
+              <text x="290" y="26" text-anchor="middle" class="svg-heading">4-Takt-Ottomotor (Schnittbild, DOHC)</text>
+              <text x="758" y="26" text-anchor="middle" class="svg-heading">720°-Steuerzeitendiagramm (Spirale)</text>
+
+              <!-- ======================== -->
+              <!-- LINKS: MOTOR-SCHNITTBILD -->
+              <!-- ======================== -->
+
+              <!-- Motorblock & Kurbelgehäuse (Außenkontur + Schraffur) -->
+              <g id="blockGroup" data-part="cooling_jacket" tabindex="0" role="button" aria-label="Motorblock, Zylinderkopf, Kühlmantel und Ölwanne">
+                <!-- Kurbelgehäuse-Innenraum -->
+                <rect x="216" y="422" width="148" height="118" fill="var(--cavity)" stroke="none"/>
+                <!-- Kurbelgehäuse-Seitenwände (schraffiert, bis Flansch y=540) -->
+                <path d="M 200 422 L 216 422 L 216 540 L 194 540 L 194 528 L 200 528 Z"
+                      fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M 364 422 L 380 422 L 380 528 L 386 528 L 386 540 L 364 540 Z"
+                      fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+
+                <!-- Ölwanne sauber am Kurbelgehäuse-Flansch (y=540) angeschraubt -->
+                <path d="M 208 540 L 372 540 L 362 570 L 218 570 Z"
+                      fill="var(--cavity)" stroke="none"/>
+                <path d="M 215.2 561.5 L 364.8 561.5 L 362 570 L 218 570 Z"
+                      fill="var(--fluid-work)" fill-opacity="0.24" stroke="var(--fluid-work)" stroke-width="0.9" stroke-opacity="0.55"/>
+                <path d="M 194 540 L 208 540 L 218 570 L 362 570 L 372 540 L 386 540 L 386 548 L 378 548 L 368 578 L 212 578 L 202 548 L 194 548 Z"
+                      fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1.5" stroke-linejoin="round"/>
+                <!-- Ölwannendichtung & Ablassschraube -->
+                <line x1="194" y1="540" x2="208" y2="540" stroke="var(--fluid-work)" stroke-width="2.2"/>
+                <line x1="372" y1="540" x2="386" y2="540" stroke="var(--fluid-work)" stroke-width="2.2"/>
+                <rect x="283" y="578" width="14" height="5" rx="1" fill="var(--metal-moving-dark)" stroke="var(--metal-stroke)" stroke-width="1.2"/>
+
+                <!-- Zylinderblock-Seitenwände (schraffiert) -->
+                <rect x="200" y="262" width="41" height="160" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                <rect x="339" y="262" width="41" height="160" fill="url(#hatch)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+
+                <!-- Kühlmantel-Kanäle im Motorblock -->
+                <rect x="210" y="274" width="21" height="122" rx="6" fill="var(--coolant)" stroke="var(--coolant-stroke)" stroke-width="1.3"/>
+                <rect x="349" y="274" width="21" height="122" rx="6" fill="var(--coolant)" stroke="var(--coolant-stroke)" stroke-width="1.3"/>
+                <!-- Laufbuchsen-Innenkante -->
+                <line x1="241" y1="262" x2="241" y2="424" stroke="var(--metal-stroke)" stroke-width="2.4"/>
+                <line x1="339" y1="262" x2="339" y2="424" stroke="var(--metal-stroke)" stroke-width="2.4"/>
+
+                <!-- Zylinderkopf-Körper (Alu-Guss, fein schraffiert, Dachwinkel +-18,28°) -->
+                <path d="M 176 156 L 204 156 L 204 102 L 376 102 L 376 156 L 404 156 L 404 262 L 339 262 L 339 252.1 L 306 241.2 L 300 238 L 280 238 L 274 241.2 L 241 252.1 L 241 262 L 176 262 Z"
+                      fill="url(#hatch-head)" stroke="var(--metal-stroke)" stroke-width="1.7" stroke-linejoin="round"/>
+                <!-- Ventildeckel / Zylinderkopfhaube (Hohlraum oben) -->
+                <path d="M 184 156 L 184 114 Q 184 94 206 94 L 374 94 Q 396 94 396 114 L 396 156 Z"
+                      fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                <!-- Kühlkanäle im Zylinderkopf -->
+                <path d="M 185 242 L 222 242 L 222 254 L 185 254 Z" fill="var(--coolant)" stroke="var(--coolant-stroke)" stroke-width="1.1"/>
+                <path d="M 358 242 L 395 242 L 395 254 L 358 254 Z" fill="var(--coolant)" stroke="var(--coolant-stroke)" stroke-width="1.1"/>
+
+                <!-- Einlasskanal (links, exakt an Sitzring-Mündung) -->
+                <path id="intakePortBg"
+                  d="M 164 198 L 210 198 Q 238 198 252 222 L 273.7 241.3 L 248.0 249.8 L 224 230 Q 214 224 198 224 L 164 224 Z"
+                  fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.5" stroke-linejoin="round"/>
+                <!-- Auslasskanal (rechts, exakt an Sitzring-Mündung) -->
+                <path id="exhaustPortBg"
+                  d="M 416 198 L 370 198 Q 342 198 328 222 L 306.3 241.3 L 332.0 249.8 L 356 230 Q 366 224 382 224 L 416 224 Z"
+                  fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.5" stroke-linejoin="round"/>
+
+                <!-- Kopfdichtung (feine markante Linie) -->
+                <line x1="196" y1="262" x2="241" y2="262" stroke="var(--fluid-high)" stroke-width="2.2"/>
+                <line x1="339" y1="262" x2="384" y2="262" stroke="var(--fluid-high)" stroke-width="2.2"/>
+              </g>
+
+              <!-- Brennraum-Gasfüllung (dynamisch aktualisiert, geclippt an Bohrung & Dachbrennraum) -->
+              <g id="combustionGroup" clip-path="url(#boreClip)" aria-hidden="true">
+                <rect id="chamberFill" x="238" y="232" width="104" height="190" fill="rgba(2,132,199,0.22)"/>
+                <ellipse id="flameFront" cx="290" cy="245" rx="6" ry="5" fill="url(#flameGrad)" opacity="0"/>
+              </g>
+              <!-- Einzige fokussierbare Klickfläche für Brennraum-Info -->
+              <path d="M 241 252.1 L 274 241.2 L 280 238 L 300 238 L 306 241.2 L 339 252.1 L 339 292 L 241 292 Z" fill="transparent" data-part="combustion_chamber" tabindex="0" role="button" aria-label="Brennraum und Ladungswechsel"/>
+
+              <!-- Ventil-Gasströmungspfade (NUR aktiv wenn Ventil offen & Medium strömt!) -->
+              <path id="intakeFlowStream" class="flow-stream"
+                    d="M 160 211 L 208 211 Q 228 211 245 229 L 261 250 Q 274 266 280 286"
+                    stroke="var(--fluid-low)" stroke-width="3.6" marker-end="url(#arrowIn)"/>
+              <path id="intakeBackflowStream" class="flow-stream flow-reverse"
+                    d="M 160 211 L 208 211 Q 228 211 245 229 L 261 250 Q 274 266 280 286"
+                    stroke="var(--fluid-work)" stroke-width="3.6" marker-start="url(#arrowInBack)"/>
+              <path id="exhaustFlowStream" class="flow-stream"
+                    d="M 300 286 Q 306 266 319 250 L 335 229 Q 352 211 372 211 L 420 211"
+                    stroke="var(--fluid-vent)" stroke-width="3.6" marker-end="url(#arrowEx)"/>
+              <path id="exhaustBackflowStream" class="flow-stream flow-reverse"
+                    d="M 300 286 Q 306 266 319 250 L 335 229 Q 352 211 372 211 L 420 211"
+                    stroke="var(--fluid-vent)" stroke-width="3.6" marker-start="url(#arrowExBack)"/>
+              <path id="overlapFlowStream" class="flow-stream flow-slow"
+                    d="M 262 252 Q 290 264 318 252"
+                    stroke="var(--overlap)" stroke-width="2.8"/>
+
+              <!-- Zündkerze (zentral im Dachbrennraum) -->
+              <g id="sparkPlugGroup" data-part="spark_plug" tabindex="0" role="button" aria-label="Zündkerze im Brennraum">
+                <!-- Kerzenschacht im Kopf -->
+                <rect x="281" y="96" width="18" height="142" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.3"/>
+                <!-- Isolator weiß/Keramik -->
+                <rect x="284" y="88" width="12" height="118" rx="2" fill="#f8fafc" stroke="var(--metal-stroke)" stroke-width="1.2"/>
+                <!-- Keramische Rippen -->
+                <line x1="284" y1="108" x2="296" y2="108" stroke="#94a3b8" stroke-width="1.2"/>
+                <line x1="284" y1="114" x2="296" y2="114" stroke="#94a3b8" stroke-width="1.2"/>
+                <line x1="284" y1="120" x2="296" y2="120" stroke="#94a3b8" stroke-width="1.2"/>
+                <!-- Anschlussbolzen oben -->
+                <rect x="286" y="76" width="8" height="12" rx="1.5" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.2"/>
+                <!-- Sechskant & Gewindehülse -->
+                <rect x="279" y="182" width="22" height="16" rx="2" fill="var(--metal-moving-dark)" stroke="var(--metal-stroke)" stroke-width="1.3"/>
+                <rect x="282" y="198" width="16" height="40" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.2"/>
+                <!-- Masseelektrode & Mittelelektrode -->
+                <rect x="288.5" y="238" width="3" height="6" fill="var(--metal-stroke)"/>
+                <path d="M 285 238 L 285 247 L 292 247" fill="none" stroke="var(--metal-stroke)" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Sichtbarer Zündfunke (ab 348° KW) -->
+                <g id="sparkEffect" opacity="0">
+                  <circle cx="290" cy="245" r="14" fill="#fef08a" fill-opacity="0.58"/>
+                  <polyline points="290,243 287,245 293,246 289,248" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <polyline points="290,243 292,245 288,246 290,247" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+                </g>
+              </g>
+
+              <!-- Einlassventil, Sitzringe & Feder (lokales Koordinatensystem ab Einlass-NW (224,134), gedreht -18,28°) -->
+              <g id="intakeValveUnit" transform="translate(224 134) rotate(-18.28)" data-part="intake_valve" tabindex="0" role="button" aria-label="Einlassventil mit Ventilsitzringen, Ventilfeder und Tassenstößel">
+                <!-- Feste Ventilführung im Zylinderkopf -->
+                <rect x="-5.5" y="64" width="11" height="32" rx="1" fill="var(--bronze)" fill-opacity="0.65" stroke="var(--metal-stroke)" stroke-width="1.1"/>
+                <!-- Fester unterer Federteller -->
+                <rect x="-12" y="63" width="24" height="4" rx="1" fill="var(--metal-stroke)"/>
+                <!-- Feste Ventilsitzringe im Zylinderkopf -->
+                <polygon points="-16.5,112 -10.2,112 -10.2,116.1 -13.8,117.6 -16.5,117.6" fill="var(--bronze)" stroke="var(--metal-stroke)" stroke-width="1"/>
+                <polygon points="10.2,112 16.5,112 16.5,117.6 13.8,117.6 10.2,116.1" fill="var(--bronze)" stroke="var(--metal-stroke)" stroke-width="1"/>
+                <!-- Dynamische Ventilfeder -->
+                <path id="intakeSpringPath" d="" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Bewegliche Ventilbaugruppe -->
+                <g id="intakeValveMoving">
+                  <!-- Tassenstößel -->
+                  <rect x="-11" y="15" width="22" height="14" rx="2" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"/>
+                  <!-- Oberer Federteller -->
+                  <rect x="-11.5" y="29" width="23" height="3.5" rx="1" fill="var(--metal-stroke)"/>
+                  <!-- Ventilschaft -->
+                  <rect x="-2.4" y="22" width="4.8" height="94" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.1"/>
+                  <!-- Ventilteller -->
+                  <path d="M -14 121 L -13.5 117.5 L -2.6 113 L 2.6 113 L 13.5 117.5 L 14 121 Z"
+                        fill="var(--fluid-low)" fill-opacity="0.90" stroke="var(--metal-stroke)" stroke-width="1.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+
+              <!-- Auslassventil, Sitzringe & Feder (lokales Koordinatensystem ab Auslass-NW (356,134), gedreht +18,28°) -->
+              <g id="exhaustValveUnit" transform="translate(356 134) rotate(18.28)" data-part="exhaust_valve" tabindex="0" role="button" aria-label="Auslassventil mit Ventilsitzringen, Ventilfeder und Tassenstößel">
+                <!-- Feste Ventilführung im Zylinderkopf -->
+                <rect x="-5.5" y="64" width="11" height="32" rx="1" fill="var(--bronze)" fill-opacity="0.65" stroke="var(--metal-stroke)" stroke-width="1.1"/>
+                <!-- Fester unterer Federteller -->
+                <rect x="-12" y="63" width="24" height="4" rx="1" fill="var(--metal-stroke)"/>
+                <!-- Feste Ventilsitzringe im Zylinderkopf -->
+                <polygon points="-16.5,112 -10.2,112 -10.2,116.1 -13.8,117.6 -16.5,117.6" fill="var(--bronze)" stroke="var(--metal-stroke)" stroke-width="1"/>
+                <polygon points="10.2,112 16.5,112 16.5,117.6 13.8,117.6 10.2,116.1" fill="var(--bronze)" stroke="var(--metal-stroke)" stroke-width="1"/>
+                <!-- Dynamische Ventilfeder -->
+                <path id="exhaustSpringPath" d="" fill="none" stroke="var(--metal-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Bewegliche Ventilbaugruppe -->
+                <g id="exhaustValveMoving">
+                  <!-- Tassenstößel -->
+                  <rect x="-11" y="15" width="22" height="14" rx="2" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.3"/>
+                  <!-- Oberer Federteller -->
+                  <rect x="-11.5" y="29" width="23" height="3.5" rx="1" fill="var(--metal-stroke)"/>
+                  <!-- Ventilschaft -->
+                  <rect x="-2.4" y="22" width="4.8" height="94" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.1"/>
+                  <!-- Ventilteller -->
+                  <path d="M -14 121 L -13.5 117.5 L -2.6 113 L 2.6 113 L 13.5 117.5 L 14 121 Z"
+                        fill="var(--fluid-high)" fill-opacity="0.90" stroke="var(--metal-stroke)" stroke-width="1.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+
+              <!-- Einlass-Nockenwelle (Zentrum 224, 134, gedreht -18,28°) -->
+              <g id="intakeCamOuter" transform="translate(224 134)" data-part="intake_cam" tabindex="0" role="button" aria-label="Einlass-Nockenwelle (halbe Kurbelwellendrehzahl)">
+                <!-- Zahnrad-Kontur (2:1) -->
+                <g id="intakeCamPulley">
+                  <circle r="28" fill="none" stroke="var(--metal-stroke)" stroke-opacity="0.34" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <!-- OT-Markierung auf dem NW-Rad (zeigt bei 360° KW / Zünd-OT senkrecht nach oben) -->
+                  <line x1="0" y1="-21" x2="0" y2="-30" stroke="var(--fluid-low)" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <!-- Feste OT-Gegenmarkierung am Kopf -->
+                <polygon points="0,-31 -4,-38 4,-38" fill="var(--accent)"/>
+                <!-- Nocke (gedreht in Ventilachse -18,28° + camAngle) -->
+                <g transform="rotate(-18.28)">
+                  <g id="intakeCamLobeGroup">
+                    <path id="intakeCamLobePath" d="" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                  </g>
+                </g>
+                <circle r="6.5" fill="var(--metal-stroke)"/>
+                <circle r="2.6" fill="var(--fluid-low)"/>
+              </g>
+
+              <!-- Auslass-Nockenwelle (Zentrum 356, 134, gedreht +18,28°) -->
+              <g id="exhaustCamOuter" transform="translate(356 134)" data-part="exhaust_cam" tabindex="0" role="button" aria-label="Auslass-Nockenwelle (halbe Kurbelwellendrehzahl)">
+                <!-- Zahnrad-Kontur (2:1) -->
+                <g id="exhaustCamPulley">
+                  <circle r="28" fill="none" stroke="var(--metal-stroke)" stroke-opacity="0.34" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <!-- OT-Markierung auf dem NW-Rad (zeigt bei 360° KW / Zünd-OT senkrecht nach oben) -->
+                  <line x1="0" y1="-21" x2="0" y2="-30" stroke="var(--fluid-high)" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <!-- Feste OT-Gegenmarkierung am Kopf -->
+                <polygon points="0,-31 -4,-38 4,-38" fill="var(--accent)"/>
+                <!-- Nocke (gedreht in Ventilachse +18,28° + camAngle) -->
+                <g transform="rotate(18.28)">
+                  <g id="exhaustCamLobeGroup">
+                    <path id="exhaustCamLobePath" d="" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                  </g>
+                </g>
+                <circle r="6.5" fill="var(--metal-stroke)"/>
+                <circle r="2.6" fill="var(--fluid-high)"/>
+              </g>
+
+              <!-- OT / UT Referenzlinien rechts neben der Laufbuchse -->
+              <g id="strokeMarks">
+                <line x1="341" y1="266" x2="394" y2="266" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="3 2"/>
+                <line x1="341" y1="370" x2="394" y2="370" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="3 2"/>
+                <line x1="390" y1="269" x2="390" y2="367" stroke="var(--accent)" stroke-width="1.3"/>
+                <polygon points="390,266 387,273 393,273" fill="var(--accent)"/>
+                <polygon points="390,370 387,363 393,363" fill="var(--accent)"/>
+                <text x="398" y="270" class="svg-label svg-mono" text-anchor="start">OT</text>
+                <text x="398" y="322" class="svg-label" text-anchor="start">Hub s</text>
+                <text x="398" y="374" class="svg-label svg-mono" text-anchor="start">UT</text>
+              </g>
+
+              <!-- Kurbelkreis-Hilfslinie -->
+              <circle cx="290" cy="496" r="52" fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
+
+              <!-- Kurbelwelle mit Gegengewicht & Winkelzeiger (rotierend um 290, 496) -->
+              <g id="crankGroup" transform="translate(290 496)" data-part="crankshaft" tabindex="0" role="button" aria-label="Kurbelwelle mit Hubzapfen, Gegengewicht und Kurbelwellen-Zahnrad">
+                <g id="crankRotor">
+                  <!-- Gegengewicht (gegenüber Hubzapfen!) -->
+                  <path d="M -18 4 L -50 22 A 56 56 0 0 0 50 22 L 18 4 Z"
+                        fill="var(--metal-body)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+                  <!-- Kurbelwange nach oben zum Hubzapfen -->
+                  <path d="M -16 6 L -12 -52 A 12 12 0 0 1 12 -52 L 16 6 Z"
+                        fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                  <!-- Kurbelwellen-OT-Markierung (Zeiger) -->
+                  <line x1="0" y1="-16" x2="0" y2="-65" stroke="var(--fluid-high)" stroke-width="2" stroke-dasharray="4 3" opacity="0.75"/>
+                  <!-- Hubzapfen -->
+                  <circle cx="0" cy="-52" r="9.5" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.8"/>
+                  <circle cx="0" cy="-52" r="3.5" fill="var(--metal-stroke)"/>
+                </g>
+                <!-- Kurbelwellen-Steuerrad (r=14, exakt halb so groß wie NW-Rad r=28) -->
+                <circle r="14" fill="var(--metal-moving-dark)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                <circle r="6" fill="var(--metal-stroke)"/>
+                <!-- Feste OT-Markierung am Block -->
+                <polygon points="0,-68 -4,-74 4,-74" fill="var(--fluid-high)"/>
+              </g>
+
+              <!-- Pleuelstange (dynamisch exakt zwischen Kolbenbolzen und Hubzapfen) -->
+              <g id="conrodGroup" data-part="conrod" tabindex="0" role="button" aria-label="Pleuelstange (exakte Pleuelkinematik)">
+                <path id="conrodBody" d="" fill="url(#rodGrad)" stroke="var(--metal-stroke)" stroke-width="1.6" stroke-linejoin="round"/>
+                <line id="conrodFlute" x1="0" y1="0" x2="0" y2="0" stroke="var(--metal-stroke)" stroke-width="3.2" stroke-opacity="0.32" stroke-linecap="round"/>
+                <!-- Pleuellager-Lagerauge groß (Hubzapfen) -->
+                <circle id="conrodBigEnd" cx="290" cy="444" r="12.5" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.6"/>
+                <circle id="conrodBigEndInner" cx="290" cy="444" r="7" fill="var(--bronze)" fill-opacity="0.65" stroke="var(--metal-stroke)" stroke-width="1.1"/>
+              </g>
+
+              <!-- Kolben mit 3 Ringen & Kolbenbolzen -->
+              <g id="pistonGroup" transform="translate(290 296)" data-part="piston" tabindex="0" role="button" aria-label="Kolben mit 3 Kolbenringen und Kolbenbolzen">
+                <!-- Kolbenkörper (crownY = -30, skirtY = +20 -> Höhe 50 px) -->
+                <rect x="-47" y="-30" width="94" height="50" rx="3" fill="url(#pistonGrad)" stroke="var(--metal-stroke)" stroke-width="1.8"/>
+                <!-- Mulde oben dezent angedeutet -->
+                <path d="M -30 -30 Q 0 -25 30 -30" fill="none" stroke="var(--metal-stroke)" stroke-width="1.2" opacity="0.6"/>
+                <!-- 3 Kolbenringe (2 Verdichtungsringe + 1 Ölabstreifring) -->
+                <rect x="-48" y="-24" width="96" height="3.2" rx="1" fill="#1e293b"/>
+                <rect x="-48" y="-17.5" width="96" height="3.2" rx="1" fill="#1e293b"/>
+                <rect x="-48" y="-11" width="96" height="3.6" rx="1" fill="#334155"/>
+                <line x1="-45" y1="-9.2" x2="45" y2="-9.2" stroke="var(--metal-moving)" stroke-width="0.9" stroke-dasharray="3 3"/>
+                <!-- Kolbenbolzen (Zentrum bei 0, 0) -->
+                <circle cx="0" cy="0" r="10.5" fill="var(--metal-moving)" stroke="var(--metal-stroke)" stroke-width="1.7"/>
+                <circle cx="0" cy="0" r="5.5" fill="var(--cavity)" stroke="var(--metal-stroke)" stroke-width="1.2"/>
+              </g>
+
+              <!-- Steuertrieb 2:1 als halbtransparentes Stirnseiten-Overlay über dem Block -->
+              <g id="timingBeltGroup" data-part="timing_drive" tabindex="0" role="button" aria-label="Steuertrieb Zahnriemen 2 zu 1 Übersetzung">
+                <path id="timingBeltPath" pointer-events="stroke"
+                  d="M 224 106 L 356 106 A 28 28 0 0 1 383.3 140.1 L 303.7 499.0 A 14 14 0 0 1 276.3 499.0 L 196.7 140.1 A 28 28 0 0 1 224 106 Z"
+                  fill="none" stroke="var(--metal-stroke)" stroke-opacity="0.26" stroke-width="8" stroke-linejoin="round"/>
+                <path id="timingBeltTeeth" pointer-events="stroke"
+                  d="M 224 106 L 356 106 A 28 28 0 0 1 383.3 140.1 L 303.7 499.0 A 14 14 0 0 1 276.3 499.0 L 196.7 140.1 A 28 28 0 0 1 224 106 Z"
+                  fill="none" stroke="var(--fluid-work)" stroke-opacity="0.72" stroke-width="3.4" stroke-dasharray="6 6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Kollisionswarnung am ENDE der Motorgruppe (nie vom Kolben verdeckt!) -->
+              <g id="collisionWarnOverlay" pointer-events="none">
+                <line id="collisionWarnLine" x1="326" y1="260" x2="422" y2="256" stroke="var(--status-err)" stroke-width="1.8" stroke-dasharray="4 3" opacity="0"/>
+                <circle id="collisionWarnRing" class="collision-ring" cx="315" cy="260" r="15"/>
+                <g id="collisionWarnBadge" opacity="0">
+                  <rect x="422" y="236" width="118" height="42" rx="6" fill="var(--surface)" stroke="var(--status-err)" stroke-width="2"/>
+                  <text x="481" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="var(--status-err)">KOLLISION!</text>
+                  <text x="481" y="269" text-anchor="middle" font-size="12" font-weight="600" fill="var(--status-err)">Kolben / Auslass</text>
+                </g>
+              </g>
+
+              <!-- Kurbelwinkel-Statusleiste sauber unter Ölwanne und Ablassschraube -->
+              <g id="engineStatusStrip">
+                <rect x="138" y="594" width="304" height="30" rx="6" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"/>
+                <text id="svgAngleBadge" x="290" y="613" text-anchor="middle" class="svg-mono" font-size="12.5" font-weight="700" fill="var(--accent)">KW 0° | NW 0° | 1. Ansaugen</text>
+              </g>
+
+              <!-- ======================== -->
+              <!-- BESCHRIFTUNGEN (LINKS)   -->
+              <!-- Abfrage-Modus: .svg-label -->
+              <!-- ======================== -->
+              <g class="svg-label-group">
+                <!-- Oben Mitte: Zündkerze -->
+                <line class="leader-line" x1="290" y1="62" x2="290" y2="75"/>
+                <circle class="leader-dot" cx="290" cy="75" r="2.6"/>
+                <text class="svg-label" x="290" y="56" text-anchor="middle">Zündkerze (ZZP 12° v. OT)</text>
+
+                <!-- Linke Spalte (text-anchor="end" bei x=148) -->
+                <line class="leader-line" x1="154" y1="120" x2="200" y2="128"/>
+                <circle class="leader-dot" cx="200" cy="128" r="2.6"/>
+                <text class="svg-label" x="148" y="118" text-anchor="end">Einlass-NW</text>
+                <text class="svg-label svg-label-sub" x="148" y="133" text-anchor="end">(½ n KW)</text>
+
+                <line id="leaderInValve" class="leader-line" x1="154" y1="170" x2="239" y2="180"/>
+                <circle id="dotInValve" class="leader-dot" cx="239" cy="180" r="2.6"/>
+                <text class="svg-label" x="148" y="166" text-anchor="end">Einlassventil</text>
+                <text class="svg-label svg-label-sub" x="148" y="181" text-anchor="end">&amp; Ventilfeder</text>
+
+                <line class="leader-line" x1="154" y1="210" x2="168" y2="210"/>
+                <circle class="leader-dot" cx="168" cy="210" r="2.6"/>
+                <text class="svg-label" x="148" y="206" text-anchor="end">Einlasskanal</text>
+                <text class="svg-label svg-label-sub" x="148" y="220" text-anchor="end">(Frischgas)</text>
+
+                <line class="leader-line" x1="154" y1="286" x2="220" y2="286"/>
+                <circle class="leader-dot" cx="220" cy="286" r="2.6"/>
+                <text class="svg-label" x="148" y="290" text-anchor="end">Kühlmantel</text>
+
+                <line id="leaderPiston" class="leader-line" x1="154" y1="340" x2="243" y2="284"/>
+                <circle id="dotPiston" class="leader-dot" cx="243" cy="284" r="2.6"/>
+                <text class="svg-label" x="148" y="338" text-anchor="end">Kolben &amp;</text>
+                <text class="svg-label svg-label-sub" x="148" y="353" text-anchor="end">3 Kolbenringe</text>
+
+                <line id="leaderConrod" class="leader-line" x1="154" y1="408" x2="290" y2="370"/>
+                <circle id="dotConrod" class="leader-dot" cx="290" cy="370" r="2.6"/>
+                <text class="svg-label" x="148" y="406" text-anchor="end">Pleuelstange</text>
+                <text class="svg-label svg-label-sub" x="148" y="421" text-anchor="end">(l = 148 mm)</text>
+
+                <line class="leader-line" x1="154" y1="496" x2="276" y2="496"/>
+                <circle class="leader-dot" cx="276" cy="496" r="2.6"/>
+                <text class="svg-label" x="148" y="494" text-anchor="end">Kurbelwelle</text>
+                <text class="svg-label svg-label-sub" x="148" y="509" text-anchor="end">&amp; Hubzapfen</text>
+
+                <!-- Rechte Spalte am Motor (text-anchor="start" bei x=428) -->
+                <line class="leader-line" x1="422" y1="120" x2="380" y2="128"/>
+                <circle class="leader-dot" cx="380" cy="128" r="2.6"/>
+                <text class="svg-label" x="428" y="118" text-anchor="start">Auslass-NW</text>
+                <text class="svg-label svg-label-sub" x="428" y="133" text-anchor="start">(½ n KW)</text>
+
+                <line id="leaderExValve" class="leader-line" x1="422" y1="170" x2="341" y2="180"/>
+                <circle id="dotExValve" class="leader-dot" cx="341" cy="180" r="2.6"/>
+                <text class="svg-label" x="428" y="166" text-anchor="start">Auslassventil</text>
+                <text class="svg-label svg-label-sub" x="428" y="181" text-anchor="start">&amp; Ventilfeder</text>
+
+                <line class="leader-line" x1="422" y1="210" x2="412" y2="210"/>
+                <circle class="leader-dot" cx="412" cy="210" r="2.6"/>
+                <text class="svg-label" x="428" y="206" text-anchor="start">Auslasskanal</text>
+                <text class="svg-label svg-label-sub" x="428" y="220" text-anchor="start">(Abgas)</text>
+
+                <line class="leader-line" x1="422" y1="454" x2="313.7" y2="454"/>
+                <circle class="leader-dot" cx="313.7" cy="454" r="2.6"/>
+                <text class="svg-label" x="428" y="458" text-anchor="start">Steuertrieb 2:1</text>
+
+                <line class="leader-line" x1="422" y1="518" x2="338" y2="518"/>
+                <circle class="leader-dot" cx="338" cy="518" r="2.6"/>
+                <text class="svg-label" x="428" y="522" text-anchor="start">Gegengewicht</text>
+
+                <line class="leader-line" x1="422" y1="558" x2="373" y2="558"/>
+                <circle class="leader-dot" cx="373" cy="558" r="2.6"/>
+                <text class="svg-label" x="428" y="562" text-anchor="start">Ölwanne</text>
+              </g>
+
+              <!-- ===================================== -->
+              <!-- RECHTS: 720°-STEUERZEITENDIAGRAMM     -->
+              <!-- Zentrum: (758, 224)                   -->
+              <!-- ===================================== -->
+              <g id="spiralDiagramGroup" data-part="timing_diagram" tabindex="0" role="button" aria-label="720-Grad-Steuerzeitendiagramm als Spirale mit Einlass, Auslass, Zündzeitpunkt und Ventilüberschneidung">
+                <!-- Dezente Hinterlegung der Diagramm-Karte -->
+                <rect x="560" y="38" width="404" height="362" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"/>
+
+                <!-- Achsenkreuz OT-UT -->
+                <line x1="758" y1="74" x2="758" y2="360" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                <line x1="608" y1="224" x2="908" y2="224" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+                <!-- Spirale Grundspur (2 Windungen: 0..360 innen, 360..720 außen) -->
+                <path id="spiralTrackBase" d="" fill="none" stroke="var(--surface-alt)" stroke-width="18" stroke-linecap="round"/>
+
+                <!-- Farbige 4-Takt-Sektoren auf der Spirale -->
+                <path id="spiralArcIntake" d="" fill="none" stroke="var(--fluid-low)" stroke-width="14" stroke-opacity="0.88" stroke-linecap="butt"/>
+                <path id="spiralArcComp" d="" fill="none" stroke="var(--fluid-work)" stroke-width="14" stroke-opacity="0.88" stroke-linecap="butt"/>
+                <path id="spiralArcPower" d="" fill="none" stroke="var(--fluid-high)" stroke-width="14" stroke-opacity="0.90" stroke-linecap="butt"/>
+                <path id="spiralArcExhaust" d="" fill="none" stroke="var(--fluid-vent)" stroke-width="14" stroke-opacity="0.88" stroke-linecap="butt"/>
+
+                <!-- Dynamische Überschneidungs-Bänder (nur auf tatsächlichen Spuren, nie durch Zünd-OT!) -->
+                <path id="spiralOverlapWedge" d="" fill="url(#hatch-overlap)" stroke="var(--overlap)" stroke-width="1.4"/>
+
+                <!-- Dynamische Ventil-Öffnungsbögen (verschieben mit Zahnriemen-Versatz mit!) -->
+                <path id="spiralValveIntakeArc" d="" fill="none" stroke="var(--fluid-low)" stroke-width="4" stroke-linecap="round"/>
+                <path id="spiralValveExhaustArc" d="" fill="none" stroke="var(--fluid-vent)" stroke-width="4" stroke-linecap="round"/>
+
+                <!-- Dynamische Führungslinien für Steuerzeiten-Punkte (mit dezentem Surface-Halo) -->
+                <line id="leaderEoeHalo" class="spiral-leader-halo" x1="660" y1="72" x2="733.7" y2="86.1"/>
+                <line id="leaderAsHalo" class="spiral-leader-halo" x1="850" y1="72" x2="766.2" y2="177.3"/>
+                <line id="leaderZzpHalo" class="spiral-leader-halo" x1="646" y1="118" x2="738.3" y2="131.2"/>
+                <line id="leaderEsHalo" class="spiral-leader-halo" x1="644" y1="336" x2="711.9" y2="279.0"/>
+                <line id="leaderAoeHalo" class="spiral-leader-halo" x1="870" y1="336" x2="845.9" y2="311.9"/>
+
+                <line id="leaderEoe" class="leader-line" x1="660" y1="72" x2="733.7" y2="86.1"/>
+                <line id="leaderAs" class="leader-line" x1="850" y1="72" x2="766.2" y2="177.3"/>
+                <line id="leaderZzp" class="leader-line" x1="646" y1="118" x2="738.3" y2="131.2"/>
+                <line id="leaderEs" class="leader-line" x1="644" y1="336" x2="711.9" y2="279.0"/>
+                <line id="leaderAoe" class="leader-line" x1="870" y1="336" x2="845.9" y2="311.9"/>
+
+                <!-- Dynamische Winkel-Endpunkte (Eö, Es, Aö, As) -->
+                <circle id="dotEoe" cx="733.7" cy="86.1" r="4.5" fill="var(--fluid-low)" stroke="var(--surface)" stroke-width="1.4"/>
+                <circle id="dotEs" cx="711.9" cy="279.0" r="4.5" fill="var(--fluid-low)" stroke="var(--surface)" stroke-width="1.4"/>
+                <circle id="dotAoe" cx="845.9" cy="311.9" r="4.5" fill="var(--fluid-vent)" stroke="var(--surface)" stroke-width="1.4"/>
+                <circle id="dotAs" cx="766.2" cy="177.3" r="4.5" fill="var(--fluid-vent)" stroke="var(--surface)" stroke-width="1.4"/>
+
+                <!-- Zündzeitpunkt (ZZP = 12° v. Zünd-OT = 348° KW) -->
+                <g id="spiralZzpMarker">
+                  <circle cx="0" cy="0" r="7" fill="var(--fluid-high)" stroke="#fef08a" stroke-width="1.8"/>
+                  <text x="0" y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#fef08a">*</text>
+                </g>
+
+                <!-- Drehrichtungspfeil (CW) -->
+                <path d="M 896 184 A 144 144 0 0 1 900 208" fill="none" stroke="var(--text-muted)" stroke-width="1.4"/>
+                <polygon points="900,212 896,204 904,204" fill="var(--text-muted)"/>
+
+                <!-- Live-Zeiger auf der Spirale -->
+                <line id="spiralPointerLine" x1="758" y1="224" x2="758" y2="90" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round"/>
+                <circle id="spiralPointerTip" cx="758" cy="162" r="6.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+                <!-- Zentrum mit Live-Gradzahl -->
+                <circle cx="758" cy="224" r="36" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+                <text id="spiralCenterDeg" x="758" y="220" text-anchor="middle" class="svg-mono" font-size="15" font-weight="800" fill="var(--accent)">0°</text>
+                <text id="spiralCenterSub" x="758" y="236" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-muted)">LW-OT</text>
+
+                <!-- Statische Diagramm-Beschriftungen (sauber außerhalb) -->
+                <text x="758" y="55" text-anchor="middle" class="svg-label svg-mono" font-weight="800">OT (LW / Z)</text>
+                <text x="758" y="392" text-anchor="middle" class="svg-label svg-mono" font-weight="800">UT (180° / 540°)</text>
+
+                <!-- Dynamische Steuerzeiten-Labels (werden in updateFaultGeometry aktualisiert!) -->
+                <text id="lblEoe" class="svg-label" x="656" y="76" text-anchor="end">Eö 10° v. OT</text>
+                <text id="lblAs" class="svg-label" x="854" y="76" text-anchor="start">As 10° n. OT</text>
+                <text id="lblZzp" class="svg-label" x="642" y="112" text-anchor="end" fill="var(--fluid-high)">ZZP</text>
+                <text id="lblZzpSub" class="svg-label svg-label-sub" x="642" y="127" text-anchor="end">12° v. OT</text>
+                <text id="lblEs" class="svg-label" x="640" y="332" text-anchor="end">Es</text>
+                <text id="lblEsSub" class="svg-label svg-label-sub" x="640" y="347" text-anchor="end">40° n. UT</text>
+                <text id="lblAoe" class="svg-label" x="874" y="332" text-anchor="start">Aö</text>
+                <text id="lblAoeSub" class="svg-label svg-label-sub" x="874" y="347" text-anchor="start">45° v. UT</text>
+
+                <!-- Kurze Takt-Ziffern exakt auf den Spiralbändern (90/270/450/630° KW) -->
+                <text class="svg-label svg-mono" x="828.5" y="228" text-anchor="middle" style="fill:#ffffff;font-weight:800;">1</text>
+                <text class="svg-label svg-mono" x="670.5" y="228" text-anchor="middle" style="fill:#ffffff;font-weight:800;">2</text>
+                <text class="svg-label svg-mono" x="862.5" y="228" text-anchor="middle" style="fill:#ffffff;font-weight:800;">3</text>
+                <text class="svg-label svg-mono" x="636.5" y="228" text-anchor="middle" style="fill:#ffffff;font-weight:800;">4</text>
+
+                <!-- Überschneidungs- / Störungs-Hinweis im Diagramm (im Abfrage-Modus ausgeblendet!) -->
+                <text id="spiralFaultBadge" class="svg-label" x="758" y="372" text-anchor="middle" font-size="12" font-weight="700" fill="var(--overlap)">Überschneidung: 20° KW um LW-OT</text>
+              </g>
+
+              <!-- ============================================== -->
+              <!-- RECHTS UNTEN: DRUCK- & VENTILHUB-DIAGRAMM      -->
+              <!-- x: 560..964, y: 414..620                       -->
+              <!-- Plot: x 604..920 (w=316), y 450..568 (h=118)   -->
+              <!-- ============================================== -->
+              <g id="indicatorChartGroup" data-part="timing_diagram" tabindex="0" role="button" aria-label="Zylinderdruck- und Ventilhub-Diagramm über 720 Grad Kurbelwinkel">
+                <rect x="560" y="414" width="404" height="206" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"/>
+                <text x="762" y="433" text-anchor="middle" class="svg-label" font-weight="700">Zylinderdruck p (bar) &amp; Ventilhub (mm)</text>
+
+                <!-- Achsen (Druck links, KW unten, Ventilhub rechts) -->
+                <line x1="604" y1="568" x2="920" y2="568" stroke="var(--text-muted)" stroke-width="1.2"/>
+                <line x1="604" y1="450" x2="604" y2="568" stroke="var(--text-muted)" stroke-width="1.2"/>
+                <line x1="920" y1="514.9" x2="920" y2="568" stroke="var(--fluid-low)" stroke-width="1.2"/>
+
+                <!-- Horizontale Drucklinien (20, 40, 60 bar bei max=70 bar) -->
+                <line x1="604" y1="534.3" x2="920" y2="534.3" stroke="var(--grid)" stroke-width="1"/>
+                <line x1="604" y1="500.6" x2="920" y2="500.6" stroke="var(--grid)" stroke-width="1"/>
+                <line x1="604" y1="466.9" x2="920" y2="466.9" stroke="var(--grid)" stroke-width="1"/>
+
+                <!-- Vertikale Taktlinien (180, 360, 540, 720) -->
+                <line x1="683" y1="450" x2="683" y2="568" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 3"/>
+                <line x1="762" y1="450" x2="762" y2="568" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <line x1="841" y1="450" x2="841" y2="568" stroke="var(--grid)" stroke-width="1" stroke-dasharray="3 3"/>
+                <line x1="920" y1="450" x2="920" y2="514.9" stroke="var(--grid)" stroke-width="1"/>
+
+                <!-- Ticks rechte Ventilhub-Achse (0, 5, 10 mm bei max=12 mm auf 45 % Plot-Höhe) -->
+                <line x1="920" y1="568" x2="924" y2="568" stroke="var(--fluid-low)" stroke-width="1.2"/>
+                <line x1="920" y1="545.9" x2="924" y2="545.9" stroke="var(--fluid-low)" stroke-width="1.2"/>
+                <line x1="920" y1="523.8" x2="924" y2="523.8" stroke="var(--fluid-low)" stroke-width="1.2"/>
+
+                <!-- Farbige Taktstreifen unter X-Achse -->
+                <rect x="604" y="569" width="79" height="4" fill="var(--fluid-low)"/>
+                <rect x="683" y="569" width="79" height="4" fill="var(--fluid-work)"/>
+                <rect x="762" y="569" width="79" height="4" fill="var(--fluid-high)"/>
+                <rect x="841" y="569" width="79" height="4" fill="var(--fluid-vent)"/>
+
+                <!-- Linke Y-Achse (Druck in bar) -->
+                <text x="598" y="445" text-anchor="end" font-size="12" font-weight="600" fill="var(--text-muted)">bar</text>
+                <text x="598" y="572" text-anchor="end" class="svg-mono" font-size="12" fill="var(--text-muted)">0</text>
+                <text x="598" y="538" text-anchor="end" class="svg-mono" font-size="12" fill="var(--text-muted)">20</text>
+                <text x="598" y="505" text-anchor="end" class="svg-mono" font-size="12" fill="var(--text-muted)">40</text>
+                <text x="598" y="471" text-anchor="end" class="svg-mono" font-size="12" fill="var(--text-muted)">60</text>
+
+                <!-- Rechte Y-Achse (Ventilhub in mm) -->
+                <text x="926" y="509" text-anchor="start" font-size="12" font-weight="600" fill="var(--fluid-low-text)">mm</text>
+                <text x="926" y="572" text-anchor="start" class="svg-mono" font-size="12" fill="var(--fluid-low-text)">0</text>
+                <text x="926" y="550" text-anchor="start" class="svg-mono" font-size="12" fill="var(--fluid-low-text)">5</text>
+                <text x="926" y="528" text-anchor="start" class="svg-mono" font-size="12" fill="var(--fluid-low-text)">10</text>
+
+                <!-- X-Achsen-Beschriftung -->
+                <text x="604" y="588" text-anchor="middle" class="svg-mono" font-size="12" fill="var(--text-muted)">0°</text>
+                <text x="683" y="588" text-anchor="middle" class="svg-mono" font-size="12" fill="var(--text-muted)">180°</text>
+                <text x="762" y="588" text-anchor="middle" class="svg-mono" font-size="12" fill="var(--text-muted)">360°</text>
+                <text x="841" y="588" text-anchor="middle" class="svg-mono" font-size="12" fill="var(--text-muted)">540°</text>
+                <text x="920" y="588" text-anchor="middle" class="svg-mono" font-size="12" fill="var(--text-muted)">720°</text>
+
+                <!-- Referenz-Druckkurve (nur bei aktivem Fehler sichtbar!) -->
+                <path id="chartNormalRefPath" d="" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0"/>
+                <!-- Ventilhubkurven (Einlass blau, Auslass grau) -->
+                <path id="chartIntakeLiftPath" d="" fill="var(--fluid-low)" fill-opacity="0.14" stroke="var(--fluid-low)" stroke-width="1.8"/>
+                <path id="chartExhaustLiftPath" d="" fill="var(--fluid-vent)" fill-opacity="0.14" stroke="var(--fluid-vent)" stroke-width="1.8"/>
+                <!-- Aktive Druckkurve -->
+                <path id="chartPressurePath" d="" fill="none" stroke="var(--fluid-high)" stroke-width="2.4" stroke-linejoin="round"/>
+                <!-- ZZP-Punkt im Chart -->
+                <circle id="chartZzpDot" cx="756.7" cy="542" r="4" fill="#fef08a" stroke="var(--fluid-high)" stroke-width="1.6"/>
+
+                <!-- Live-Cursor im Chart -->
+                <line id="chartCursorLine" x1="604" y1="450" x2="604" y2="568" stroke="var(--accent)" stroke-width="1.8"/>
+                <circle id="chartCursorP" cx="604" cy="566" r="4.2" fill="var(--fluid-high)" stroke="var(--surface)" stroke-width="1.3"/>
+                <circle id="chartCursorIn" cx="604" cy="566" r="3.4" fill="var(--fluid-low)" stroke="var(--surface)" stroke-width="1.1"/>
+                <circle id="chartCursorEx" cx="604" cy="566" r="3.4" fill="var(--fluid-vent)" stroke="var(--surface)" stroke-width="1.1"/>
+
+                <!-- Chart-Legende -->
+                <line x1="572" y1="607" x2="590" y2="607" stroke="var(--fluid-high)" stroke-width="2.6"/>
+                <text x="595" y="611" font-size="12" fill="var(--text-muted)">Druck p</text>
+                <line x1="658" y1="607" x2="676" y2="607" stroke="var(--fluid-low)" stroke-width="2.2"/>
+                <text x="681" y="611" font-size="12" fill="var(--text-muted)">Einlasshub</text>
+                <line x1="762" y1="607" x2="780" y2="607" stroke="var(--fluid-vent)" stroke-width="2.2"/>
+                <text x="785" y="611" font-size="12" fill="var(--text-muted)">Auslasshub</text>
+                <line x1="868" y1="607" x2="886" y2="607" stroke="var(--text-muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+                <text x="891" y="611" font-size="12" fill="var(--text-muted)">Ref. i.O.</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bauteil-Info-Leiste (kein aria-live, um Screenreader nicht zu fluten; Auswahl wird über srAnnouncer gemeldet) -->
+        <div class="part-info-bar" id="partInfoBar">
+          <div class="part-info-head">
+            <span class="part-info-name" id="partInfoName">Bauteil anklicken für Details</span>
+            <span class="part-info-din" id="partInfoDin">Tipp: Auch per Tabulator &amp; Enter bedienbar</span>
+          </div>
+          <div class="part-info-body">
+            <div id="partInfoDesc">Ein Klick im Schnittbild auf Kolben, Pleuel, Kurbelwelle, Nockenwellen, Ventile, Zündkerze oder die Diagramme zeigt Fachdaten und Live-Zustand.</div>
+            <span class="part-info-state" id="partInfoState">Status: Bereit</span>
+          </div>
+        </div>
+
+        <!-- Legende -->
+        <div class="legend" aria-label="Farblegende">
+          <span class="legend-item"><span class="legend-swatch swatch-intake"></span>Ansaugen / Frischgas</span>
+          <span class="legend-item"><span class="legend-swatch swatch-comp"></span>Verdichten / warm</span>
+          <span class="legend-item"><span class="legend-swatch swatch-power"></span>Arbeiten / Verbrennung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-exhaust"></span>Ausstoßen / Abgas</span>
+          <span class="legend-item"><span class="legend-swatch swatch-overlap"></span>Ventilüberschneidung</span>
+          <span class="legend-item"><span class="legend-swatch swatch-coolant"></span>Kühlmantel</span>
+          <span class="legend-item"><span class="legend-swatch swatch-metal"></span>Schnittfläche Stahl/Alu</span>
+        </div>
+      </section>
+
+      <!-- Rechte Spalte: Steuerung & Telemetrie -->
+      <aside class="control-card" aria-label="Steuerung, Fehlersimulation und Messwerte">
+        <!-- Zustands-Banner (visuell; Screenreader-Ansagen gedrosselt über #srAnnouncer) -->
+        <div class="status-banner status-intake" id="statusBanner">
+          <strong id="statusTitle">1. Takt: Ansaugen (Ladungswechsel-OT)</strong>
+          <span id="statusText">Der Kolben startet bei OT nach unten; beide Ventile sind kurzzeitig überschneidend offen.</span>
+        </div>
+        <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+        <!-- Kurbelwinkel-Slider -->
+        <div class="control-section">
+          <label class="control-label" for="crankSlider">
+            <span>Kurbelwinkel (Arbeitszyklus)</span>
+            <span class="mono" id="crankSliderVal">0° KW</span>
+          </label>
+          <input type="range" id="crankSlider" min="0" max="720" step="1" value="0">
+          <div class="range-ticks" aria-hidden="true">
+            <span>0° OT</span>
+            <span>180° UT</span>
+            <span>360° Z-OT</span>
+            <span>540° UT</span>
+            <span>720° OT</span>
+          </div>
+        </div>
+
+        <!-- Play/Pause + Geschwindigkeit -->
+        <div class="play-row">
+          <button type="button" class="btn-play" id="playPauseBtn" aria-pressed="false">&#9654; Play (Animation)</button>
+          <div class="speed-box">
+            <label for="speedSlider">
+              <span>Tempo</span>
+              <span class="svg-mono" id="speedVal">60°/s</span>
+            </label>
+            <input type="range" id="speedSlider" min="15" max="240" step="5" value="60">
+          </div>
+        </div>
+
+        <!-- Direktsprung-Buttons -->
+        <div class="control-section">
+          <div class="control-label"><span>Direktsprung zu den Takten</span></div>
+          <div class="btn-grid">
+            <button type="button" data-jump="90">1. Ansaugen (90°)</button>
+            <button type="button" data-jump="270">2. Verdichten (270°)</button>
+            <button type="button" data-jump="360">3. Arbeiten (Zünd-OT)</button>
+            <button type="button" data-jump="630">4. Ausstoßen (630°)</button>
+            <button type="button" data-jump="0">Ventilüberschneidung (LW-OT)</button>
+            <button type="button" data-jump="348">Zündzeitpunkt (348°)</button>
+          </div>
+        </div>
+
+        <!-- Fehlersimulation -->
+        <div class="control-section">
+          <div class="control-label"><span>Werkstatt-Störung simulieren</span></div>
+          <div class="fault-list" role="radiogroup" aria-label="Fehlersimulation">
+            <label class="fault-option selected-ok" data-fault-label="normal">
+              <input type="radio" name="faultMode" value="normal" checked>
+              <span class="fault-text">
+                <strong>Normalbetrieb (Steuerzeiten i. O.)</strong>
+                <span>Eö 10° v. OT, Es 40° n. UT, ZZP 12° v. OT, Aö 45° v. UT, As 10° n. OT.</span>
+              </span>
+            </label>
+            <label class="fault-option" data-fault-label="belt">
+              <input type="radio" name="faultMode" value="belt">
+              <span class="fault-text">
+                <strong>Zahnriemen 2 Zähne versetzt (+30° NW spät)</strong>
+                <span>NW hinkt 30° NW (= 60° KW) hinterher: Einlass schließt erst bei 100° n. UT.</span>
+              </span>
+            </label>
+            <label class="fault-option" data-fault-label="misfire">
+              <input type="radio" name="faultMode" value="misfire">
+              <span class="fault-text">
+                <strong>Zündaussetzer (Zündkerze defekt)</strong>
+                <span>Kein Zündfunke im Zünd-OT, keine Verbrennungsspitze, rohes Gemisch im Abgas.</span>
+              </span>
+            </label>
+          </div>
+          <div class="fault-warning" id="faultWarning" role="alert"></div>
+        </div>
+
+        <!-- 6 Monospace-Telemetrie-Kacheln -->
+        <div class="control-section">
+          <div class="control-label"><span>Live-Messwerte (Telemetrie)</span></div>
+          <div class="telemetry-grid">
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Kurbelwinkel</span>
+              <span class="telemetry-value" id="telKw">0° KW</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Nockenwinkel</span>
+              <span class="telemetry-value" id="telNw">0.0° NW</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Aktueller Takt</span>
+              <span class="telemetry-value val-low" id="telStroke">1. Ansaugen</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Einlass-Hub</span>
+              <span class="telemetry-value" id="telInLift">0.00 mm</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Auslass-Hub</span>
+              <span class="telemetry-value" id="telExLift">0.00 mm</span>
+            </div>
+            <div class="telemetry-tile">
+              <span class="telemetry-label">Brennraumdruck</span>
+              <span class="telemetry-value" id="telPressure">0.95 bar</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Unterer Bereich: 5 standardmäßig eingeklappte Aufklappfelder -->
+    <section class="details-stack" aria-label="Vertiefendes Fachwissen und Selbstcheck">
+      <!-- 1. Aufbau & Bauteile -->
+      <details class="detail-panel">
+        <summary>1. Aufbau &amp; Bauteile (Kolben, Pleuel, KW, NW 2:1, Ventile)</summary>
+        <div class="detail-content">
+          <p>Ein moderner 4-Takt-Ottomotor mit DOHC-Ventiltrieb (Double Overhead Camshaft) trennt Einlass- und Auslassnockenwelle im Zylinderkopf. Alle Bauteile sind über den Steuertrieb exakt phasenrichtig gekoppelt (schematische Schnittdarstellung, nicht maßstäblich).</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Bauteil</th>
+                  <th>Werkstoff / Bauart</th>
+                  <th>Aufgabe im Arbeitszyklus</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Zylinderkopf &amp; Motorblock</strong></td>
+                  <td>Alu-Druckguss / Grauguss mit Kühlmantel</td>
+                  <td>Führen Kolben und Ventile, nehmen Gas- und Massenkräfte auf und leiten Verbrennungswärme über das Kühlmittel ab.</td>
+                </tr>
+                <tr>
+                  <td><strong>Kolben mit 3 Kolbenringen</strong></td>
+                  <td>Aluminium-Silizium-Legierung</td>
+                  <td>Bildet die bewegliche Brennraumwand. 2 Verdichtungsringe dichten Gasdruck ab; 1 Ölabstreifring dosiert den Schmierfilm.</td>
+                </tr>
+                <tr>
+                  <td><strong>Pleuelstange</strong></td>
+                  <td>Geschmiedeter Vergütungsstahl (I-Profil)</td>
+                  <td>Überträgt die Gaskraft vom Kolbenbolzen auf den Hubzapfen der Kurbelwelle.</td>
+                </tr>
+                <tr>
+                  <td><strong>Kurbelwelle (KW)</strong></td>
+                  <td>Guss- oder Schmiedestahl mit Gegengewichten</td>
+                  <td>Wandelt die Pleuelkraft über den Hebelarm des Hubzapfens in Drehmoment um. Gegengewichte kompensieren freie Massenkräfte und sorgen für ruhigen Motorlauf.</td>
+                </tr>
+                <tr>
+                  <td><strong>Nockenwellen (NW, 2:1)</strong></td>
+                  <td>Hohlwelle oder Schalenhartguss, gehärtete Nocken</td>
+                  <td>Steuern Öffnungszeitpunkt, Öffnungsdauer und Ventilhub. Laufen über Zahnriemen/Kette exakt mit halber KW-Drehzahl.</td>
+                </tr>
+                <tr>
+                  <td><strong>Einlass- &amp; Auslassventil</strong></td>
+                  <td>Chrom-Silizium- / natriumgefülltes Ventil, Sitzringe</td>
+                  <td>Schließen den Brennraum gasdicht an den Ventilsitzringen ab. Ventilfedern halten den Stößel sicher am Nocken (jederzeit spielfrei nur mit Hydrostößeln).</td>
+                </tr>
+                <tr>
+                  <td><strong>Zündkerze</strong></td>
+                  <td>Keramikisolator, Mittelelektrode, Masseelektrode</td>
+                  <td>Entflammt das verdichtete Kraftstoff-Luft-Gemisch per Hochspannungsfunken kurz vor Zünd-OT (ZZP 12° v. OT).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. Die 4 Takte & Ventilüberschneidung -->
+      <details class="detail-panel">
+        <summary>2. Die 4 Takte &amp; Ventilüberschneidung Schritt für Schritt</summary>
+        <div class="detail-content">
+          <ol>
+            <li><strong>1. Takt - Ansaugen (0° bis 180° KW):</strong> Der Kolben läuft von OT nach UT und vergrößert das Brennraumvolumen. Durch den entstehenden Unterdruck (ca. 0.8 bis 0.95 bar) strömt Frischgas über das geöffnete Einlassventil ein. Um die Massenträgheit der Gassäule zu nutzen (Nachladeeffekt), schließt das Einlassventil erst nach UT (<span class="mono-inline">Es = 40° n. UT</span>).</li>
+            <li><strong>2. Takt - Verdichten (180° bis 360° KW):</strong> Nach <span class="mono-inline">Es</span> sind beide Ventile geschlossen. Der Kolben bewegt sich nach oben und komprimiert das Gemisch auf etwa ein Zehntel des Ausgangsvolumens (Verdichtung <span class="mono-inline">&epsilon; &asymp; 10.5</span>). Druck und Temperatur steigen stark an. Kurz vor Zünd-OT (<span class="mono-inline">ZZP = 12° v. OT</span>) springt der Zündfunke über, da die Durchbrennzeit des Gemisches berücksichtigt werden muss.</li>
+            <li><strong>3. Takt - Arbeiten (360° bis 540° KW):</strong> Die Verbrennung erreicht kurz nach OT (ca. 12°-15° n. OT) ihren Spitzendruck (ca. 60 bar bei Volllast). Die heißen Gase drücken den Kolben kraftvoll nach UT. Bereits vor UT (<span class="mono-inline">Aö = 45° v. UT</span>) öffnet das Auslassventil, damit der Restdruck ohne unnötigen Ausschiebewiderstand abgebaut wird (Vorauslass).</li>
+            <li><strong>4. Takt - Ausstoßen (540° bis 720° KW):</strong> Der Kolben fährt wieder aufwärts und schiebt das Abgas über das geöffnete Auslassventil in den Abgaskrümmer (ca. 1.1 bis 1.2 bar). Das Auslassventil schließt erst nach OT (<span class="mono-inline">As = 10° n. OT</span>).</li>
+          </ol>
+          <p><strong>Besonderheit Ventilüberschneidung (LW-OT):</strong> Zwischen <span class="mono-inline">Eö = 10° v. OT</span> und <span class="mono-inline">As = 10° n. OT</span> sind beide Ventile für <strong>20° KW</strong> gleichzeitig leicht geöffnet. Die mit hoher Geschwindigkeit abströmenden Abgase erzeugen einen Sog, der das Nachfüllen von Frischgas verbessert und den Restgasanteil senkt (Spülwirkung).</p>
+        </div>
+      </details>
+
+      <!-- 3. Formeln & Tabellenbuch-Wissen -->
+      <details class="detail-panel">
+        <summary>3. Formeln &amp; Tabellenbuch-Wissen</summary>
+        <div class="detail-content">
+          <div class="formula-grid">
+            <div class="formula-box">
+              <strong>Einzelhubraum V_h</strong>
+              <code>V_h = (&pi; / 4) * d&sup2; * s</code>
+              <span>Modell-Rechenbeispiel (abgeglichen auf Simulations-Hub): Bohrung d = 78.0 mm, Hub s = 104.0 mm (r = 52 mm) &rarr; V_h &asymp; 497 cm&sup3; (4-Zylinder: V_H &asymp; 1988 cm&sup3;). Darstellung schematisch, nicht maßstäblich.</span>
+            </div>
+            <div class="formula-box">
+              <strong>Verdichtungsverhältnis &epsilon;</strong>
+              <code>&epsilon; = (V_h + V_c) / V_c</code>
+              <span>Ottomotor typisch 9.5:1 bis 12:1 (Saugmotor). Höheres &epsilon; verbessert den thermischen Wirkungsgrad, erhöht aber die Klopfneigung.</span>
+            </div>
+            <div class="formula-box">
+              <strong>Übersetzung Kurbelwelle : Nockenwelle</strong>
+              <code>i = n_KW / n_NW = z_NW / z_KW = 2 : 1</code>
+              <span>Ein kompletter 4-Takt-Zyklus dauert 720° KW (2 KW-Umdrehungen) = 360° NW (1 NW-Umdrehung).</span>
+            </div>
+            <div class="formula-box">
+              <strong>Zündabstand &amp; Zündfolge (4-Zylinder)</strong>
+              <code>&alpha;_Z = 720° KW / z = 180° KW</code>
+              <span>Übliche Zündfolge beim Reihen-4-Zylinder: <strong>1 - 3 - 4 - 2</strong>. Wenn Zyl. 1 im Zünd-OT steht, befindet sich Zyl. 4 in Überschneidung (LW-OT).</span>
+            </div>
+            <div class="formula-box">
+              <strong>Exakte Kolbenkinematik (Pleuelgleichung)</strong>
+              <code>y(&phi;) = r * cos(&phi;) + &radic;(l&sup2; - (r * sin(&phi;))&sup2;)</code>
+              <span>r = s / 2 = 52 mm, l = 148 mm (&lambda; = r / l &asymp; 0.351). Durch das endliche Schubstangenverhältnis bewegt sich der Kolben um OT schneller als um UT.</span>
+            </div>
+            <div class="formula-box">
+              <strong>Ventilüberschneidung &amp; Öffnungsdauer</strong>
+              <code>&alpha;_E = Eö + 180° + Es</code>
+              <span>Hier: &alpha;_E = 10° + 180° + 40° = 230° KW; &alpha;_A = 45° + 180° + 10° = 235° KW; Überschneidung = Eö + As = 20° KW.</span>
+            </div>
+          </div>
+          <p><strong>Prüfungstipp zur Steuerzeiten-Kontrolle:</strong> 1 Zahn Versatz entspricht je nach Zahnrad-Zähnezahl meist ca. 8° bis 15° NW (also 16° bis 30° KW). In dieser Simulation bedeuten 2 Zähne bei 24 Zähnen genau <strong>+30° NW spät = +60° KW spät</strong>.</p>
+        </div>
+      </details>
+
+      <!-- 4. Typische Störungen & Werkstatt-Diagnose -->
+      <details class="detail-panel">
+        <summary>4. Typische Störungen &amp; Werkstatt-Diagnose</summary>
+        <div class="detail-content">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fehlerbild</th>
+                  <th>Symptome &amp; Messwerte</th>
+                  <th>Prüf- &amp; Diagnoseverfahren in der Werkstatt</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Zahnriemen / Steuerkette versetzt</strong></td>
+                  <td>Leistungsverlust, unrunder Leerlauf, stark abgefallene Kompression (z. B. 6-8 bar statt 12-15 bar), Fehlerspeichereintrag Nockenwellen-/Kurbelwellen-Korrelation (z. B. P0016). Bei Nicht-Freiläufern droht Kolben-Ventil-Kontakt!</td>
+                  <td>1. Motor in Drehrichtung von Hand auf OT Zyl. 1 stellen.<br>2. OT-Markierungen an KW-Riemenscheibe/Schwungrad und NW-Rädern prüfen.<br>3. Hersteller-Absteckwerkzeug (Arretierdorn / Einstelllineal) ansetzen.</td>
+                </tr>
+                <tr>
+                  <td><strong>Zündaussetzer (Kerze, Spule, Kabel)</strong></td>
+                  <td>Ruckeln, Blinken der MKL (Katalysator-Gefahr!), stark erhöhte HC-Werte im Abgas, deutlicher Leistungsabfall. Keine Druckspitze über Verdichtungsdruck hinaus.</td>
+                  <td>1. Fehlerspeicher auslesen (P0300-P0304).<br>2. Zündkerzenbild prüfen (nass = Kraftstoff vorhanden, kein Funke).<br>3. Zündspule quer tauschen (wandert der Fehler?).<br>4. Hochspannungsverlauf per Oszilloskop prüfen.</td>
+                </tr>
+                <tr>
+                  <td><strong>Undichtes Ventil / verschlissene Kolbenringe</strong></td>
+                  <td>Kompressionsdruck auf einem oder mehreren Zylindern deutlich niedriger (&gt; 3 bar Abweichung zwischen Zylindern).</td>
+                  <td>1. <strong>Kompressionsdruckprüfung</strong> (alle Kerzen raus, Vollgas, Batterie voll).<br>2. <strong>Druckverlustprüfung</strong> (Zyl. auf Zünd-OT, Druckluft einleiten): Zischen am Auspuff = Auslassventil; Ansaugtrakt = Einlassventil; Öleinfülldeckel = Kolbenringe; Ausgleichsbehälter = Kopfdichtung.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Wichtiger Sicherheitshinweis:</strong> Bei Verdacht auf übergesprungenen Zahnriemen oder gerissene Steuerkette den Motor niemals per Anlasser weiterdrehen, sondern nur vorsichtig von Hand prüfen, um teure Ventilschäden (verbogene Ventile, beschädigte Kolbenböden) zu vermeiden.</p>
+        </div>
+      </details>
+
+      <!-- 5. Selbstcheck: 3 Prüfungsfragen -->
+      <details class="detail-panel">
+        <summary>5. Selbstcheck: 3 Prüfungsfragen (interaktiv)</summary>
+        <div class="detail-content">
+          <div class="quiz-list" id="quizList">
+            <!-- Frage 1 (richtige Antwort: b) -->
+            <div class="quiz-card" data-question="0">
+              <p class="quiz-question">1. Bei einem 4-Takt-Ottomotor läuft die Kurbelwelle mit 3000 1/min. Wie schnell dreht sich die Einlassnockenwelle und wie viele Grad Kurbelwinkel dauert ein kompletter Arbeitszyklus?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-option" data-answer="a">3000 1/min und 360° KW</button>
+                <button type="button" class="quiz-option" data-answer="b">1500 1/min und 720° KW</button>
+                <button type="button" class="quiz-option" data-answer="c">6000 1/min und 720° KW</button>
+              </div>
+              <div class="quiz-feedback" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- Frage 2 (richtige Antwort: a) -->
+            <div class="quiz-card" data-question="1">
+              <p class="quiz-question">2. In welchem Moment eines 4-Takt-Zyklus findet die Ventilüberschneidung (beide Ventile kurzzeitig gleichzeitig geöffnet) statt?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-option" data-answer="a">Um den Ladungswechsel-OT (0° / 720° KW) zwischen Ausstoßen und Ansaugen</button>
+                <button type="button" class="quiz-option" data-answer="b">Um den Zünd-OT (360° KW) zwischen Verdichten und Arbeiten</button>
+                <button type="button" class="quiz-option" data-answer="c">Um den UT (180° KW) zwischen Ansaugen und Verdichten</button>
+              </div>
+              <div class="quiz-feedback" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- Frage 3 (richtige Antwort: c) -->
+            <div class="quiz-card" data-question="2">
+              <p class="quiz-question">3. Der Zahnriemen ist um +30° NW Richtung &quot;spät&quot; versetzt. Um wie viel Grad Kurbelwinkel verschieben sich die Steuerzeiten und welche Hauptfolge tritt im Verdichtungstakt auf?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-option" data-answer="a">30° KW spät; die Kompression steigt durch längere Füllung stark an</button>
+                <button type="button" class="quiz-option" data-answer="b">15° KW früh; die Zündkerze erzeugt keinen Funken mehr</button>
+                <button type="button" class="quiz-option" data-answer="c">60° KW spät; das Einlassventil schließt viel zu spät, Gemisch wird zurückgeschoben (Kompressionsverlust)</button>
+              </div>
+              <div class="quiz-feedback" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="quiz-footer">
+            <div class="quiz-score" id="quizScore" role="status" aria-live="polite">Auswertung: 0 / 3 Fragen beantwortet</div>
+            <button type="button" id="quizResetBtn">Quiz zurücksetzen</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      Interaktive Offline-Visualisierung für den Kfz-Mechatronik-Unterricht (Europa-Lehrmittel / DIN-ISO-Niveau).
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. Konstate Motor-Geometrie & Steuerzeiten (DIN/Lehrbuch)
+      // ============================================================
+      const ENGINE = {
+        cx: 290,
+        cy: 496,
+        r: 52,            // Kurbelradius (Hub s = 104 px)
+        l: 148,           // Pleuellaenge (lambda = r/l = 0.3514)
+        epsilon: 10.5,    // Verdichtungsverhaeltnis
+        // Steuerzeiten (Normalbetrieb, Grad KW)
+        eoeBeforeOT: 10,  // Einlass oeffnet: 10° v. OT (= 710°)
+        esAfterUT: 40,    // Einlass schliesst: 40° n. UT (= 220°)
+        aoeBeforeUT: 45,  // Auslass oeffnet: 45° v. UT (= 495°)
+        asAfterOT: 10,    // Auslass schliesst: 10° n. OT (= 10° / 730°)
+        zzpBeforeOT: 12,  // Zuendzeitpunkt: 12° v. Zuend-OT (= 348°)
+        maxInLiftMm: 10.2,
+        maxExLiftMm: 9.6,
+        maxLiftPx: 15.5,
+        camBaseR: 15.0,
+        // Spirale
+        spCx: 758,
+        spCy: 224,
+        spR0: 62,
+        spPitch: 68,      // Radiuszunahme ueber 720° (62 -> 96 -> 130)
+        // Chart Plot-Fläche (x: 604..920, y: 450..568, rechte Achse Ventilhub 0..12 mm)
+        chX0: 604,
+        chW: 316,
+        chY0: 450,
+        chH: 118,
+        chMaxP: 70,
+        chMaxLiftMm: 12
+      };
+
+      const IN_CENTER = 105;     // Mitte zwischen 710 (-10) und 220
+      const IN_HALF_DUR = 115;   // (10 + 180 + 40) / 2
+      const EX_CENTER = 612.5;   // Mitte zwischen 495 und 730 (+10)
+      const EX_HALF_DUR = 117.5; // (45 + 180 + 10) / 2
+
+      // Fokus-Zoom-Bildausschnitte (x, y, w, h in viewBox 980x640)
+      const FOCUS_VIEWS = {
+        all:        { x: 0,   y: 0,   w: 980, h: 640 },
+        valvetrain: { x: 70,  y: 38,  w: 458, h: 244 },
+        crank:      { x: 68,  y: 254, w: 462, h: 336 },
+        spiral:     { x: 552, y: 10,  w: 420, h: 398 },
+        chart:      { x: 552, y: 406, w: 420, h: 222 }
+      };
+
+      // Bauteil-Datenbank für anklickbare data-part Hotspots
+      const PARTS = {
+        intake_cam: {
+          name: 'Einlass-Nockenwelle',
+          din: 'DOHC / Übersetzung 2:1 (i = 2)',
+          desc: 'Öffnet das Einlassventil mechanisch über Nocken und Tassenstößel. Dreht exakt mit halber Kurbelwellendrehzahl.'
+        },
+        exhaust_cam: {
+          name: 'Auslass-Nockenwelle',
+          din: 'DOHC / Übersetzung 2:1 (i = 2)',
+          desc: 'Öffnet das Auslassventil ab 45° v. UT bis 10° n. OT zum schnellen Ausstoßen des Abgases. Dreht mit halber KW-Drehzahl.'
+        },
+        intake_valve: {
+          name: 'Einlassventil mit Feder & Stößel',
+          din: 'Steuerorgan Ladungswechsel (Eö 10° v. OT / Es 40° n. UT)',
+          desc: 'Gibt den Einlasskanal für Frischgas frei. Die Ventilfeder schließt das Ventil am Sitzring und hält den Tassenstößel am Nocken (jederzeit spielfrei nur in Verbindung mit Hydrostößeln).'
+        },
+        exhaust_valve: {
+          name: 'Auslassventil mit Feder & Stößel',
+          din: 'Steuerorgan Abgas (Aö 45° v. UT / As 10° n. OT)',
+          desc: 'Thermisch hochbelastetes Bauteil (bis 800 °C). Schließt im Verdichtungs- und Arbeitstakt den Brennraum gasdicht am Ventilsitzring ab.'
+        },
+        spark_plug: {
+          name: 'Zündkerze',
+          din: 'Mittelposition / ZZP 12° v. Zünd-OT',
+          desc: 'Erzeugt ab 12° v. OT (348° KW) einen Hochspannungsfunken, um den Flammenkern im verdichteten Gemisch rechtzeitig zu starten.'
+        },
+        combustion_chamber: {
+          name: 'Brennraum (Dachbrennraum / Pent-Roof)',
+          din: 'Kompressionsvolumen V_c / epsilon = 10.5',
+          desc: 'Kompakter Raum mit an die Ventilwinkel (±18.28°) angepasster Dachneigung. Zentrale Kerzenlage verkürzt die Brennwege und mindert Klopfneigung.'
+        },
+        piston: {
+          name: 'Kolben mit 3 Kolbenringen',
+          din: 'AlSi-Kolben / 2 Verdichtungs- + 1 Ölabstreifring',
+          desc: 'Überträgt die Gaskraft auf den Kolbenbolzen. Die Ringe dichten gegen Verbrennungsdruck ab und streifen überschüssiges Öl ab.'
+        },
+        conrod: {
+          name: 'Pleuelstange (Exakte Kinematik)',
+          din: 'I-Profil / l = 148 mm, lambda = 0.351 (schematisch)',
+          desc: 'Verbindet Kolbenbolzen und Hubzapfen und überträgt die Gaskraft. Durch die endliche Pleuellänge verläuft die Kolbenbewegung nicht rein sinusförmig (Darstellung nicht maßstäblich).'
+        },
+        crankshaft: {
+          name: 'Kurbelwelle mit Gegengewicht',
+          din: 'Hubzapfen r = 52 mm / Hub s = 104 mm (nicht maßstäblich)',
+          desc: 'Wandelt die Pleuelkraft über den Hebelarm des Hubzapfens in Drehmoment um. Gegengewichte gleichen freie Massenkräfte der Kurbelwangen aus.'
+        },
+        cooling_jacket: {
+          name: 'Motorblock, Zylinderkopf, Kühlmantel & Ölwanne',
+          din: 'Schnittdarstellung mit 45°-Schraffur',
+          desc: 'Der umlaufende Kühlmantel führt Verbrennungswärme über das Kühlmittel ab. Die angeflanschte Ölwanne sammelt das Motoröl zur Schmierung.'
+        },
+        timing_drive: {
+          name: 'Steuertrieb (Zahnriemen / Steuerkette)',
+          din: 'Phasenkopplung KW : NW = 2 : 1',
+          desc: 'Verbindet Kurbelwellen-Steuerrad (r = 14) mit beiden doppelt so großen Nockenwellenrädern (r = 28). OT-Markierungen müssen fluchten!'
+        },
+        timing_diagram: {
+          name: '720°-Steuerzeitendiagramm & Druckverlauf',
+          din: 'Spiraldarstellung (2 Umdrehungen KW) + Indikatordiagramm',
+          desc: 'Zeigt synchron alle 4 Takte, Ventilöffnungswinkel, Ventilüberschneidung (20° KW), ZZP sowie Zylinderdruck (bar) und Ventilhub (mm).'
+        }
+      };
+
+      const QUIZ_DATA = [
+        {
+          correct: 'b',
+          explain: 'Richtig! Im 4-Takt-Verfahren gilt n_NW = n_KW / 2 (hier 3000 / 2 = 1500 1/min). Für alle 4 Takte benötigt die Kurbelwelle 2 volle Umdrehungen (720° KW).'
+        },
+        {
+          correct: 'a',
+          explain: 'Richtig! Im Ladungswechsel-OT (0° / 720° KW) öffnet Einlass bereits 10° v. OT und Auslass schließt erst 10° n. OT. Diese 20° KW Überschneidung verbessern die Füllung.'
+        },
+        {
+          correct: 'c',
+          explain: 'Richtig! 30° NW entsprechen wegen der 2:1-Übersetzung exakt 60° KW. Das Einlassventil schließt erst bei 100° n. UT, sodass Frischgas in den Saugkanal zurückgedrückt wird.'
+        }
+      ];
+
+      // ============================================================
+      // 2. Anwendungszustand
+      // ============================================================
+      const state = {
+        angle: 0,           // 0..720 °KW
+        fault: 'normal',    // 'normal' | 'belt' | 'misfire'
+        playing: false,
+        speed: 60,          // Grad KW pro Sekunde
+        selectedPart: null,
+        labelsHidden: false,
+        quizAnswered: {},
+        // Zoom & Pan
+        scale: 1,
+        tx: 0,
+        ty: 0
+      };
+
+      let rafId = null;
+      let lastTs = 0;
+
+      // ============================================================
+      // 3. DOM-Referenzen
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+      const htmlEl = document.documentElement;
+      const svgStage = $('svgStage');
+      const engineSvg = $('engineSvg');
+      const viewport = $('viewport');
+      const workspaceEl = $('workspaceEl');
+      const stageCard = $('stageCard');
+      const srAnnouncer = $('srAnnouncer');
+
+      const crankSlider = $('crankSlider');
+      const crankSliderVal = $('crankSliderVal');
+      const speedSlider = $('speedSlider');
+      const speedVal = $('speedVal');
+      const playPauseBtn = $('playPauseBtn');
+      const toggleLabelsBtn = $('toggleLabelsBtn');
+      const themeToggleBtn = $('themeToggleBtn');
+      const resetBtn = $('resetBtn');
+      const zoomOutBtn = $('zoomOutBtn');
+      const zoomInBtn = $('zoomInBtn');
+      const zoomResetBtn = $('zoomResetBtn');
+      const fullscreenBtn = $('fullscreenBtn');
+      const zoomReadout = $('zoomReadout');
+
+      const statusBanner = $('statusBanner');
+      const statusTitle = $('statusTitle');
+      const statusText = $('statusText');
+      const faultWarning = $('faultWarning');
+
+      const telKw = $('telKw');
+      const telNw = $('telNw');
+      const telStroke = $('telStroke');
+      const telInLift = $('telInLift');
+      const telExLift = $('telExLift');
+      const telPressure = $('telPressure');
+
+      const partInfoName = $('partInfoName');
+      const partInfoDin = $('partInfoDin');
+      const partInfoDesc = $('partInfoDesc');
+      const partInfoState = $('partInfoState');
+
+      // SVG-Elemente
+      const intakeCamLobeGroup = $('intakeCamLobeGroup');
+      const exhaustCamLobeGroup = $('exhaustCamLobeGroup');
+      const intakeCamPulley = $('intakeCamPulley');
+      const exhaustCamPulley = $('exhaustCamPulley');
+      const intakeValveMoving = $('intakeValveMoving');
+      const exhaustValveMoving = $('exhaustValveMoving');
+      const intakeSpringPath = $('intakeSpringPath');
+      const exhaustSpringPath = $('exhaustSpringPath');
+      const timingBeltTeeth = $('timingBeltTeeth');
+      const crankRotor = $('crankRotor');
+      const conrodBody = $('conrodBody');
+      const conrodFlute = $('conrodFlute');
+      const conrodBigEnd = $('conrodBigEnd');
+      const conrodBigEndInner = $('conrodBigEndInner');
+      const pistonGroup = $('pistonGroup');
+      const chamberFill = $('chamberFill');
+      const flameFront = $('flameFront');
+      const sparkEffect = $('sparkEffect');
+      const intakeFlowStream = $('intakeFlowStream');
+      const intakeBackflowStream = $('intakeBackflowStream');
+      const exhaustFlowStream = $('exhaustFlowStream');
+      const exhaustBackflowStream = $('exhaustBackflowStream');
+      const arrowExPath = $('arrowExPath');
+      const overlapFlowStream = $('overlapFlowStream');
+      const collisionWarnLine = $('collisionWarnLine');
+      const collisionWarnRing = $('collisionWarnRing');
+      const collisionWarnBadge = $('collisionWarnBadge');
+      const svgAngleBadge = $('svgAngleBadge');
+
+      const leaderInValve = $('leaderInValve');
+      const dotInValve = $('dotInValve');
+      const leaderPiston = $('leaderPiston');
+      const dotPiston = $('dotPiston');
+      const leaderConrod = $('leaderConrod');
+      const dotConrod = $('dotConrod');
+      const leaderExValve = $('leaderExValve');
+      const dotExValve = $('dotExValve');
+
+      const spiralTrackBase = $('spiralTrackBase');
+      const spiralArcIntake = $('spiralArcIntake');
+      const spiralArcComp = $('spiralArcComp');
+      const spiralArcPower = $('spiralArcPower');
+      const spiralArcExhaust = $('spiralArcExhaust');
+      const spiralOverlapWedge = $('spiralOverlapWedge');
+      const spiralValveIntakeArc = $('spiralValveIntakeArc');
+      const spiralValveExhaustArc = $('spiralValveExhaustArc');
+      const leaderEoe = $('leaderEoe');
+      const leaderEoeHalo = $('leaderEoeHalo');
+      const leaderAs = $('leaderAs');
+      const leaderAsHalo = $('leaderAsHalo');
+      const leaderZzp = $('leaderZzp');
+      const leaderZzpHalo = $('leaderZzpHalo');
+      const leaderEs = $('leaderEs');
+      const leaderEsHalo = $('leaderEsHalo');
+      const leaderAoe = $('leaderAoe');
+      const leaderAoeHalo = $('leaderAoeHalo');
+      const dotEoe = $('dotEoe');
+      const dotEs = $('dotEs');
+      const dotAoe = $('dotAoe');
+      const dotAs = $('dotAs');
+      const lblEoe = $('lblEoe');
+      const lblAs = $('lblAs');
+      const lblEs = $('lblEs');
+      const lblEsSub = $('lblEsSub');
+      const lblAoe = $('lblAoe');
+      const lblAoeSub = $('lblAoeSub');
+      const spiralZzpMarker = $('spiralZzpMarker');
+      const spiralPointerLine = $('spiralPointerLine');
+      const spiralPointerTip = $('spiralPointerTip');
+      const spiralCenterDeg = $('spiralCenterDeg');
+      const spiralCenterSub = $('spiralCenterSub');
+      const spiralFaultBadge = $('spiralFaultBadge');
+
+      const chartNormalRefPath = $('chartNormalRefPath');
+      const chartIntakeLiftPath = $('chartIntakeLiftPath');
+      const chartExhaustLiftPath = $('chartExhaustLiftPath');
+      const chartPressurePath = $('chartPressurePath');
+      const chartZzpDot = $('chartZzpDot');
+      const chartCursorLine = $('chartCursorLine');
+      const chartCursorP = $('chartCursorP');
+      const chartCursorIn = $('chartCursorIn');
+      const chartCursorEx = $('chartCursorEx');
+      const quizResetBtn = $('quizResetBtn');
+
+      let lastAnnouncedKey = '';
+      let lastAnnouncedAt = 0;
+
+      // ============================================================
+      // 4. Mathematische Hilfsfunktionen (Kinematik & Physik)
+      // ============================================================
+      function mod720(deg) {
+        return ((deg % 720) + 720) % 720;
+      }
+
+      function circularDelta(deg, center) {
+        let d = mod720(deg) - mod720(center);
+        while (d > 360) d -= 720;
+        while (d < -360) d += 720;
+        return d;
+      }
+
+      function camShiftKw(faultMode) {
+        // +30° NW spaet = +60° KW spaet
+        return faultMode === 'belt' ? 60 : 0;
+      }
+
+      function getIntakeLiftFraction(degKw, faultMode) {
+        const eff = mod720(degKw - camShiftKw(faultMode));
+        const d = Math.abs(circularDelta(eff, IN_CENTER));
+        if (d >= IN_HALF_DUR) return 0;
+        const norm = d / IN_HALF_DUR;
+        return Math.pow(Math.max(0, Math.cos(Math.PI * 0.5 * norm)), 1.15);
+      }
+
+      function getExhaustLiftFraction(degKw, faultMode) {
+        const eff = mod720(degKw - camShiftKw(faultMode));
+        const d = Math.abs(circularDelta(eff, EX_CENTER));
+        if (d >= EX_HALF_DUR) return 0;
+        const norm = d / EX_HALF_DUR;
+        return Math.pow(Math.max(0, Math.cos(Math.PI * 0.5 * norm)), 1.15);
+      }
+
+      // Exakte Pleuelgleichung: y(phi) = r * cos(phi) + sqrt(l^2 - (r * sin(phi))^2)
+      function getKinematics(degKw) {
+        const phi = degKw * Math.PI / 180;
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+        const r = ENGINE.r;
+        const l = ENGINE.l;
+        const distFromCrank = r * cosP + Math.sqrt(l * l - r * r * sinP * sinP);
+        const pistonPinX = ENGINE.cx;
+        const pistonPinY = ENGINE.cy - distFromCrank;
+        const crankPinX = ENGINE.cx + r * sinP;
+        const crankPinY = ENGINE.cy - r * cosP;
+        const crownY = pistonPinY - 30;
+        const strokePos = (r + l) - distFromCrank; // 0 (OT) bis 2r (UT)
+        const strokeFrac = strokePos / (2 * r);
+        return {
+          phi,
+          distFromCrank,
+          pistonPinX,
+          pistonPinY,
+          crankPinX,
+          crankPinY,
+          crownY,
+          strokePos,
+          strokeFrac
+        };
+      }
+
+      // Realistischer Zylinderdruck p(phi) in bar (stetig & physikalisch plausibel)
+      function getPressureBar(degKw, faultMode) {
+        const a = mod720(degKw);
+        const kin = getKinematics(a);
+        const vNorm = 1 + (ENGINE.epsilon - 1) * kin.strokeFrac; // 1 (OT) .. 10.5 (UT)
+
+        const esAngle = faultMode === 'belt' ? 280 : 220;
+        const aoe = faultMode === 'belt' ? 555 : 495;
+        const kinTrap = getKinematics(esAngle);
+        const vTrap = 1 + (ENGINE.epsilon - 1) * kinTrap.strokeFrac;
+        const vTrapNorm = 1 + (ENGINE.epsilon - 1) * getKinematics(220).strokeFrac;
+
+        const pTrap = 0.94;
+        const kappa = 1.25;
+        const zzp = 348;
+
+        // 1. Ansaugen & Nachladen (0..esAngle)
+        if (a <= esAngle) {
+          if (a < 180) {
+            return 0.95 - 0.14 * Math.sin(a * Math.PI / 180);
+          }
+          const span = esAngle - 180;
+          const t = span > 0 ? (a - 180) / span : 1;
+          const backBump = faultMode === 'belt' ? 0.22 * Math.sin(t * Math.PI) : 0;
+          return 0.95 - 0.01 * t + backBump;
+        }
+
+        // 2. Hilfsfunktion fuer Druck vor Auslass oeffnet (stetig bei Blowdown!)
+        const chargeFactor = faultMode === 'belt' ? (vTrap / vTrapNorm) * 0.72 : 1.0;
+        const dpMax = 72.0 * chargeFactor;
+        const dur = 46;
+
+        function firingPressureAt(ang) {
+          const kA = getKinematics(ang);
+          const vA = 1 + (ENGINE.epsilon - 1) * kA.strokeFrac;
+          const pMot = pTrap * Math.pow(vTrap / vA, kappa);
+          if (faultMode === 'misfire' || ang < zzp) {
+            return pMot;
+          }
+          const frac = Math.min(1, (ang - zzp) / dur);
+          const xb = 1 - Math.exp(-5.0 * Math.pow(frac, 2.6));
+          const pComb = dpMax * xb * Math.pow(1.08 / Math.max(1.0, vA), 1.20);
+          return pMot + pComb;
+        }
+
+        // 3. Verdichten & Arbeiten (esAngle..aoe)
+        if (a <= aoe) {
+          return firingPressureAt(a);
+        }
+
+        // 4. Vorauslass (Blowdown) & Ausstoßen (aoe..720)
+        const pAtAoe = firingPressureAt(aoe);
+        const tEx = (a - aoe) / (720 - aoe);
+        const pExBase = 1.20 - 0.25 * Math.pow(tEx, 1.5);
+        return pExBase + Math.max(0, pAtAoe - pExBase) * Math.exp(-tEx * 10.5);
+      }
+
+      function valveWorldPoint(tx, ty, angleDeg, lx, ly) {
+        const rad = angleDeg * Math.PI / 180;
+        return {
+          x: tx + lx * Math.cos(rad) - ly * Math.sin(rad),
+          y: ty + lx * Math.sin(rad) + ly * Math.cos(rad)
+        };
+      }
+
+      function getTimingLabels(faultMode) {
+        if (faultMode === 'belt') {
+          return {
+            eoe: '50° n. OT',
+            es: '100° n. UT',
+            aoe: '15° n. UT',
+            as: '70° n. OT'
+          };
+        }
+        return {
+          eoe: '10° v. OT',
+          es: '40° n. UT',
+          aoe: '45° v. UT',
+          as: '10° n. OT'
+        };
+      }
+
+      function getStrokeInfo(dispDeg) {
+        if (dispDeg >= 720) return { index: 4, name: '4. Ausstoßen', cls: '', bannerCls: 'status-exhaust' };
+        const a = mod720(dispDeg);
+        if (a < 180) return { index: 1, name: '1. Ansaugen', cls: 'val-low', bannerCls: 'status-intake' };
+        if (a < 360) return { index: 2, name: '2. Verdichten', cls: 'val-work', bannerCls: 'status-comp' };
+        if (a < 540) return { index: 3, name: '3. Arbeiten', cls: 'val-high', bannerCls: 'status-power' };
+        return { index: 4, name: '4. Ausstoßen', cls: '', bannerCls: 'status-exhaust' };
+      }
+
+      // ============================================================
+      // 5. Statische Geometrie aufbauen (Nocken, Spirale, Chart)
+      // ============================================================
+      function buildCamLobePath(halfDurDeg, lobeOffsetDeg, maxPx) {
+        // Exakte polare Nockenform in lokalen Koordinaten (0° = +Y Richtung Stoessel)
+        const pts = [];
+        const steps = 96;
+        for (let i = 0; i < steps; i++) {
+          const deg = (i / steps) * 360; // 0..360° NW
+          let delta = deg - lobeOffsetDeg;
+          while (delta > 180) delta -= 360;
+          while (delta < -180) delta += 360;
+          const kwDelta = Math.abs(delta * 2);
+          let lift = 0;
+          if (kwDelta < halfDurDeg) {
+            const norm = kwDelta / halfDurDeg;
+            lift = maxPx * Math.pow(Math.max(0, Math.cos(Math.PI * 0.5 * norm)), 1.15);
+          }
+          const r = ENGINE.camBaseR + lift;
+          // 0° zeigt nach unten (+Y), CW-Orientierung passend zu SVG rotate
+          const rad = deg * Math.PI / 180;
+          const x = -r * Math.sin(rad);
+          const y = r * Math.cos(rad);
+          pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`);
+        }
+        return pts.join(' ') + ' Z';
+      }
+
+      function buildSpringPath(topY, bottomY, coils, halfW) {
+        const pts = [];
+        const total = bottomY - topY;
+        pts.push(`M ${-halfW * 0.6} ${topY.toFixed(1)} L ${halfW} ${(topY + 1.5).toFixed(1)}`);
+        for (let i = 1; i <= coils * 2 - 1; i++) {
+          const y = topY + (i / (coils * 2)) * total;
+          const x = (i % 2 === 1) ? -halfW : halfW;
+          pts.push(`L ${x} ${y.toFixed(1)}`);
+        }
+        pts.push(`L ${halfW * 0.6} ${bottomY.toFixed(1)}`);
+        return pts.join(' ');
+      }
+
+      function spiralPoint(degKw, radialOffset) {
+        const r = ENGINE.spR0 + (degKw / 720) * ENGINE.spPitch + (radialOffset || 0);
+        const rad = (degKw - 90) * Math.PI / 180;
+        return {
+          x: ENGINE.spCx + r * Math.cos(rad),
+          y: ENGINE.spCy + r * Math.sin(rad),
+          r
+        };
+      }
+
+      function buildSpiralPath(startDeg, endDeg, radialOffset, stepDeg) {
+        const step = stepDeg || 4;
+        const pts = [];
+        for (let d = startDeg; d <= endDeg; d += step) {
+          const p = spiralPoint(d, radialOffset);
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+        }
+        const pEnd = spiralPoint(endDeg, radialOffset);
+        pts.push(`L ${pEnd.x.toFixed(1)} ${pEnd.y.toFixed(1)}`);
+        return pts.join(' ');
+      }
+
+      function buildSpiralBand(startDeg, endDeg, innerOff, outerOff, stepDeg) {
+        const step = stepDeg || 2;
+        const pts = [];
+        for (let d = startDeg; d <= endDeg; d += step) {
+          const p = spiralPoint(d, outerOff);
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+        }
+        const pOutEnd = spiralPoint(endDeg, outerOff);
+        pts.push(`L ${pOutEnd.x.toFixed(1)} ${pOutEnd.y.toFixed(1)}`);
+        for (let d = endDeg; d >= startDeg; d -= step) {
+          const p = spiralPoint(d, innerOff);
+          pts.push(`L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+        }
+        const pInStart = spiralPoint(startDeg, innerOff);
+        pts.push(`L ${pInStart.x.toFixed(1)} ${pInStart.y.toFixed(1)} Z`);
+        return pts.join(' ');
+      }
+
+      function setLeader(lineEl, haloEl, x1, y1, x2, y2) {
+        const sx1 = x1.toFixed(1), sy1 = y1.toFixed(1);
+        const sx2 = x2.toFixed(1), sy2 = y2.toFixed(1);
+        lineEl.setAttribute('x1', sx1);
+        lineEl.setAttribute('y1', sy1);
+        lineEl.setAttribute('x2', sx2);
+        lineEl.setAttribute('y2', sy2);
+        if (haloEl) {
+          haloEl.setAttribute('x1', sx1);
+          haloEl.setAttribute('y1', sy1);
+          haloEl.setAttribute('x2', sx2);
+          haloEl.setAttribute('y2', sy2);
+        }
+      }
+
+      function buildStaticSpiral() {
+        spiralTrackBase.setAttribute('d', buildSpiralPath(0, 720, 0, 4));
+        spiralArcIntake.setAttribute('d', buildSpiralPath(0, 180, 0, 4));
+        spiralArcComp.setAttribute('d', buildSpiralPath(180, 360, 0, 4));
+        spiralArcPower.setAttribute('d', buildSpiralPath(360, 540, 0, 4));
+        spiralArcExhaust.setAttribute('d', buildSpiralPath(540, 720, 0, 4));
+
+        // ZZP-Punkt (immer bei 348° KW) + feste Führungslinie
+        const pZzp = spiralPoint(348, 0);
+        spiralZzpMarker.setAttribute('transform', `translate(${pZzp.x.toFixed(1)} ${pZzp.y.toFixed(1)})`);
+        setLeader(leaderZzp, leaderZzpHalo, 646, 118, pZzp.x, pZzp.y);
+      }
+
+      function updateFaultGeometry() {
+        const shift = camShiftKw(state.fault);
+        const tLabels = getTimingLabels(state.fault);
+
+        // Ventil-Öffnungsbögen, Endpunkte, dynamische Labels & Überschneidungsbänder in der Spirale aktualisieren
+        if (shift === 0) {
+          // Normal: Einlass 710..720 (+11) + 0..220 (-11); Auslass 495..720 (+15.5) + 0..10 (-15.5)
+          const inD = buildSpiralPath(710, 720, 11, 2) + ' ' + buildSpiralPath(0, 220, -11, 4);
+          const exD = buildSpiralPath(495, 720, 15.5, 4) + ' ' + buildSpiralPath(0, 10, -15.5, 2);
+          spiralValveIntakeArc.setAttribute('d', inD);
+          spiralValveExhaustArc.setAttribute('d', exD);
+
+          const pEoe = spiralPoint(710, 11);
+          const pEs = spiralPoint(220, -11);
+          const pAoe = spiralPoint(495, 15.5);
+          const pAs = spiralPoint(10, -15.5);
+          dotEoe.setAttribute('cx', pEoe.x.toFixed(1)); dotEoe.setAttribute('cy', pEoe.y.toFixed(1));
+          dotEs.setAttribute('cx', pEs.x.toFixed(1));   dotEs.setAttribute('cy', pEs.y.toFixed(1));
+          dotAoe.setAttribute('cx', pAoe.x.toFixed(1)); dotAoe.setAttribute('cy', pAoe.y.toFixed(1));
+          dotAs.setAttribute('cx', pAs.x.toFixed(1));   dotAs.setAttribute('cy', pAs.y.toFixed(1));
+
+          // Dynamische Steuerzeiten-Labels + Führungslinien
+          lblEoe.textContent = `Eö ${tLabels.eoe}`;
+          lblEoe.setAttribute('x', '656'); lblEoe.setAttribute('y', '76'); lblEoe.setAttribute('text-anchor', 'end');
+          setLeader(leaderEoe, leaderEoeHalo, 660, 72, pEoe.x, pEoe.y);
+
+          lblAs.textContent = `As ${tLabels.as}`;
+          lblAs.setAttribute('x', '854'); lblAs.setAttribute('y', '76'); lblAs.setAttribute('text-anchor', 'start');
+          setLeader(leaderAs, leaderAsHalo, 850, 72, pAs.x, pAs.y);
+
+          lblEs.textContent = 'Es';
+          lblEs.setAttribute('x', '640'); lblEs.setAttribute('y', '332'); lblEs.setAttribute('text-anchor', 'end');
+          lblEsSub.textContent = tLabels.es;
+          lblEsSub.setAttribute('x', '640'); lblEsSub.setAttribute('y', '347'); lblEsSub.setAttribute('text-anchor', 'end');
+          setLeader(leaderEs, leaderEsHalo, 644, 336, pEs.x, pEs.y);
+
+          lblAoe.textContent = 'Aö';
+          lblAoe.setAttribute('x', '874'); lblAoe.setAttribute('y', '332'); lblAoe.setAttribute('text-anchor', 'start');
+          lblAoeSub.textContent = tLabels.aoe;
+          lblAoeSub.setAttribute('x', '874'); lblAoeSub.setAttribute('y', '347'); lblAoeSub.setAttribute('text-anchor', 'start');
+          setLeader(leaderAoe, leaderAoeHalo, 870, 336, pAoe.x, pAoe.y);
+
+          // Nur die echten Überschneidungsbänder 0..10° und 710..720° markieren (nie durch 360° Zünd-OT!)
+          spiralOverlapWedge.setAttribute('d',
+            buildSpiralBand(0, 10, -13, 13, 2) + ' ' +
+            buildSpiralBand(710, 720, -13, 13, 2)
+          );
+          spiralFaultBadge.textContent = 'Überschneidung: 20° KW um LW-OT';
+          spiralFaultBadge.setAttribute('fill', 'var(--overlap)');
+        } else {
+          // +60° KW spät: Einlass 50..280 (-11); Auslass 555..720 (+15.5) + 0..70 (-15.5)
+          const inD = buildSpiralPath(50, 280, -11, 4);
+          const exD = buildSpiralPath(555, 720, 15.5, 4) + ' ' + buildSpiralPath(0, 70, -15.5, 2);
+          spiralValveIntakeArc.setAttribute('d', inD);
+          spiralValveExhaustArc.setAttribute('d', exD);
+
+          const pEoe = spiralPoint(50, -11);
+          const pEs = spiralPoint(280, -11);
+          const pAoe = spiralPoint(555, 15.5);
+          const pAs = spiralPoint(70, -15.5);
+          dotEoe.setAttribute('cx', pEoe.x.toFixed(1)); dotEoe.setAttribute('cy', pEoe.y.toFixed(1));
+          dotEs.setAttribute('cx', pEs.x.toFixed(1));   dotEs.setAttribute('cy', pEs.y.toFixed(1));
+          dotAoe.setAttribute('cx', pAoe.x.toFixed(1)); dotAoe.setAttribute('cy', pAoe.y.toFixed(1));
+          dotAs.setAttribute('cx', pAs.x.toFixed(1));   dotAs.setAttribute('cy', pAs.y.toFixed(1));
+
+          // Dynamische Steuerzeiten-Labels für +30° NW spät
+          lblEoe.textContent = `Eö ${tLabels.eoe}`;
+          lblEoe.setAttribute('x', '854'); lblEoe.setAttribute('y', '76'); lblEoe.setAttribute('text-anchor', 'start');
+          setLeader(leaderEoe, leaderEoeHalo, 850, 72, pEoe.x, pEoe.y);
+
+          lblAs.textContent = `As ${tLabels.as}`;
+          lblAs.setAttribute('x', '870'); lblAs.setAttribute('y', '140'); lblAs.setAttribute('text-anchor', 'start');
+          setLeader(leaderAs, leaderAsHalo, 866, 136, pAs.x, pAs.y);
+
+          lblEs.textContent = 'Es';
+          lblEs.setAttribute('x', '628'); lblEs.setAttribute('y', '172'); lblEs.setAttribute('text-anchor', 'end');
+          lblEsSub.textContent = tLabels.es;
+          lblEsSub.setAttribute('x', '628'); lblEsSub.setAttribute('y', '187'); lblEsSub.setAttribute('text-anchor', 'end');
+          setLeader(leaderEs, leaderEsHalo, 632, 176, pEs.x, pEs.y);
+
+          lblAoe.textContent = 'Aö';
+          lblAoe.setAttribute('x', '640'); lblAoe.setAttribute('y', '332'); lblAoe.setAttribute('text-anchor', 'end');
+          lblAoeSub.textContent = tLabels.aoe;
+          lblAoeSub.setAttribute('x', '640'); lblAoeSub.setAttribute('y', '347'); lblAoeSub.setAttribute('text-anchor', 'end');
+          setLeader(leaderAoe, leaderAoeHalo, 644, 336, pAoe.x, pAoe.y);
+
+          // Nur das echte Überschneidungsband 50..70° markieren (nie durch 410..430°!)
+          spiralOverlapWedge.setAttribute('d', buildSpiralBand(50, 70, -13, 13, 2));
+          spiralFaultBadge.textContent = 'VERSATZ +30° NW (+60° KW spät)!';
+          spiralFaultBadge.setAttribute('fill', 'var(--status-err)');
+        }
+
+        // Indikatordiagramm-Kurven neu berechnen
+        rebuildChartCurves();
+      }
+
+      function chartX(degKw) {
+        return ENGINE.chX0 + (degKw / 720) * ENGINE.chW;
+      }
+
+      function chartYP(bar) {
+        const clamped = Math.max(0, Math.min(ENGINE.chMaxP, bar));
+        return ENGINE.chY0 + ENGINE.chH - (clamped / ENGINE.chMaxP) * ENGINE.chH;
+      }
+
+      function chartYLift(liftMm) {
+        // Ventilhübe 0..12 mm nehmen untere 45 % der Plot-Höhe ein
+        const clamped = Math.max(0, Math.min(ENGINE.chMaxLiftMm, liftMm));
+        return ENGINE.chY0 + ENGINE.chH - (clamped / ENGINE.chMaxLiftMm) * ENGINE.chH * 0.45;
+      }
+
+      function buildLinePath(fn, step) {
+        const s = step || 3;
+        const pts = [];
+        for (let d = 0; d <= 720; d += s) {
+          pts.push(`${pts.length === 0 ? 'M' : 'L'} ${chartX(d).toFixed(1)} ${fn(d).toFixed(1)}`);
+        }
+        return pts.join(' ');
+      }
+
+      function rebuildChartCurves() {
+        const pPath = buildLinePath((d) => chartYP(getPressureBar(d, state.fault)), 2);
+        chartPressurePath.setAttribute('d', pPath);
+
+        const inPts = buildLinePath((d) => chartYLift(getIntakeLiftFraction(d, state.fault) * ENGINE.maxInLiftMm), 2);
+        chartIntakeLiftPath.setAttribute('d', `${inPts} L ${chartX(720)} ${chartYLift(0)} L ${chartX(0)} ${chartYLift(0)} Z`);
+
+        const exPts = buildLinePath((d) => chartYLift(getExhaustLiftFraction(d, state.fault) * ENGINE.maxExLiftMm), 2);
+        chartExhaustLiftPath.setAttribute('d', `${exPts} L ${chartX(720)} ${chartYLift(0)} L ${chartX(0)} ${chartYLift(0)} Z`);
+
+        if (state.fault !== 'normal') {
+          chartNormalRefPath.setAttribute('d', buildLinePath((d) => chartYP(getPressureBar(d, 'normal')), 3));
+          chartNormalRefPath.setAttribute('opacity', '0.8');
+        } else {
+          chartNormalRefPath.setAttribute('opacity', '0');
+        }
+
+        const pZzp = getPressureBar(348, state.fault);
+        chartZzpDot.setAttribute('cx', chartX(348).toFixed(1));
+        chartZzpDot.setAttribute('cy', chartYP(pZzp).toFixed(1));
+        chartZzpDot.setAttribute('opacity', state.fault === 'misfire' ? '0.2' : '1');
+      }
+
+      // ============================================================
+      // 6. Haupt-Render-Funktion (synchronisiert Motor, Spirale, UI)
+      // ============================================================
+      function setFlowActive(el, active, slow) {
+        el.classList.toggle('flow-active', Boolean(active));
+        el.classList.toggle('flow-slow', Boolean(slow));
+      }
+
+      function announceIfNeeded(key, text, force) {
+        if (!srAnnouncer) return;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (!force) {
+          if (key === lastAnnouncedKey) return;
+          if (state.playing && (now - lastAnnouncedAt) < 700) return;
+        }
+        lastAnnouncedKey = key;
+        lastAnnouncedAt = now;
+        srAnnouncer.textContent = text;
+      }
+
+      function render(options) {
+        const forceAnnounce = Boolean(options && options.forceAnnounce);
+        const dispDeg = (Math.abs(state.angle - 720) < 0.001) ? 720 : mod720(state.angle);
+        const a = mod720(state.angle); // physikalischer Winkel 0..719.999
+        const nwBase = dispDeg / 2;
+        const shiftNw = state.fault === 'belt' ? -30 : 0; // spät = Nockenwelle bleibt 30° zurück
+        const inCamAngle = (a / 2) + shiftNw;
+        const exCamAngle = (a / 2) + shiftNw;
+
+        // 1. Exakte Kurbelwellen- & Pleuelkinematik
+        const kin = getKinematics(a);
+        crankRotor.setAttribute('transform', `rotate(${a.toFixed(2)})`);
+        pistonGroup.setAttribute('transform', `translate(${ENGINE.cx} ${kin.pistonPinY.toFixed(2)})`);
+
+        // Pleuelstange exakt zwischen (pistonPinX, pistonPinY) und (crankPinX, crankPinY)
+        const dx = kin.crankPinX - kin.pistonPinX;
+        const dy = kin.crankPinY - kin.pistonPinY;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        const ux = dx / len;
+        const uy = dy / len;
+        const nx = -uy;
+        const ny = ux;
+        const hwTop = 5.5;
+        const hwBot = 9.5;
+        const dRod =
+          `M ${(kin.pistonPinX + nx * hwTop).toFixed(2)} ${(kin.pistonPinY + ny * hwTop).toFixed(2)} ` +
+          `L ${(kin.crankPinX + nx * hwBot).toFixed(2)} ${(kin.crankPinY + ny * hwBot).toFixed(2)} ` +
+          `L ${(kin.crankPinX - nx * hwBot).toFixed(2)} ${(kin.crankPinY - ny * hwBot).toFixed(2)} ` +
+          `L ${(kin.pistonPinX - nx * hwTop).toFixed(2)} ${(kin.pistonPinY - ny * hwTop).toFixed(2)} Z`;
+        conrodBody.setAttribute('d', dRod);
+        conrodFlute.setAttribute('x1', (kin.pistonPinX + ux * 16).toFixed(1));
+        conrodFlute.setAttribute('y1', (kin.pistonPinY + uy * 16).toFixed(1));
+        conrodFlute.setAttribute('x2', (kin.crankPinX - ux * 18).toFixed(1));
+        conrodFlute.setAttribute('y2', (kin.crankPinY - uy * 18).toFixed(1));
+        conrodBigEnd.setAttribute('cx', kin.crankPinX.toFixed(2));
+        conrodBigEnd.setAttribute('cy', kin.crankPinY.toFixed(2));
+        conrodBigEndInner.setAttribute('cx', kin.crankPinX.toFixed(2));
+        conrodBigEndInner.setAttribute('cy', kin.crankPinY.toFixed(2));
+
+        // Zahnriemen-Zähne synchron mit Kurbelradius laufen lassen (r_kw = 14)
+        const beltTravel = (a * Math.PI / 180) * 14;
+        timingBeltTeeth.setAttribute('stroke-dashoffset', (-beltTravel).toFixed(1));
+
+        // 2. Nockenwellen & Ventile (exakt 2:1!)
+        intakeCamLobeGroup.setAttribute('transform', `rotate(${inCamAngle.toFixed(2)})`);
+        exhaustCamLobeGroup.setAttribute('transform', `rotate(${exCamAngle.toFixed(2)})`);
+        // OT-Markierung auf den NW-Rädern steht bei 360° KW (Zünd-OT) senkrecht nach oben
+        intakeCamPulley.setAttribute('transform', `rotate(${(inCamAngle - 180).toFixed(2)})`);
+        exhaustCamPulley.setAttribute('transform', `rotate(${(exCamAngle - 180).toFixed(2)})`);
+
+        const inFrac = getIntakeLiftFraction(a, state.fault);
+        const exFrac = getExhaustLiftFraction(a, state.fault);
+        const inLiftPx = inFrac * ENGINE.maxLiftPx;
+        const exLiftPx = exFrac * ENGINE.maxLiftPx;
+        const inLiftMm = inFrac * ENGINE.maxInLiftMm;
+        const exLiftMm = exFrac * ENGINE.maxExLiftMm;
+
+        intakeValveMoving.setAttribute('transform', `translate(0 ${inLiftPx.toFixed(2)})`);
+        exhaustValveMoving.setAttribute('transform', `translate(0 ${exLiftPx.toFixed(2)})`);
+        intakeSpringPath.setAttribute('d', buildSpringPath(32.5 + inLiftPx, 63, 6, 8.5));
+        exhaustSpringPath.setAttribute('d', buildSpringPath(32.5 + exLiftPx, 63, 6, 8.5));
+
+        // Dynamische Bezugslinien-Anker für Ventile, Kolben und Pleuelstange
+        const inValveAnchor = valveWorldPoint(224, 134, -18.28, 0, 48 + inLiftPx * 0.5);
+        leaderInValve.setAttribute('x2', inValveAnchor.x.toFixed(1));
+        leaderInValve.setAttribute('y2', inValveAnchor.y.toFixed(1));
+        dotInValve.setAttribute('cx', inValveAnchor.x.toFixed(1));
+        dotInValve.setAttribute('cy', inValveAnchor.y.toFixed(1));
+
+        const exValveAnchor = valveWorldPoint(356, 134, 18.28, 0, 48 + exLiftPx * 0.5);
+        leaderExValve.setAttribute('x2', exValveAnchor.x.toFixed(1));
+        leaderExValve.setAttribute('y2', exValveAnchor.y.toFixed(1));
+        dotExValve.setAttribute('cx', exValveAnchor.x.toFixed(1));
+        dotExValve.setAttribute('cy', exValveAnchor.y.toFixed(1));
+
+        const pistonAnchorY = kin.pistonPinY - 12;
+        leaderPiston.setAttribute('x2', '243');
+        leaderPiston.setAttribute('y2', pistonAnchorY.toFixed(1));
+        dotPiston.setAttribute('cx', '243');
+        dotPiston.setAttribute('cy', pistonAnchorY.toFixed(1));
+
+        const rodMidX = (kin.pistonPinX + kin.crankPinX) / 2;
+        const rodMidY = (kin.pistonPinY + kin.crankPinY) / 2;
+        leaderConrod.setAttribute('x2', rodMidX.toFixed(1));
+        leaderConrod.setAttribute('y2', rodMidY.toFixed(1));
+        dotConrod.setAttribute('cx', rodMidX.toFixed(1));
+        dotConrod.setAttribute('cy', rodMidY.toFixed(1));
+
+        // 3. Brennraum-Füllfarbe, Zündfunke (ab 348°) & wachsender Flammenkern
+        const pBar = getPressureBar(a, state.fault);
+        const strokeInfo = getStrokeInfo(dispDeg);
+        chamberFill.setAttribute('y', '232');
+        chamberFill.setAttribute('height', Math.max(8, kin.crownY - 232 + 2).toFixed(1));
+
+        let fillColor = 'rgba(2, 132, 199, 0.25)';
+        let flameOpacity = 0;
+        let flameRx = 6;
+        let flameRy = 5;
+        let sparkOpacity = 0;
+
+        if (a < 180) {
+          if (state.fault === 'belt' && a < 50) {
+            // Zahnriemenversatz: Auslass noch offen, Einlass zu -> Abgas wird zurückgesaugt!
+            fillColor = 'rgba(100, 116, 139, 0.44)';
+          } else if (state.fault === 'belt' && a < 70) {
+            // Späte Überschneidung: Mischung aus zurückströmendem Abgas und erstem Frischgas
+            const t = (a - 50) / 20;
+            const rC = Math.round(100 + (2 - 100) * t);
+            const gC = Math.round(116 + (132 - 116) * t);
+            const bC = Math.round(139 + (199 - 139) * t);
+            fillColor = `rgba(${rC}, ${gC}, ${bC}, ${(0.42 - 0.14 * t).toFixed(2)})`;
+          } else {
+            // Ansaugen: Frischgas blau
+            fillColor = `rgba(2, 132, 199, ${(0.20 + 0.16 * (a / 180)).toFixed(2)})`;
+          }
+        } else if (a < 360) {
+          // Verdichten: blau -> bernsteinfarben/orange (ab 348° leicht wärmer durch beginnende Entflammung)
+          const t = (a - 180) / 180;
+          const rC = Math.round(2 + (217 - 2) * t);
+          const gC = Math.round(132 + (119 - 132) * t);
+          const bC = Math.round(199 + (6 - 199) * t);
+          const op = state.fault === 'belt' ? (0.18 + 0.25 * t) : (0.24 + 0.42 * t);
+          fillColor = `rgba(${rC}, ${gC}, ${bC}, ${op.toFixed(2)})`;
+
+          if (state.fault !== 'misfire' && a >= 348) {
+            // Wachsender Flammenkern exakt ab ZZP = 348° KW (12° v. OT)
+            const tKern = (a - 348) / 12;
+            const intensity = state.fault === 'belt' ? 0.65 : 1.0;
+            flameRx = 6 + 20 * tKern;
+            flameRy = 5 + 13 * tKern;
+            flameOpacity = intensity * (0.42 + 0.52 * tKern);
+          }
+        } else if (a < 540) {
+          // Arbeiten: voll ausgebildete Flammenfront & heißes Rot-Orange (oder fehlend bei Zündaussetzer!)
+          if (state.fault === 'misfire') {
+            const t = (a - 360) / 180;
+            fillColor = `rgba(148, 163, 184, ${(0.42 - 0.12 * t).toFixed(2)})`;
+          } else {
+            const t = (a - 360) / 180;
+            const intensity = state.fault === 'belt' ? 0.65 : 1.0;
+            const grow = Math.min(1, (a - 360) / 25);
+            fillColor = `rgba(217, 72, 38, ${(intensity * (0.76 - 0.34 * t)).toFixed(2)})`;
+            flameRx = 26 + 26 * grow;
+            flameRy = 18 + (10 + Math.max(0, kin.crownY - 266) * 0.62) * grow;
+            flameOpacity = intensity * Math.max(0, 0.96 - t * 1.45);
+          }
+        } else {
+          // Ausstoßen: graues Abgas (oder unverbranntes Gemisch bei Zündaussetzer)
+          const t = (a - 540) / 180;
+          if (state.fault === 'misfire') {
+            fillColor = `rgba(56, 128, 165, ${(0.34 - 0.10 * t).toFixed(2)})`;
+          } else {
+            fillColor = `rgba(100, 116, 139, ${(0.46 - 0.16 * t).toFixed(2)})`;
+          }
+        }
+
+        chamberFill.setAttribute('fill', fillColor);
+        flameFront.setAttribute('opacity', flameOpacity.toFixed(2));
+        flameFront.setAttribute('rx', flameRx.toFixed(1));
+        flameFront.setAttribute('ry', flameRy.toFixed(1));
+
+        // Zündfunke erst exakt ab ZZP 348° KW (12° v. Zünd-OT bis 362° KW)
+        if (state.fault !== 'misfire' && a >= 348 && a <= 362) {
+          const dtSpark = a - 348;
+          sparkOpacity = dtSpark <= 6 ? 1 : Math.max(0.18, 1 - (dtSpark - 6) / 8);
+        }
+        sparkEffect.setAttribute('opacity', sparkOpacity.toFixed(2));
+
+        // Gasströmung nur wenn wirklich Medium fließt!
+        const inOpen = inLiftMm > 0.25;
+        const exOpen = exLiftMm > 0.25;
+        const overlapNow = inOpen && exOpen;
+        const intakeBackflow = state.fault === 'belt' && inOpen && a > 180 && a < 285;
+        const exhaustBackflow = state.fault === 'belt' && exOpen && a < 70;
+
+        setFlowActive(intakeFlowStream, inOpen && !intakeBackflow, inLiftMm < 2.2);
+        setFlowActive(intakeBackflowStream, intakeBackflow, false);
+        setFlowActive(exhaustFlowStream, exOpen && !exhaustBackflow, exLiftMm < 2.2);
+        setFlowActive(exhaustBackflowStream, exhaustBackflow, exLiftMm < 2.2);
+        const exColor = state.fault === 'misfire' ? 'var(--fluid-low)' : 'var(--fluid-vent)';
+        exhaustFlowStream.setAttribute('stroke', exColor);
+        arrowExPath.setAttribute('fill', exColor);
+        setFlowActive(overlapFlowStream, overlapNow && state.fault === 'normal', true);
+
+        // Kollisionswarnung bei Zahnriemenversatz (+30° NW spät) nahe OT (exakte Weltkoordinaten!)
+        const exHeadL = valveWorldPoint(356, 134, 18.28, -14, 121 + exLiftPx);
+        const exHeadR = valveWorldPoint(356, 134, 18.28, 14, 121 + exLiftPx);
+        const exHeadC = valveWorldPoint(356, 134, 18.28, 0, 121 + exLiftPx);
+        const exValveBottomY = Math.max(exHeadL.y, exHeadR.y);
+        const clearancePx = kin.crownY - exValveBottomY;
+        const hazard = state.fault === 'belt' && (a < 32 || a > 700) && clearancePx < 10;
+        collisionWarnRing.setAttribute('cx', exHeadC.x.toFixed(1));
+        collisionWarnRing.setAttribute('cy', exHeadC.y.toFixed(1));
+        collisionWarnLine.setAttribute('x1', (exHeadC.x + 14).toFixed(1));
+        collisionWarnLine.setAttribute('y1', exHeadC.y.toFixed(1));
+        collisionWarnLine.setAttribute('opacity', hazard ? '1' : '0');
+        collisionWarnRing.classList.toggle('active', hazard);
+        collisionWarnBadge.setAttribute('opacity', hazard ? '1' : '0');
+
+        // SVG Statusbadge unter Motor
+        const nwDisp = (nwBase + (state.fault === 'belt' ? -30 : 0));
+        const nwDispNorm = dispDeg === 720 ? (state.fault === 'belt' ? 330 : 360) : ((nwDisp + 360) % 360);
+        svgAngleBadge.textContent = `KW ${Math.round(dispDeg)}° | NW ${nwDispNorm.toFixed(0)}° | ${strokeInfo.name}`;
+
+        // 4. Spirale aktualisieren (Endwert 720° bleibt auf äußerer Spur!)
+        const pt = spiralPoint(dispDeg, 0);
+        const ptEnd = spiralPoint(dispDeg, 13);
+        spiralPointerLine.setAttribute('x2', ptEnd.x.toFixed(1));
+        spiralPointerLine.setAttribute('y2', ptEnd.y.toFixed(1));
+        spiralPointerTip.setAttribute('cx', pt.x.toFixed(1));
+        spiralPointerTip.setAttribute('cy', pt.y.toFixed(1));
+        spiralCenterDeg.textContent = `${Math.round(dispDeg)}°`;
+        if (dispDeg <= 10 || dispDeg >= 710) {
+          spiralCenterSub.textContent = 'LW-OT';
+        } else if (dispDeg >= 350 && dispDeg <= 370) {
+          spiralCenterSub.textContent = 'Zünd-OT';
+        } else if ((dispDeg >= 172 && dispDeg <= 188) || (dispDeg >= 532 && dispDeg <= 548)) {
+          spiralCenterSub.textContent = 'UT';
+        } else {
+          spiralCenterSub.textContent = dispDeg < 360 ? '1. Umdr.' : '2. Umdr.';
+        }
+
+        // 5. Indikatordiagramm-Cursor aktualisieren
+        const cxChart = chartX(dispDeg);
+        chartCursorLine.setAttribute('x1', cxChart.toFixed(1));
+        chartCursorLine.setAttribute('x2', cxChart.toFixed(1));
+        chartCursorP.setAttribute('cx', cxChart.toFixed(1));
+        chartCursorP.setAttribute('cy', chartYP(pBar).toFixed(1));
+        chartCursorIn.setAttribute('cx', cxChart.toFixed(1));
+        chartCursorIn.setAttribute('cy', chartYLift(inLiftMm).toFixed(1));
+        chartCursorEx.setAttribute('cx', cxChart.toFixed(1));
+        chartCursorEx.setAttribute('cy', chartYLift(exLiftMm).toFixed(1));
+
+        // 6. Slider & Telemetrie aktualisieren (720° bleibt 720°!)
+        crankSlider.value = Math.round(dispDeg);
+        crankSliderVal.textContent = `${Math.round(dispDeg)}° KW`;
+        telKw.textContent = `${Math.round(dispDeg)}° KW`;
+        telNw.textContent = `${nwDispNorm.toFixed(1)}° NW`;
+        telStroke.textContent = strokeInfo.name;
+        telStroke.className = `telemetry-value ${strokeInfo.cls}`;
+        telInLift.textContent = `${inLiftMm.toFixed(2)} mm`;
+        telExLift.textContent = `${exLiftMm.toFixed(2)} mm`;
+        telPressure.textContent = `${pBar.toFixed(2)} bar`;
+        telPressure.className = `telemetry-value ${pBar > 28 ? 'val-high' : (state.fault !== 'normal' && a > 340 && a < 420 ? 'val-err' : '')}`;
+
+        // 7. Zustands-Banner aktualisieren (ausschließlich vom echten Ventilhub abgeleitet!)
+        updateStatusBanner(dispDeg, a, strokeInfo, pBar, inOpen, exOpen, inLiftMm, exLiftMm, hazard, intakeBackflow, exhaustBackflow, forceAnnounce);
+
+        // 8. Live-Info für ausgewähltes Bauteil aktualisieren (ohne Live-Region-Flut)
+        if (state.selectedPart) {
+          renderPartInfo(state.selectedPart, dispDeg, a, inOpen, exOpen, inLiftMm, exLiftMm, pBar, strokeInfo, hazard);
+        }
+      }
+
+      function updateStatusBanner(dispDeg, a, strokeInfo, pBar, inOpen, exOpen, inLiftMm, exLiftMm, hazard, intakeBackflow, exhaustBackflow, forceAnnounce) {
+        const tLabels = getTimingLabels(state.fault);
+        let title = `${strokeInfo.name}`;
+        let desc = '';
+        let bannerCls = strokeInfo.bannerCls;
+        let stateKey = `${state.fault}|${strokeInfo.index}`;
+
+        if (hazard) {
+          title = 'WARNUNG: Kolben-Ventil-Kontaktgefahr!';
+          desc = `Bei ${Math.round(dispDeg)}° KW steht das Auslassventil (${exLiftMm.toFixed(2)} mm) durch +60° KW Versatz noch weit offen, während der Kolben an OT steht!`;
+          bannerCls = 'status-warn';
+          stateKey += '|hazard';
+        } else if (state.fault === 'belt' && exhaustBackflow) {
+          if (inOpen) {
+            title = '1. Ansaugen - Abgas-Rückströmung & späte Überschneidung';
+            desc = `Einlass erst bei ${tLabels.eoe} geöffnet (aktuell ${inLiftMm.toFixed(2)} mm), Auslass schließt erst bei ${tLabels.as} (${exLiftMm.toFixed(2)} mm). Abwärts gehender Kolben saugt noch Abgas zurück.`;
+            stateKey += '|exback_ov';
+          } else {
+            title = '1. Ansaugen - Abgas-Rückströmung (Einlass zu!)';
+            desc = `Einlassventil noch geschlossen (${inLiftMm.toFixed(2)} mm, öffnet erst bei ${tLabels.eoe}). Der abwärts gehende Kolben saugt Abgas durch das offene Auslassventil (${exLiftMm.toFixed(2)} mm) zurück.`;
+            stateKey += '|exback';
+          }
+          bannerCls = 'status-warn';
+        } else if (state.fault === 'belt' && intakeBackflow) {
+          title = `${strokeInfo.name} - Rückströmung in Einlass!`;
+          desc = `Einlassventil schließt erst bei 280° KW (${tLabels.es}, aktuell ${inLiftMm.toFixed(2)} mm). Der steigende Kolben drückt Frischgas zurück - Kompressionsverlust (${pBar.toFixed(1)} bar).`;
+          bannerCls = 'status-warn';
+          stateKey += '|inback';
+        } else if (state.fault === 'misfire' && a >= 348 && a <= 430) {
+          title = 'Zündaussetzer - keine Verbrennung!';
+          desc = `Kein Zündfunke ab ZZP (12° v. OT). Druck bleibt bei ${pBar.toFixed(1)} bar (nur Verdichtung). Unverbranntes Gemisch gelangt in den Katalysator!`;
+          bannerCls = 'status-warn';
+          stateKey += '|misfire_ign';
+        } else if (state.fault === 'misfire' && dispDeg >= 540) {
+          if (exOpen) {
+            title = '4. Ausstoßen - rohes Gemisch im Abgas';
+            desc = `Unverbrannter Kraftstoff strömt durch das offene Auslassventil (${exLiftMm.toFixed(2)} mm) in Auspuff und Katalysator - Überhitzungsgefahr!`;
+          } else {
+            title = '4. Ausstoßen - Auslassventil geschlossen';
+            desc = `Auslassventil geschlossen (${exLiftMm.toFixed(2)} mm). Unverbranntes Gemisch verbleibt vorübergehend im Zylinder.`;
+          }
+          bannerCls = 'status-warn';
+          stateKey += exOpen ? '|misfire_exopen' : '|misfire_exclosed';
+        } else if (state.fault === 'normal' && inOpen && exOpen) {
+          title = 'Ventilüberschneidung (Ladungswechsel-OT)';
+          desc = `Beide Ventile kurzzeitig offen (Einlass ${inLiftMm.toFixed(2)} mm, Auslass ${exLiftMm.toFixed(2)} mm). Abgassog unterstützt Frischgas-Spülung.`;
+          stateKey += '|overlap';
+        } else if (state.fault !== 'misfire' && a >= 348 && a <= 362) {
+          title = state.fault === 'belt'
+            ? 'Zündzeitpunkt bei versetzten Steuerzeiten (ZZP = 12° v. OT)'
+            : 'Zündzeitpunkt & Entflammung (ZZP = 12° v. OT)';
+          desc = state.fault === 'belt'
+            ? `Zündfunke aktiv ab 348° KW, aber stark reduzierter Druck (${pBar.toFixed(1)} bar) durch späten Einlassschluss.`
+            : 'Zündfunke aktiv ab 348° KW: Der Flammenkern wächst, damit der Spitzendruck kurz nach Zünd-OT wirkt.';
+          stateKey += '|zzp';
+        } else if (dispDeg < 180) {
+          if (inOpen && exOpen) {
+            desc = `Beide Ventile offen (Einlass ${inLiftMm.toFixed(2)} mm, Auslass ${exLiftMm.toFixed(2)} mm).`;
+          } else if (inOpen) {
+            desc = `Kolben bewegt sich abwärts, Einlassventil offen (${inLiftMm.toFixed(2)} mm), Frischgas strömt ein (${pBar.toFixed(2)} bar).`;
+          } else if (exOpen) {
+            desc = `Einlassventil geschlossen (${inLiftMm.toFixed(2)} mm), Auslassventil noch offen (${exLiftMm.toFixed(2)} mm).`;
+          } else {
+            desc = `Beide Ventile geschlossen (Einlass ${inLiftMm.toFixed(2)} mm, Auslass ${exLiftMm.toFixed(2)} mm); Unterdruck im Zylinder (${pBar.toFixed(2)} bar).`;
+          }
+        } else if (dispDeg < 360) {
+          if (inOpen) {
+            desc = `Nachladeeffekt: Einlassventil noch offen (${inLiftMm.toFixed(2)} mm, schließt bei ${tLabels.es}).`;
+          } else if (exOpen) {
+            desc = `Auslassventil geöffnet (${exLiftMm.toFixed(2)} mm).`;
+          } else {
+            desc = `Beide Ventile geschlossen: Gemisch wird verdichtet (${pBar.toFixed(1)} bar).`;
+          }
+        } else if (dispDeg < 540) {
+          if (exOpen) {
+            desc = `Vorauslass: Auslassventil geöffnet (${exLiftMm.toFixed(2)} mm, öffnet bei ${tLabels.aoe}) für geringen Ausschiebewiderstand.`;
+          } else if (inOpen) {
+            desc = `Einlassventil geöffnet (${inLiftMm.toFixed(2)} mm).`;
+          } else {
+            desc = `Beide Ventile geschlossen: Verbrennungsdruck (${pBar.toFixed(1)} bar) drückt den Kolben nach UT und leistet Arbeit.`;
+          }
+        } else {
+          if (inOpen && exOpen) {
+            desc = `Ventilüberschneidung: Einlass öffnet bereits (${inLiftMm.toFixed(2)} mm), Auslass noch offen (${exLiftMm.toFixed(2)} mm).`;
+          } else if (exOpen) {
+            desc = `Kolben steigt aufwärts und schiebt Abgas durch das offene Auslassventil (${exLiftMm.toFixed(2)} mm) aus.`;
+          } else if (inOpen) {
+            desc = `Einlassventil bereits offen (${inLiftMm.toFixed(2)} mm), Auslassventil geschlossen (${exLiftMm.toFixed(2)} mm).`;
+          } else {
+            desc = `Beide Ventile geschlossen (Auslass öffnet erst bei ${tLabels.aoe}): Kolben verdichtet Restgas (${pBar.toFixed(2)} bar).`;
+          }
+        }
+
+        statusBanner.className = `status-banner ${bannerCls}`;
+        statusTitle.textContent = title;
+        statusText.textContent = desc;
+
+        announceIfNeeded(stateKey, `${title}. ${desc}`, forceAnnounce);
+      }
+
+      function updateFaultBanner() {
+        document.querySelectorAll('.fault-option').forEach((lbl) => {
+          const mode = lbl.getAttribute('data-fault-label');
+          lbl.classList.remove('selected-ok', 'selected-err');
+          if (mode === state.fault) {
+            lbl.classList.add(mode === 'normal' ? 'selected-ok' : 'selected-err');
+          }
+        });
+
+        if (state.fault === 'normal') {
+          faultWarning.classList.remove('visible');
+          faultWarning.textContent = '';
+        } else if (state.fault === 'belt') {
+          faultWarning.textContent = 'Störung aktiv: +30° NW spät (= +60° KW). Einlass schließt erst bei 100° n. UT -> Abgas-Rückströmung um OT, starker Kompressionsverlust & unrunder Lauf. ACHTUNG: Bei Nicht-Freiläufern droht Kolben-Ventil-Kontakt!';
+          faultWarning.classList.add('visible');
+        } else {
+          faultWarning.textContent = 'Störung aktiv: Zündkerze defekt -> kein Zündfunke ab 12° v. OT, keine Verbrennungsspitze. Unverbranntes Kraftstoff-Luft-Gemisch gelangt in den Auspuff (Gefahr von Katalysator-Schaden!).';
+          faultWarning.classList.add('visible');
+        }
+      }
+
+      function renderPartInfo(partId, dispDeg, a, inOpen, exOpen, inLiftMm, exLiftMm, pBar, strokeInfo, hazard) {
+        const info = PARTS[partId];
+        if (!info) return;
+        partInfoName.textContent = info.name;
+        partInfoDin.textContent = info.din;
+        partInfoDesc.textContent = info.desc;
+
+        const nwDispNorm = dispDeg === 720 ? (state.fault === 'belt' ? 330 : 360) : (((dispDeg / 2) + (state.fault === 'belt' ? -30 : 0) + 360) % 360);
+        let live = `Live: ${Math.round(dispDeg)}° KW | ${strokeInfo.name}`;
+        let warn = false;
+        if (partId === 'intake_valve' || partId === 'intake_cam') {
+          live = `Hub: ${inLiftMm.toFixed(2)} mm | ${inOpen ? 'OFFEN' : 'GESCHLOSSEN'} | NW: ${nwDispNorm.toFixed(1)}°`;
+          warn = state.fault === 'belt';
+        } else if (partId === 'exhaust_valve' || partId === 'exhaust_cam') {
+          live = `Hub: ${exLiftMm.toFixed(2)} mm | ${exOpen ? 'OFFEN' : 'GESCHLOSSEN'} | NW: ${nwDispNorm.toFixed(1)}°`;
+          warn = hazard || state.fault === 'belt';
+        } else if (partId === 'spark_plug') {
+          if (state.fault === 'misfire') {
+            live = 'DEFEKT: Kein Zündfunke im Zünd-OT!';
+            warn = true;
+          } else {
+            live = (a >= 348 && a <= 362) ? 'ZÜNDFUNKE AKTIV (ab 12° v. OT)' : 'Wartet auf 348° KW (ZZP)';
+          }
+        } else if (partId === 'combustion_chamber') {
+          live = `Druck: ${pBar.toFixed(2)} bar | ${strokeInfo.name}`;
+          warn = state.fault !== 'normal';
+        } else if (partId === 'timing_drive') {
+          live = state.fault === 'belt' ? 'FEHLER: +30° NW spät (+60° KW Versatz)!' : 'OK: OT-Markierungen fluchten (2:1)';
+          warn = state.fault === 'belt';
+        } else if (partId === 'piston') {
+          const kin = getKinematics(a);
+          live = `Kolbenposition: ${(kin.strokeFrac * 100).toFixed(0)} % Hub (0%=OT, 100%=UT)`;
+          warn = hazard;
+        }
+        partInfoState.textContent = live;
+        partInfoState.className = `part-info-state${warn ? ' is-warn' : ''}`;
+      }
+
+      // ============================================================
+      // 7. Animation Loop (nur aktiv wenn Play gedrueckt!)
+      // ============================================================
+      function stopAnimation() {
+        state.playing = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        playPauseBtn.classList.remove('running');
+        playPauseBtn.setAttribute('aria-pressed', 'false');
+        playPauseBtn.innerHTML = '&#9654; Play (Animation)';
+      }
+
+      function stepAnimation(ts) {
+        if (!state.playing) return;
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.angle = mod720(state.angle + state.speed * dt);
+        render();
+        rafId = requestAnimationFrame(stepAnimation);
+      }
+
+      function startAnimation() {
+        state.playing = true;
+        lastTs = 0;
+        playPauseBtn.classList.add('running');
+        playPauseBtn.setAttribute('aria-pressed', 'true');
+        playPauseBtn.innerHTML = '&#10074;&#10074; Pause';
+        rafId = requestAnimationFrame(stepAnimation);
+      }
+
+      // ============================================================
+      // 8. Zoom, Pan, Pinch-Zoom & Fokus-Zoom (Drag-Schwelle > 5 px)
+      // ============================================================
+      const MIN_SCALE = 0.75;
+      const MAX_SCALE = 3.5;
+
+      function isFullscreenActive() {
+        return document.fullscreenElement === workspaceEl || workspaceEl.classList.contains('is-pseudo-fullscreen');
+      }
+
+      function clampPan() {
+        const w = 980 * state.scale;
+        const h = 640 * state.scale;
+        const marginX = 80;
+        const marginY = 60;
+        if (w <= 980) {
+          const cx = (980 - w) / 2;
+          state.tx = Math.max(cx - marginX, Math.min(cx + marginX, state.tx));
+        } else {
+          state.tx = Math.max(980 - w - marginX, Math.min(marginX, state.tx));
+        }
+        if (h <= 640) {
+          const cy = (640 - h) / 2;
+          state.ty = Math.max(cy - marginY, Math.min(cy + marginY, state.ty));
+        } else {
+          state.ty = Math.max(640 - h - marginY, Math.min(marginY, state.ty));
+        }
+      }
+
+      function applyViewportTransform(smooth) {
+        viewport.style.transition = smooth ? 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+        viewport.setAttribute('transform', `translate(${state.tx.toFixed(2)} ${state.ty.toFixed(2)}) scale(${state.scale.toFixed(4)})`);
+        zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function setFocusView(key) {
+        const box = FOCUS_VIEWS[key] || FOCUS_VIEWS.all;
+        const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(980 / box.w, 640 / box.h)));
+        const cx = box.x + box.w / 2;
+        const cy = box.y + box.h / 2;
+        state.scale = scale;
+        state.tx = 490 - cx * scale;
+        state.ty = 320 - cy * scale;
+        clampPan();
+        applyViewportTransform(true);
+
+        document.querySelectorAll('[data-focus]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-focus') === key);
+        });
+      }
+
+      function zoomAt(factor, pivotX, pivotY) {
+        const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, state.scale * factor));
+        const ratio = nextScale / state.scale;
+        state.tx = pivotX - (pivotX - state.tx) * ratio;
+        state.ty = pivotY - (pivotY - state.ty) * ratio;
+        state.scale = nextScale;
+        clampPan();
+        applyViewportTransform(false);
+        document.querySelectorAll('[data-focus]').forEach((b) => b.classList.remove('active'));
+      }
+
+      function clientToSvg(clientX, clientY) {
+        const ctm = engineSvg.getScreenCTM();
+        if (ctm) {
+          const pt = engineSvg.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const res = pt.matrixTransform(ctm.inverse());
+          return { x: res.x, y: res.y };
+        }
+        const rect = engineSvg.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / (rect.width || 1)) * 980,
+          y: ((clientY - rect.top) / (rect.height || 1)) * 640
+        };
+      }
+
+      const activePointers = new Map();
+      let singleDrag = null;
+      let pinchState = null;
+      let didDrag = false;
+      let suppressClick = false;
+      let suppressTimer = null;
+
+      function startPinchFromPointers() {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return;
+        const p1 = pts[0], p2 = pts[1];
+        const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+        const midClientX = (p1.x + p2.x) / 2;
+        const midClientY = (p1.y + p2.y) / 2;
+        const midSvg = clientToSvg(midClientX, midClientY);
+        pinchState = {
+          dist,
+          worldX: (midSvg.x - state.tx) / state.scale,
+          worldY: (midSvg.y - state.ty) / state.scale,
+          startScale: state.scale
+        };
+        singleDrag = null;
+        didDrag = true;
+        svgStage.classList.add('dragging');
+        document.querySelectorAll('[data-focus]').forEach((b) => b.classList.remove('active'));
+      }
+
+      svgStage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          const svgStart = clientToSvg(e.clientX, e.clientY);
+          singleDrag = {
+            id: e.pointerId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            startSvgX: svgStart.x,
+            startSvgY: svgStart.y,
+            startTx: state.tx,
+            startTy: state.ty
+          };
+          pinchState = null;
+          didDrag = false;
+        } else if (activePointers.size === 2) {
+          startPinchFromPointers();
+          if (svgStage.setPointerCapture) {
+            for (const id of activePointers.keys()) {
+              try { svgStage.setPointerCapture(id); } catch (_) { /* ignore */ }
+            }
+          }
+        }
+      });
+
+      svgStage.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size >= 2 && pinchState) {
+          const pts = Array.from(activePointers.values());
+          const p1 = pts[0], p2 = pts[1];
+          const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+          const midSvg = clientToSvg((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+          const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pinchState.startScale * (dist / pinchState.dist)));
+          state.scale = nextScale;
+          state.tx = midSvg.x - pinchState.worldX * nextScale;
+          state.ty = midSvg.y - pinchState.worldY * nextScale;
+          clampPan();
+          applyViewportTransform(false);
+          return;
+        }
+
+        if (activePointers.size === 1 && singleDrag && singleDrag.id === e.pointerId) {
+          const dxPx = e.clientX - singleDrag.startClientX;
+          const dyPx = e.clientY - singleDrag.startClientY;
+          if (!didDrag && Math.hypot(dxPx, dyPx) > 5) {
+            didDrag = true;
+            svgStage.classList.add('dragging');
+            if (svgStage.setPointerCapture) {
+              try { svgStage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            }
+          }
+          if (didDrag) {
+            const svgNow = clientToSvg(e.clientX, e.clientY);
+            state.tx = singleDrag.startTx + (svgNow.x - singleDrag.startSvgX);
+            state.ty = singleDrag.startTy + (svgNow.y - singleDrag.startSvgY);
+            clampPan();
+            applyViewportTransform(false);
+            document.querySelectorAll('[data-focus]').forEach((b) => b.classList.remove('active'));
+          }
+        }
+      });
+
+      function endPointer(e) {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+        if (svgStage.releasePointerCapture) {
+          try { svgStage.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        }
+
+        if (activePointers.size < 2) {
+          pinchState = null;
+        }
+        if (activePointers.size === 1) {
+          // Nahtloser Übergang von 2 Fingern zurück auf 1 Finger ohne Sprung
+          const [remId, remPos] = activePointers.entries().next().value;
+          const svgRem = clientToSvg(remPos.x, remPos.y);
+          singleDrag = {
+            id: remId,
+            startClientX: remPos.x,
+            startClientY: remPos.y,
+            startSvgX: svgRem.x,
+            startSvgY: svgRem.y,
+            startTx: state.tx,
+            startTy: state.ty
+          };
+        } else if (activePointers.size === 0) {
+          if (didDrag) {
+            suppressClick = true;
+            if (suppressTimer) clearTimeout(suppressTimer);
+            suppressTimer = setTimeout(() => { suppressClick = false; }, 60);
+          }
+          didDrag = false;
+          singleDrag = null;
+          svgStage.classList.remove('dragging');
+        }
+      }
+
+      svgStage.addEventListener('pointerup', endPointer);
+      svgStage.addEventListener('pointercancel', endPointer);
+
+      // Mausrad nur mit Strg/Meta oder im Vollbild zoomen (sonst Seite normal scrollen!)
+      svgStage.addEventListener('wheel', (e) => {
+        if (!(e.ctrlKey || e.metaKey || isFullscreenActive())) {
+          return;
+        }
+        e.preventDefault();
+        const pt = clientToSvg(e.clientX, e.clientY);
+        const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+        zoomAt(factor, pt.x, pt.y);
+      }, { passive: false });
+
+      zoomInBtn.addEventListener('click', () => zoomAt(1.25, 490, 320));
+      zoomOutBtn.addEventListener('click', () => zoomAt(1 / 1.25, 490, 320));
+      zoomResetBtn.addEventListener('click', () => setFocusView('all'));
+
+      document.querySelectorAll('[data-focus]').forEach((btn) => {
+        btn.addEventListener('click', () => setFocusView(btn.getAttribute('data-focus')));
+      });
+
+      // Vollbild auf .workspace (Fullscreen API + CSS-Fallback inkl. Escape-Handler)
+      function syncFullscreenUi(active) {
+        fullscreenBtn.setAttribute('aria-pressed', String(active));
+        fullscreenBtn.textContent = active ? 'Schließen' : 'Vollbild';
+        document.body.style.overflow = active ? 'hidden' : '';
+      }
+
+      function setPseudoFullscreen(active) {
+        workspaceEl.classList.toggle('is-pseudo-fullscreen', active);
+        syncFullscreenUi(active);
+      }
+
+      fullscreenBtn.addEventListener('click', () => {
+        const isPseudo = workspaceEl.classList.contains('is-pseudo-fullscreen');
+        if (document.fullscreenElement === workspaceEl) {
+          document.exitFullscreen().catch(() => {});
+        } else if (isPseudo) {
+          setPseudoFullscreen(false);
+        } else if (workspaceEl.requestFullscreen) {
+          workspaceEl.requestFullscreen().then(() => {
+            syncFullscreenUi(true);
+          }).catch(() => {
+            setPseudoFullscreen(true);
+          });
+        } else {
+          setPseudoFullscreen(true);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        const active = document.fullscreenElement === workspaceEl;
+        if (!active && !workspaceEl.classList.contains('is-pseudo-fullscreen')) {
+          syncFullscreenUi(false);
+        } else {
+          syncFullscreenUi(true);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && workspaceEl.classList.contains('is-pseudo-fullscreen')) {
+          setPseudoFullscreen(false);
+        }
+      });
+
+      // ============================================================
+      // 9. Bauteil-Hotspots (Klick & Tastatur)
+      // ============================================================
+      function selectPart(partId, el) {
+        state.selectedPart = partId;
+        document.querySelectorAll('[data-part]').forEach((n) => n.classList.remove('part-selected'));
+        if (el) el.classList.add('part-selected');
+        render();
+        const info = PARTS[partId];
+        if (info) {
+          announceIfNeeded(`part|${partId}`, `${info.name}. ${info.din}. ${partInfoState.textContent}`, true);
+        }
+      }
+
+      document.querySelectorAll('[data-part]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          if (suppressClick || didDrag) {
+            e.preventDefault();
+            return;
+          }
+          e.stopPropagation();
+          selectPart(el.getAttribute('data-part'), el);
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectPart(el.getAttribute('data-part'), el);
+          }
+        });
+      });
+
+      // ============================================================
+      // 10. UI-Steuerung, Theme, Abfrage-Modus, Reset & Quiz
+      // ============================================================
+      crankSlider.addEventListener('input', () => {
+        stopAnimation();
+        state.angle = Number(crankSlider.value);
+        render();
+      });
+
+      speedSlider.addEventListener('input', () => {
+        state.speed = Number(speedSlider.value);
+        speedVal.textContent = `${state.speed}°/s`;
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        if (state.playing) {
+          stopAnimation();
+        } else {
+          startAnimation();
+        }
+      });
+
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopAnimation();
+          state.angle = Number(btn.getAttribute('data-jump'));
+          render({ forceAnnounce: true });
+        });
+      });
+
+      document.querySelectorAll('input[name="faultMode"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          state.fault = radio.value;
+          updateFaultBanner();
+          updateFaultGeometry();
+          render({ forceAnnounce: true });
+        });
+      });
+
+      // Abfrage-Modus (.svg-label aus-/einblenden inkl. Überschneidungs-Badge)
+      toggleLabelsBtn.addEventListener('click', () => {
+        state.labelsHidden = !state.labelsHidden;
+        engineSvg.classList.toggle('labels-hidden', state.labelsHidden);
+        toggleLabelsBtn.setAttribute('aria-pressed', String(state.labelsHidden));
+        toggleLabelsBtn.textContent = state.labelsHidden ? 'Beschriftung einblenden' : 'Beschriftung ausblenden';
+      });
+
+      // Theme-Toggle (Light Mode Standard, gemeinsamer Schlüssel kfz-viz-theme in try/catch)
+      function applyTheme(theme) {
+        if (theme === 'dark') {
+          htmlEl.setAttribute('data-theme', 'dark');
+          themeToggleBtn.setAttribute('aria-pressed', 'true');
+          themeToggleBtn.textContent = 'Hellmodus';
+        } else {
+          htmlEl.removeAttribute('data-theme');
+          themeToggleBtn.setAttribute('aria-pressed', 'false');
+          themeToggleBtn.textContent = 'Dunkelmodus';
+        }
+      }
+
+      try {
+        const savedTheme = localStorage.getItem('kfz-viz-theme');
+        if (savedTheme === 'dark') applyTheme('dark');
+      } catch (_) {
+        // file:// ohne Storage ignorieren
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try {
+          localStorage.setItem('kfz-viz-theme', next);
+        } catch (_) {
+          // ignore
+        }
+      });
+
+      // Zurücksetzen
+      resetBtn.addEventListener('click', () => {
+        stopAnimation();
+        state.angle = 0;
+        state.speed = 60;
+        speedSlider.value = 60;
+        speedVal.textContent = '60°/s';
+        state.fault = 'normal';
+        const normalRadio = document.querySelector('input[name="faultMode"][value="normal"]');
+        if (normalRadio) normalRadio.checked = true;
+        state.labelsHidden = false;
+        engineSvg.classList.remove('labels-hidden');
+        toggleLabelsBtn.setAttribute('aria-pressed', 'false');
+        toggleLabelsBtn.textContent = 'Beschriftung ausblenden';
+        state.selectedPart = null;
+        document.querySelectorAll('[data-part]').forEach((n) => n.classList.remove('part-selected'));
+        partInfoName.textContent = 'Bauteil anklicken für Details';
+        partInfoDin.textContent = 'Tipp: Auch per Tabulator & Enter bedienbar';
+        partInfoDesc.textContent = 'Ein Klick im Schnittbild auf Kolben, Pleuel, Kurbelwelle, Nockenwellen, Ventile, Zündkerze oder die Diagramme zeigt Fachdaten und Live-Zustand.';
+        partInfoState.textContent = 'Status: Bereit';
+        partInfoState.className = 'part-info-state';
+        updateFaultBanner();
+        updateFaultGeometry();
+        setFocusView('all');
+        render({ forceAnnounce: true });
+      });
+
+      // Interaktiver Selbstcheck (3 Prüfungsfragen, nach Erstklick per aria-disabled gesperrt + Reset)
+      const quizScoreEl = $('quizScore');
+
+      function updateQuizScore() {
+        const answeredCount = Object.keys(state.quizAnswered).length;
+        const correctCount = Object.values(state.quizAnswered).filter(Boolean).length;
+        if (answeredCount === 0) {
+          quizScoreEl.textContent = `Auswertung: 0 / ${QUIZ_DATA.length} Fragen beantwortet`;
+        } else {
+          quizScoreEl.textContent = `Auswertung: ${correctCount} / ${QUIZ_DATA.length} richtig (${answeredCount} von ${QUIZ_DATA.length} beantwortet)`;
+        }
+      }
+
+      document.querySelectorAll('.quiz-card').forEach((card) => {
+        const qIdx = Number(card.getAttribute('data-question'));
+        const meta = QUIZ_DATA[qIdx];
+        const feedback = card.querySelector('.quiz-feedback');
+        const options = card.querySelectorAll('.quiz-option');
+
+        options.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (Object.prototype.hasOwnProperty.call(state.quizAnswered, qIdx)) {
+              return;
+            }
+            const picked = btn.getAttribute('data-answer');
+            const isCorrect = picked === meta.correct;
+            state.quizAnswered[qIdx] = isCorrect;
+
+            options.forEach((b) => {
+              b.setAttribute('aria-disabled', 'true');
+              b.classList.remove('correct', 'wrong');
+              if (b.getAttribute('data-answer') === meta.correct) {
+                b.classList.add('correct');
+              } else if (b === btn && !isCorrect) {
+                b.classList.add('wrong');
+              }
+            });
+
+            feedback.className = `quiz-feedback show ${isCorrect ? 'ok' : 'err'}`;
+            feedback.textContent = isCorrect
+              ? meta.explain
+              : `Nicht ganz richtig. ${meta.explain.replace(/^Richtig!\s*/, '')}`;
+
+            updateQuizScore();
+          });
+        });
+      });
+
+      quizResetBtn.addEventListener('click', () => {
+        state.quizAnswered = {};
+        document.querySelectorAll('.quiz-card').forEach((card) => {
+          card.querySelectorAll('.quiz-option').forEach((b) => {
+            b.removeAttribute('aria-disabled');
+            b.classList.remove('correct', 'wrong');
+          });
+          const feedback = card.querySelector('.quiz-feedback');
+          feedback.className = 'quiz-feedback';
+          feedback.textContent = '';
+        });
+        updateQuizScore();
+      });
+
+      // ============================================================
+      // 11. Initialisierung
+      // ============================================================
+      $('intakeCamLobePath').setAttribute('d', buildCamLobePath(IN_HALF_DUR, -52.5, ENGINE.maxLiftPx));
+      $('exhaustCamLobePath').setAttribute('d', buildCamLobePath(EX_HALF_DUR, 53.75, ENGINE.maxLiftPx));
+      buildStaticSpiral();
+      updateFaultBanner();
+      updateFaultGeometry();
+      applyViewportTransform(false);
+      render();
+
+      // prefers-reduced-motion respektieren: Animation startet nie automatisch
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        stopAnimation();
+      }
+    })();
+  </script>
+</body>
+</html>
